@@ -86,6 +86,7 @@ export default function AppearanceEditor({
     setSelecting(true);
     setPhotoError("");
     const current = ++intent.current;
+    let step: "privacy" | "album" | "image" = "privacy";
     try {
       if (!authorised && typeof Taro.getPrivacySetting === "function") {
         const setting = await new Promise<Taro.getPrivacySetting.SuccessCallbackResult>((resolve, reject) => {
@@ -97,6 +98,7 @@ export default function AppearanceEditor({
           return;
         }
       }
+      step = "album";
       const selected = await withNativeMedia(() => Taro.chooseMedia({
         count: 1,
         mediaType: ["image"],
@@ -109,8 +111,10 @@ export default function AppearanceEditor({
       pickerLock.current = false;
       setSelecting(false);
       setPreparing(true);
+      step = "image";
       const info = await Taro.getImageInfo({ src: path });
-      if (current !== intent.current) return;
+      if (current !== intent.current || !alive.current) return;
+      if (!(info.width > 0 && info.height > 0)) throw new Error("Invalid image size");
       const size = orientedImageSize(info.width, info.height, info.orientation);
       setSource(path);
       setSlot("cover");
@@ -130,10 +134,23 @@ export default function AppearanceEditor({
         },
       }));
     } catch (reason) {
-      const message = (reason as { errMsg?: string })?.errMsg
-        ?? (reason instanceof Error ? reason.message : "");
-      if (current === intent.current && alive.current && !message.toLowerCase().includes("cancel")) {
-        setPhotoError("无法打开相册或读取图片，请重试");
+      if (current !== intent.current || !alive.current) return;
+      const failure = reason as { errno?: number; errMsg?: string } | undefined;
+      const message = (failure?.errMsg ?? (reason instanceof Error ? reason.message : "")).toLowerCase();
+      if (message.includes("cancel")) return;
+
+      if (failure?.errno === 112 || message.includes("not declared in the privacy agreement")) {
+        setPhotoError("微信暂未开放选图。请小程序管理员先在隐私保护指引中声明使用「选中的照片或视频信息」。");
+      } else if (message.includes("appid privacy api banned")) {
+        setPhotoError("微信限制了此小程序的选图权限，请联系小程序管理员。");
+      } else if (step === "privacy") {
+        setPhotoError("暂时无法检查微信隐私授权，请重试。");
+      } else if (step === "image") {
+        setPhotoError("这张图片读不了，换一张试试。");
+      } else if (message.includes("permission denied") || message.includes("auth deny")) {
+        setPhotoError("相册访问被拒绝。请检查手机设置里的微信照片权限。");
+      } else {
+        setPhotoError("微信没有打开相册，请重试。");
       }
     } finally {
       if (current === intent.current) {

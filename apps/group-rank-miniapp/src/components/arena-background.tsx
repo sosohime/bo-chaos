@@ -145,7 +145,7 @@ export default function ArenaBackground({
   return (
     <View
       id={id}
-      className={`arena-background arena-background-${slot}`}
+      className={`arena-background arena-background-${slot}${custom ? " arena-background-photo" : ""}`}
       aria-hidden
     >
       {custom && (geometry || cropVersion) ? (

@@ -264,9 +264,30 @@ it("shows picker feedback at the upload button and leaves the existing appearanc
   expect(upload.querySelector(".appearance-choose")?.textContent).toBe("上传背景图片");
   state.choose.mockRejectedValueOnce({ errMsg: "chooseMedia:fail permission denied" });
   await click("上传背景图片");
-  expect(upload.nextElementSibling?.textContent).toBe("无法打开相册或读取图片，请重试");
+  expect(upload.nextElementSibling?.textContent).toBe("相册访问被拒绝。请检查手机设置里的微信照片权限。");
   expect(state.upload).not.toHaveBeenCalled();
   await click("上传背景图片");
   await click("保存外观");
   expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ background: expect.objectContaining({ assetId: "approved" }) }));
+});
+
+it("reports an undeclared album scope as an administrator setting", async () => {
+  state.choose.mockRejectedValueOnce({
+    errno: 112,
+    errMsg: "chooseMedia:fail api scope is not declared in the privacy agreement",
+  });
+  await click("上传背景图片");
+  expect(container.textContent).toContain("选中的照片或视频信息");
+  expect(state.info).not.toHaveBeenCalled();
+  expect(state.upload).not.toHaveBeenCalled();
+});
+
+it("keeps a corrupt photo out of the crop preview and explains what failed", async () => {
+  state.info.mockResolvedValueOnce({ width: 0, height: 1200 });
+  await click("上传背景图片");
+  expect(container.textContent).toContain("这张图片读不了");
+  expect(container.querySelector(".arena-background-photo")).toBeNull();
+  await click("上传背景图片");
+  expect(container.querySelector(".arena-background-photo")).not.toBeNull();
+  expect(container.textContent).not.toContain("这张图片读不了");
 });

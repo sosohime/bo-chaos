@@ -5,6 +5,10 @@
 .arena-image-dim,.arena-image-shade { position:absolute; inset:0; }
 .arena-image-shade { background:linear-gradient(90deg,#0a1015eb 0%,#0a101558 58%,#0a101510),linear-gradient(0deg,#0a101588,transparent 65%); }
 .arena-background-card .arena-image-shade { background:linear-gradient(90deg,transparent 40%,#0a101580); }
+.arena-background-cover.arena-background-photo .arena-image-shade {
+  background: linear-gradient(90deg, #0a1015ae, #0a10157d 68%, #0a101580);
+}
+.arena-background-card.arena-background-photo .arena-image-shade { background: #0a101580; }
 
 .arena-preset-detail {position:absolute;right:0;top:0;width:52%;height:100%;}
 
