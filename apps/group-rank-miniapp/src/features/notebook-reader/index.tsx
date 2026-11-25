@@ -443,8 +443,8 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
   }
 
   function openProxy(participantId = "") {
-    if (!detail || turning || detail.creatorId !== detail.myUserId || lock.current) return;
-    // Proxy names belong only to pending participants, never to the creator's profile flow.
+    if (!detail || turning || detail.recommendations || lock.current) return;
+    // Proxy names are kept apart from the current user profile.
     profileContinuation.current = null;
     setContinueSubmit(false);
     setProfileOpen(false);
@@ -754,7 +754,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                   onRules: () => { if (!turning) setRulesOpen(true); },
                   onMore: () => { if (!turning) setManageOpen(true); },
                   onShare: () => setShareOpen(true),
-                  onProxy: !detail.recommendations && detail.creatorId === detail.myUserId ? () => openProxy() : undefined,
+                  onProxy: !detail.recommendations && (detail.status === "open" || detail.proxyParticipants?.some(person => person.canManage)) ? () => openProxy() : undefined,
                   onPeople: detail.recommendations ? setPeopleItemId : undefined,
                   onMyRecommendations: detail.recommendations ? () => openRecommendations("manage") : undefined,
                   onHistory: () => setHistoryOpen(true),
@@ -833,7 +833,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                         <Text>{person.displayName}</Text>
                         <Text className="rank-proxy-badge">代填</Text>
                       </View>
-                      {detail.creatorId === detail.myUserId ? (
+                      {person.canManage ? (
                         <Button
                           className="text-action"
                           disabled={busy}
@@ -890,7 +890,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                         </Text>
                         <Text className="history-date">
                           {formatSubmittedAt(entry.createdAt)}
-                          {entry.recordedById ? " · 创建者代填" : ""}
+                          {entry.recordedById ? " · 群友代填" : ""}
                         </Text>
                       </View>
                       <View className="history-actions">
@@ -1160,7 +1160,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
 
             </BottomSheet>
           )}
-          {proxyOpen && detail.creatorId === detail.myUserId && (
+          {proxyOpen && !detail.recommendations && (
             <ProxySheet
               boardId={boardId}
               participants={detail.proxyParticipants || []}
@@ -1168,6 +1168,10 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               template={detail.template}
               writable={detail.status === "open"}
               onClose={() => setProxyOpen(false)}
+              onClaim={participantId => {
+                setProxyOpen(false);
+                void claimParticipant(participantId);
+              }}
               onChanged={async () => {
                 const refreshed = await load();
                 setProxyOpen(false);

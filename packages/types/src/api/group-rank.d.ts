@@ -161,4 +161,5 @@ export interface GroupRankProfile {
 export interface GroupRankProxyParticipantDto {
   id: string;
   displayName: string;
+  canManage?: boolean;
 }

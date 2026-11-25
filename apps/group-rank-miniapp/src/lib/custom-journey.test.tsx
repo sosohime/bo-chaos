@@ -1021,6 +1021,7 @@ async function mountProxy(
         template: { unit: "分", min: "0", max: "999", precision: 0 } as any,
         writable,
         onClose: close,
+        onClaim: vi.fn(),
         onChanged: changed,
       }) as any,
     ),
@@ -1221,15 +1222,22 @@ it("does not apply late proxy submission after hiding or changing group context"
   await act(async () => finish({ participantId: "old" }));
   expect(changed).not.toHaveBeenCalled();
 });
-it("hides proxy maintenance from ordinary participants and requires identity to claim", async () => {
+it("lets ordinary members record for a friend and still requires identity to claim", async () => {
   await mountBoard({
     creatorId: "owner",
     proxyParticipants: [proxyPerson],
     ranking: [proxyRow],
   });
-  expect(container.textContent).not.toContain("帮群友记");
+  expect(container.textContent).toContain("帮群友记");
   expect(container.querySelector(".rank-claim-chip")?.textContent).toContain("这是我");
   expect(container.querySelector(".rank-proxy-badge")?.textContent).toBe("代填");
+  await click("帮群友记");
+  await input("群友的名字", "小何");
+  await input("填写代填成绩", "18");
+  state.proxySubmit.mockResolvedValue({ participantId: "new-person" });
+  await click("保存成绩");
+  expect(state.proxySubmit).toHaveBeenCalledWith("custom-board", expect.objectContaining({ name: "小何", value: "18" }));
+  expect(state.saveProfile).not.toHaveBeenCalled();
   await click("这是我");
   expect(container.textContent).toContain("保存并继续认领");
   expect(state.claim).not.toHaveBeenCalled();
@@ -1256,7 +1264,7 @@ it("claims immediately and exposes the transferred score in my records", async (
   expect(state.showToast).toHaveBeenCalledWith({ title: "已认领", icon: "success" });
   expect(container.querySelector(".rank-claim-chip")).toBeNull();
   await click("我的记录");
-  expect(container.querySelector(".history-sheet")?.textContent).toMatch(/13.*创建者代填/);
+  expect(container.querySelector(".history-sheet")?.textContent).toMatch(/13.*群友代填/);
 });
 it("exposes names without current-period scores so they remain claimable", async () => {
   await mountBoard({
@@ -1305,8 +1313,8 @@ it("preserves recorded-by attribution on claimed entries without proxy maintenan
     ],
   });
   await click("我的成绩记录");
-  expect(container.textContent).toContain("创建者代填");
-  expect(container.textContent).not.toContain("帮群友记");
+  expect(container.textContent).toContain("群友代填");
+  expect(container.querySelector(".history-sheet")?.textContent).not.toContain("帮群友记");
   expect(container.textContent).not.toContain("这是我");
 });
 
@@ -1996,7 +2004,7 @@ it("locks page scrolling for score, management and theme sheets and releases it 
 });
 
 it("opens an explicit proxy-management action above the page with scrolling locked",async()=>{
-  await mountBoard({proxyParticipants:[proxyPerson],ranking:[proxyRow],myProfile:completeProfile});
+  await mountBoard({creatorId:"owner",proxyParticipants:[{...proxyPerson,canManage:true}],ranking:[proxyRow],myProfile:completeProfile});
   expect(container.querySelector(".rank-person-action")?.textContent).toBe("查看记录 ›");
   await click("查看记录");
   expect(container.querySelector(".proxy-sheet")?.textContent).toContain("小林");
@@ -2144,7 +2152,7 @@ it("restores the empty cover and rules when deleting the last ranked score from 
 it("keeps proxy maintenance reachable on a rank row after the featured three", async () => {
   await mountBoard({
     ranking: [podiumRow("a", 1), podiumRow("b", 2), podiumRow("c", 3), {...proxyRow, rank: 4}],
-    proxyParticipants: [proxyPerson],
+    proxyParticipants: [{ ...proxyPerson, canManage: true }],
   });
   const row = container.querySelector("button.rank-line");
   expect(row?.textContent).toContain("04");
@@ -2387,7 +2395,7 @@ it("automatically edits a pending participant singleton and never appends on sav
   await act(async () => root.render(createElement(ProxySheet, {
     boardId:"board", participants:[proxyPerson], initialId:proxyPerson.id,
     template:{entryMode:"single",period:"all_time",unit:"分"} as any,
-    writable:true,onClose:vi.fn(),onChanged:changed,
+    writable:true,onClose:vi.fn(),onClaim:vi.fn(),onChanged:changed,
   }) as any));
   expect(state.fields.get("填写代填成绩")!.value).toBe("12");
   await input("填写代填成绩", "14");

@@ -217,7 +217,10 @@ it("does not open the album before required platform privacy consent", async () 
   );
   await click(container.querySelector(".appearance-choose")!.textContent!);
   expect(state.choose).not.toHaveBeenCalled();
-  expect(container.textContent).toContain("选中的图片将用于群内榜单背景");
+  const upload = container.querySelector(".appearance-background-heading");
+  expect(upload?.querySelector(".appearance-choose")?.textContent).toBe("同意并选图");
+  expect(upload?.nextElementSibling?.textContent).toContain("选中的图片将用于群内榜单背景");
+  expect((Array.from(container.querySelectorAll("button")).find(button => button.textContent === "保存外观"))?.disabled).toBe(true);
   await click("同意并选图");
   expect(state.choose).toHaveBeenCalledTimes(1);
 });
@@ -248,4 +251,22 @@ it("changes color without uploading or deleting an approved custom photo", async
   await click("保存外观");
   expect(state.upload).not.toHaveBeenCalled();
   expect(onApply).toHaveBeenCalledWith(expect.objectContaining({accentColor:"#39C5BB",background:expect.objectContaining({assetId:"existing"})}));
+});
+
+it("shows picker feedback at the upload button and leaves the existing appearance after cancel or failure", async () => {
+  let rejectPicker!: (reason: unknown) => void;
+  state.choose.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectPicker = reject; }));
+  await click("上传背景图片");
+  const upload = container.querySelector(".appearance-background-heading")!;
+  expect(upload.querySelector(".appearance-choose")?.textContent).toBe("正在打开相册…");
+  await act(async () => rejectPicker({ errMsg: "chooseMedia:fail cancel" }));
+  expect(upload.querySelector(".form-error")).toBeNull();
+  expect(upload.querySelector(".appearance-choose")?.textContent).toBe("上传背景图片");
+  state.choose.mockRejectedValueOnce({ errMsg: "chooseMedia:fail permission denied" });
+  await click("上传背景图片");
+  expect(upload.nextElementSibling?.textContent).toBe("无法打开相册或读取图片，请重试");
+  expect(state.upload).not.toHaveBeenCalled();
+  await click("上传背景图片");
+  await click("保存外观");
+  expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ background: expect.objectContaining({ assetId: "approved" }) }));
 });

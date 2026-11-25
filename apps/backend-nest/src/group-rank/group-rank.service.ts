@@ -361,7 +361,23 @@ export class GroupRankService {
         }
         const pending = await tx.groupRankProxyParticipant.findMany({
           where: { boardId, claimedUserId: null, entries: { some: { deletedAt: null } } },
-          select: { id: true, displayName: true },
+          select: {
+            id: true,
+            displayName: true,
+            entries: {
+              where: { deletedAt: null },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              take: 1,
+              select: { recordedById: true },
+            },
+            _count: { select: { entries: { where: {
+              deletedAt: null,
+              OR: [
+                { recordedById: identity.userId },
+                ...(identity.userId === board.creatorId ? [{ recordedById: null }] : []),
+              ],
+            } } } },
+          },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         });
         const proxyWhere = { ...where, participant: { claimedUserId: null } };
@@ -401,10 +417,11 @@ export class GroupRankService {
         );
         const recorded = await tx.groupRankEntry.findMany({
           where: { ...where, recordedById: { not: null } },
-          select: { userId: true },
+          select: { userId: true, recordedById: true },
           distinct: ['userId'],
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         });
-        const recordedUsers = new Set(recorded.map((row) => row.userId));
+        const recorderByUser = new Map(recorded.map(row => [row.userId, row.recordedById]));
         const people = await tx.groupRankUser.findMany({
           where: {
             id: {
@@ -442,7 +459,9 @@ export class GroupRankService {
         const visible = entries.slice(0, HISTORY_PAGE_SIZE);
         return {
           ...this.mapBoard(board),
-          proxyParticipants: pending,
+          proxyParticipants: pending.map(({ id, displayName, _count }) => ({
+            id, displayName, canManage: _count.entries > 0,
+          })),
           myUserId: identity.userId,
           ...(myProfile ? { myProfile: mapProfile(myProfile) } : {}),
           ranking: rankScores(scores, template).map((row) => ({
@@ -456,10 +475,10 @@ export class GroupRankService {
               ? {
                   participantId: proxyById.get(row.userId)!.id,
                   pendingClaim: true,
-                  recordedById: board.creatorId,
+                  recordedById: proxyById.get(row.userId)?.entries[0]?.recordedById ?? board.creatorId,
                 }
-              : recordedUsers.has(row.userId)
-                ? { recordedById: board.creatorId }
+              : recorderByUser.has(row.userId)
+                ? { recordedById: recorderByUser.get(row.userId) }
                 : {}),
           })),
           myEntries: visible.map((entry) => this.mapEntry(entry)),

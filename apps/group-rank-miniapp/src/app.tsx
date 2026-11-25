@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from "react";
 import { useDidHide, useDidShow } from "@tarojs/taro";
+import { hideAppUpdatePrompt, showAppUpdatePrompt } from "./lib/app-update";
 import { invalidateGroupSession } from "./lib/api";
 import { resetEntryNavigation } from "./lib/entry";
 import { nativeMediaAppHidden, nativeMediaAppShown } from "./lib/native-media";
@@ -10,7 +11,11 @@ export default function App({ children }: PropsWithChildren) {
     const returningFromMedia = nativeMediaAppShown(options);
     invalidateGroupSession();
     if (!returningFromMedia) resetEntryNavigation();
+    showAppUpdatePrompt(returningFromMedia);
   });
-  useDidHide(nativeMediaAppHidden);
+  useDidHide(() => {
+    nativeMediaAppHidden();
+    hideAppUpdatePrompt();
+  });
   return children;
 }

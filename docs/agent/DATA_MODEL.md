@@ -75,6 +75,8 @@ The GroupRank migrations create independent app-scoped identities, group spaces 
 
 `GroupRankBoard.updatedAt` starts at creation and is advanced in the same transaction as a score or recommendation mutation, proxy entry or claim, or an appearance or status change. Read requests, reports, and idempotent retries leave it alone. The migration backfills it from creation, retained score revisions and proxy activity, and existing recommendation timestamps. The directory sorts by `updatedAt`, `createdAt`, then board ID, all descending.
 
+`GroupRankProxyEntry.recordedById` stores the group member who recorded that score. A null value identifies a historical creator-recorded entry. Pending entry history, edits, and removals are scoped to the recorder. Claim copies each original recorder into `GroupRankEntry.recordedById`.
+
 Recommendation boards use `templateSnapshot.kind = "recommendation"`. `GroupRankRecommendationItem` stores the first approved display name and a normalized key unique within its board. `GroupRankRecommendation` has one row per item and user. Writes serialize on the board row to enforce five active recommendations per member. Withdrawal deletes that member's recommendation, and zero-vote items are omitted from board detail. Legacy score boards have no `kind` field.
 
 `GroupRankRecommendation.note` is nullable and holds one optional moderated usage note of at most 120 characters. It can be submitted with the vote or filled and edited later by the vote owner on an open board. Editing preserves the vote's `createdAt`, counts and rank. Repeated vote submissions preserve the original note. A withdrawal removes the vote and note. A nonempty `recommenders[].note` is returned through the verified group board detail only.

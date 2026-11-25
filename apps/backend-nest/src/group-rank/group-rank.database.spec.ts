@@ -514,33 +514,43 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       }),
     ).toBe(2);
   });
-  it('requires creator authority and group scope for all proxy writes, history and reviews', async () => {
+  it('accepts member proxy writes, protects each recorder and preserves attribution on claim', async () => {
     const content = { text: jest.fn().mockResolvedValue(null) } as any;
     const proxy = new GroupRankProxyService(prisma, content);
     const board = await service.createBoard(a, 'game-score', 'proxy-auth');
     const input = { name: '小李', value: '10', requestId: 'proxy-auth-score' };
-    await expect(proxy.submit(a2, board.id, input)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(proxy.submit(b, board.id, input)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(proxy.submit(b, board.id, input)).rejects.toBeInstanceOf(NotFoundException);
     expect(content.text).not.toHaveBeenCalled();
-    const entry = await proxy.submit(a, board.id, input);
-    await expect(
-      proxy.entries(a2, board.id, entry.participantId),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      proxy.edit(a2, board.id, entry.id, '20', 1),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(proxy.remove(a2, board.id, entry.id)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(
-      proxy.claim(b, board.id, entry.participantId),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(proxy.claim(a2, board.id, entry.participantId)).resolves.toEqual({ claimed: true });
-    await expect(proxy.claim(a, board.id, entry.participantId)).rejects.toThrow('已被认领');
+
+    const entry = await proxy.submit(a2, board.id, input);
+    expect(entry.recordedById).toBe(a2.userId);
+    await expect(proxy.submit(a2, board.id, input)).resolves.toMatchObject({ id: entry.id });
+    await expect(proxy.submit(a, board.id, input)).rejects.toThrow('请求已使用');
+    expect((await service.detail(a2, board.id)).proxyParticipants).toEqual([
+      { id: entry.participantId, displayName: input.name, canManage: true },
+    ]);
+    expect((await service.detail(a, board.id)).proxyParticipants?.[0].canManage).toBe(false);
+    await expect(proxy.entries(a2, board.id, entry.participantId)).resolves.toEqual([
+      { id: entry.id, value: '10', revision: 1, recordedById: a2.userId, createdAt: entry.createdAt },
+    ]);
+    await expect(proxy.entries(a, board.id, entry.participantId)).resolves.toEqual([]);
+    await expect(proxy.entries(b, board.id, entry.participantId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(proxy.edit(a, board.id, entry.id, '20', 1)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(proxy.remove(a, board.id, entry.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(proxy.edit(a2, board.id, entry.id, '20', 1)).resolves.toEqual({ updated: true });
+
+    const extra = await proxy.submit(a, board.id, {
+      participantId: entry.participantId, value: '30', requestId: 'proxy-second-recorder',
+    });
+    await expect(proxy.entries(a, board.id, entry.participantId)).resolves.toHaveLength(1);
+    await expect(proxy.remove(a2, board.id, extra.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(proxy.claim(b, board.id, entry.participantId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(proxy.claim(a, board.id, entry.participantId)).resolves.toEqual({ claimed: true });
+    expect((await service.detail(a, board.id)).myEntries).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: entry.id, recordedById: a2.userId, value: '20' }),
+      expect.objectContaining({ id: extra.id, recordedById: a.userId, value: '30' }),
+    ]));
+    await expect(proxy.claim(a2, board.id, entry.participantId)).rejects.toThrow('已被认领');
   });
   it('transfers a claim exactly once with recorder, original time and values; then the owner maintains it', async () => {
     const proxy = new GroupRankProxyService(prisma, {
@@ -562,6 +572,7 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       value: '3',
       requestId: 'claim-second',
     });
+    await prisma.groupRankProxyEntry.update({ where: { id: first.id }, data: { recordedById: null } });
     const claims = await Promise.all([
       proxy.claim(a2, board.id, first.participantId),
       proxy.claim(a2, board.id, first.participantId),
