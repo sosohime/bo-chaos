@@ -29,6 +29,24 @@
 
 跨群分享回访依赖 `20261202000000_group_rank_source_board`。先对独立库应用新增的可空字段，再部署群榜服务并发布小程序包。用同一张普通榜单卡验证目标群建榜后再次打开能直达，再用个人成绩卡确认跨群仍提示回原群。
 
+## 私有举报审核页
+
+先应用独立库迁移 `20261202010000_group_rank_report_review`，再更新群榜服务。旧举报自动出现在「待处理」。运营可以查看原因和榜单说明，保留、下架或恢复榜单。网页下架保留成绩。旧脚本的 `--hide --apply` 仍执行创建者移除，会清空成绩。
+
+审核页只监听运营账号私有的 Unix socket。通过 SSH 运行并转发到本机，在浏览器里打开 `http://127.0.0.1:13025/`。
+
+```sh
+ssh -t -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:13025:/usr/soso/group-rank/shared/review/reports.sock bo-chaos-101 \
+  'install -d -m 700 /usr/soso/group-rank/shared/review &&
+   cd /usr/soso/group-rank/current &&
+   GROUP_RANK_REVIEW_SOCKET=/usr/soso/group-rank/shared/review/reports.sock \
+   GROUP_RANK_ENV_FILE=/usr/soso/group-rank/shared/runtime.env \
+   pnpm -C apps/backend-nest start:group-rank-review'
+```
+
+关闭 SSH 窗口即停止本次审核会话。审核页没有 Nginx 入口。榜单的可见状态由群榜独立库保存。
+
 ## 回滚
 
 用保留的上一版本目录启动 `group-rank-test`，核对健康和实际入口，再原子恢复 `current` 并执行 `pm2 save`。代码回滚保留新增字段、图片和已有记录。数据库恢复是独立操作，需要另行确认。

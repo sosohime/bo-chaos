@@ -77,6 +77,8 @@ The GroupRank migrations create independent app-scoped identities, group spaces 
 
 `GroupRankBoard.sourceBoardId` optionally retains the original board locator when a member creates a board from a forwarded card. A source in the same app and another space must match the approved draft or official template. The field is a routing hint, has no foreign key, and never authorizes a source read. Legacy custom copies can still match through their existing `draftId`.
 
+`GroupRankReport.reviewDecision` and `reviewedAt` are both null until an operator keeps the board or hides it. A changed reason reopens the same report. A moderation hide sets `GroupRankBoard.deletedAt` and `moderationHiddenAt` to the same timestamp to use the existing visibility filter while retaining scores and status. Only a moderation hide can be restored by clearing both timestamps. Creator removal keeps its existing destructive behavior.
+
 `GroupRankProxyEntry.recordedById` stores the group member who recorded that score. A null value identifies a historical creator-recorded entry. Pending entry history, edits, and removals are scoped to the recorder. Claim copies each original recorder into `GroupRankEntry.recordedById`.
 
 Recommendation boards use `templateSnapshot.kind = "recommendation"`. `GroupRankRecommendationItem` stores the first approved display name and a normalized key unique within its board. `GroupRankRecommendation` has one row per item and user. Writes serialize on the board row to enforce five active recommendations per member. Withdrawal deletes that member's recommendation, and zero-vote items are omitted from board detail. Legacy score boards have no `kind` field.

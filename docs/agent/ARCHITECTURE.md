@@ -86,3 +86,5 @@ The server orders the group directory by board activity time. The client uses th
 A mandatory update can retain a short-lived board locator. On restart the client obtains fresh group proof and matches the locator against the verified directory. The score edit endpoints update an existing record by revision, and aggregation is recalculated from the remaining valid records.
 
 Verified group members can create proxy scores. Pending history and edits are available to each recorder for their own entries. Group members claim proxy records directly. One board transaction validates group membership and the per-period single-entry rule, then transfers the original scores, times and recorder attribution to the member. The same member can retry the claim without duplicating records.
+
+The private report review process reads the dedicated GroupRank database and serves a rendered queue over an owner-only Unix socket. Operators reach it with SSH forwarding. It holds the same board row lock as report submission and score writes. The public Nest module exposes only the existing group-member report endpoint.

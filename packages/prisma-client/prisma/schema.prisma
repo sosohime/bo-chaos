@@ -167,6 +167,7 @@ model GroupRankBoard {
   draftId          String?
   sourceBoardId    String?
   deletedAt        DateTime? @db.Timestamptz(3)
+  moderationHiddenAt DateTime? @db.Timestamptz(3)
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime @default(now()) @db.Timestamptz(3)
   space            GroupRankSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -246,12 +247,15 @@ model GroupRankReport {
   boardId    String
   reporterId String
   reason     String
+  reviewDecision String?
+  reviewedAt DateTime? @db.Timestamptz(3)
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   board      GroupRankBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
   reporter   GroupRankUser @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([boardId, reporterId])
   @@index([createdAt])
+  @@index([reviewDecision, createdAt, id])
 }
 
 

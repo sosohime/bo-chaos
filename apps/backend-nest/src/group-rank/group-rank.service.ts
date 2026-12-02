@@ -698,11 +698,16 @@ export class GroupRankService {
     if (!['inappropriate', 'privacy', 'other'].includes(reason))
       throw new BadRequestException('请选择举报原因');
     return this.withWritableBoard(identity, boardId, async (tx) => {
-      await tx.groupRankReport.upsert({
-        where: { boardId_reporterId: { boardId, reporterId: identity.userId } },
-        create: { boardId, reporterId: identity.userId, reason },
-        update: { reason },
-      });
+      const reporterId = identity.userId;
+      const where = { boardId_reporterId: { boardId, reporterId } };
+      const previous = await tx.groupRankReport.findUnique({ where });
+      if (!previous) await tx.groupRankReport.create({ data: { boardId, reporterId, reason } });
+      else if (previous.reason !== reason) {
+        await tx.groupRankReport.update({
+          where,
+          data: { reason, reviewDecision: null, reviewedAt: null },
+        });
+      }
       return { reported: true };
     });
   }
