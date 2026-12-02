@@ -16,6 +16,7 @@ import { GroupRankDraftService } from './drafts.service';
 import { GroupRankProfileService } from './profile.service';
 import { GroupRankProxyService } from './proxy.service';
 import { GroupRankReviewService } from './moderation/review.service';
+import { ReviewAuthService } from './moderation/review-auth.service';
 
 const databaseUrl = process.env.GROUP_RANK_TEST_DATABASE_URL;
 const databaseTests = databaseUrl ? describe : describe.skip;
@@ -469,24 +470,25 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     const score = await service.submit(a, board.id, '123', 'report-review-score');
     await service.report(a, board.id, 'privacy');
     await service.report(a2, board.id, 'other');
+    const audit = { actorId: '999', note: 'review fixture' };
     const review = new GroupRankReviewService(prisma, appId);
     const scoped = (await review.list('pending', 1)).reports.filter(row => row.boardId === board.id);
     expect(scoped).toHaveLength(2);
     const first = scoped.find(row => row.reason === 'privacy')!;
     const foreign = new GroupRankReviewService(prisma, 'another-app');
     expect((await foreign.list('pending', 1)).reports).toEqual([]);
-    await expect(foreign.decide(first.id, 'hide', first.reason)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(foreign.decide(first.id, 'hide', first.reason, audit)).rejects.toBeInstanceOf(NotFoundException);
 
-    await review.decide(first.id, 'keep', 'privacy');
+    await review.decide(first.id, 'keep', 'privacy', audit);
     await service.report(a, board.id, 'privacy');
     expect((await review.list('history', 1)).reports.find(row => row.id === first.id)?.reviewDecision).toBe('kept');
     await service.report(a, board.id, 'inappropriate');
-    await expect(review.decide(first.id, 'hide', 'privacy')).rejects.toThrow('举报原因已更新');
+    await expect(review.decide(first.id, 'hide', 'privacy', audit)).rejects.toThrow('举报原因已更新');
     expect((await review.list('pending', 1)).reports.find(row => row.id === first.id)?.reason).toBe('inappropriate');
 
     const hidden = await Promise.allSettled([
-      review.decide(first.id, 'hide', 'inappropriate'),
-      review.decide(first.id, 'hide', 'inappropriate'),
+      review.decide(first.id, 'hide', 'inappropriate', audit),
+      review.decide(first.id, 'hide', 'inappropriate', audit),
     ]);
     expect(hidden.filter(result => result.status === 'fulfilled')).toHaveLength(1);
     await expect(service.detail(a, board.id)).rejects.toBeInstanceOf(NotFoundException);
@@ -495,15 +497,44 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect((await review.list('history', 1)).reports.filter(row => row.boardId === board.id).map(row => row.reviewDecision)).toEqual(['hidden', 'hidden']);
     expect((await prisma.groupRankEntry.findUniqueOrThrow({ where: { id: score.id } })).value?.toString()).toBe('123');
 
-    await review.decide(first.id, 'restore', 'inappropriate');
+    await review.decide(first.id, 'restore', 'inappropriate', audit);
     expect((await service.detail(a, board.id)).ranking[0].score).toBe('123');
     const other = scoped.find(row => row.reason === 'other')!;
     await service.report(a2, board.id, 'privacy');
-    await review.decide(other.id, 'hide', 'privacy');
-    await expect(review.decide(first.id, 'restore', 'inappropriate')).rejects.toThrow('榜单已更新');
-    await review.decide(other.id, 'restore', 'privacy');
+    await review.decide(other.id, 'hide', 'privacy', audit);
+    await expect(review.decide(first.id, 'restore', 'inappropriate', audit)).rejects.toThrow('榜单已更新');
+    await review.decide(other.id, 'restore', 'privacy', audit);
+    expect(await prisma.groupRankReviewAudit.count({ where: { targetId: board.id, actorId: '999' } })).toBe(5);
     await service.removeBoard(a, board.id);
-    await expect(review.decide(first.id, 'restore', 'inappropriate')).rejects.toThrow('榜单已更新');
+    await expect(review.decide(first.id, 'restore', 'inappropriate', audit)).rejects.toThrow('榜单已更新');
+  });
+
+  it('grants default read access to synchronized users and revokes operator sessions', async () => {
+    const owner = { githubId: '100', login: 'owner' };
+    const member = { githubId: '101', login: 'member' };
+    const outsider = { githubId: '102', login: 'outsider' };
+    const github = { begin: jest.fn(), members: jest.fn().mockResolvedValue([owner, member]), signIn: jest.fn() };
+    const auth = new ReviewAuthService(prisma, appId, owner.githubId, github);
+    github.signIn.mockResolvedValueOnce(outsider.githubId);
+    await expect(auth.signIn('code', 'state', 'state')).rejects.toThrow('没有小本儿运营权限');
+    github.signIn.mockResolvedValueOnce(owner.githubId);
+    const ownerSession = await auth.signIn('code', 'state', 'state');
+    const administrator = (await auth.authenticate(ownerSession))!;
+    expect(administrator).toMatchObject({ ...owner, role: 'admin' });
+    github.signIn.mockResolvedValue(member.githubId);
+    const session = await auth.signIn('code', 'state', 'state');
+    expect(await auth.authenticate(session)).toMatchObject({ ...member, role: 'viewer' });
+    await auth.changeRole(administrator, member.githubId, 'reviewer');
+    expect(await auth.authenticate(session)).toMatchObject({ role: 'reviewer' });
+    github.members.mockResolvedValue([owner]);
+    expect(await auth.authenticate(session)).toBeNull();
+    github.members.mockResolvedValue([owner, member]);
+    expect(await auth.authenticate(session)).toBeNull();
+    const replacement = await auth.signIn('code', 'state', 'state');
+    await auth.changeRole(administrator, member.githubId, 'disabled');
+    expect(await auth.authenticate(replacement)).toBeNull();
+    await expect(auth.signIn('code', 'state', 'state')).rejects.toThrow('没有小本儿运营权限');
+    expect((await auth.directory()).audit.filter(event => event.targetId === member.githubId)).toHaveLength(2);
   });
 
   it('blocks numeric contributions without both profile fields while allowing reads and deletion', async () => {

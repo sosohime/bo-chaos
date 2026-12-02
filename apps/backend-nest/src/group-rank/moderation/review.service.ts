@@ -62,7 +62,7 @@ export class GroupRankReviewService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 
-  async decide(reportId: string, action: ReviewAction, expectedReason: string) {
+  async decide(reportId: string, action: ReviewAction, expectedReason: string, audit: { actorId: string; note: string }) {
     return this.db.$transaction(async (tx) => {
       const where = { id: reportId, ...this.scope() };
       const candidate = await tx.groupRankReport.findFirst({ where, select: { boardId: true } });
@@ -71,6 +71,14 @@ export class GroupRankReviewService {
       const report: ReviewReport | null = await tx.groupRankReport.findFirst({ where, select: reportFields });
       if (!report) throw new NotFoundException('这条举报已不存在。');
       if (report.reason !== expectedReason) throw new ConflictException('举报原因已更新，请重新查看。');
+
+      await tx.groupRankReviewAudit.create({ data: {
+        appId: this.appId, actorId: audit.actorId, action, targetId: report.boardId,
+        details: { reportId, reason: report.reason, note: audit.note,
+          from: report.reviewDecision || 'pending',
+          to: action === 'hide' ? 'hidden' : action === 'keep' ? 'kept' : 'restored',
+        },
+      } });
 
       if (action === 'restore') {
         if (!canRestoreReport(report))

@@ -29,23 +29,27 @@
 
 跨群分享回访依赖 `20261202000000_group_rank_source_board`。先对独立库应用新增的可空字段，再部署群榜服务并发布小程序包。用同一张普通榜单卡验证目标群建榜后再次打开能直达，再用个人成绩卡确认跨群仍提示回原群。
 
-## 私有举报审核页
+## 举报审核和运营权限
 
-先应用独立库迁移 `20261202010000_group_rank_report_review`，再更新群榜服务。旧举报自动出现在「待处理」。运营可以查看原因和榜单说明，保留、下架或恢复榜单。网页下架保留成绩。旧脚本的 `--hide --apply` 仍执行创建者移除，会清空成绩。
+先在独立群榜数据库按顺序应用 `20261202010000_group_rank_report_review` 和 `20261202020000_group_rank_operator_access`，再更新群榜服务。旧举报自动出现在「待处理」。审核员可以保留、下架或恢复榜单。运营下架会保留成绩。旧脚本的 `--hide --apply` 仍执行创建者移除，会清空成绩。
 
-审核页只监听运营账号私有的 Unix socket。通过 SSH 运行并转发到本机，在浏览器里打开 `http://127.0.0.1:13025/`。
+运营使用 GitHub 登录。以 GitHub 用户 ID 关联 `sosohime/bo-chaos` 的贡献名单与当前具有写权限的协作者名单。两项同时成立的个人账号默认只读。管理员可提权或停用成员，仓库权限在下次自动同步时重新校验。成员缓存最多 2 分钟，刷新失败时拒绝使用过期名单。GitHub 的贡献数据可能延迟，新贡献者要等 GitHub 更新名单。网页的处理动作和权限变更记录在独立库。
 
-```sh
-ssh -t -o ExitOnForwardFailure=yes \
-  -L 127.0.0.1:13025:/usr/soso/group-rank/shared/review/reports.sock bo-chaos-101 \
-  'install -d -m 700 /usr/soso/group-rank/shared/review &&
-   cd /usr/soso/group-rank/current &&
-   GROUP_RANK_REVIEW_SOCKET=/usr/soso/group-rank/shared/review/reports.sock \
-   GROUP_RANK_ENV_FILE=/usr/soso/group-rank/shared/runtime.env \
-   pnpm -C apps/backend-nest start:group-rank-review'
-```
+### 上线配置
 
-关闭 SSH 窗口即停止本次审核会话。审核页没有 Nginx 入口。榜单的可见状态由群榜独立库保存。
+1. 在 GitHub 创建专用 OAuth App。Homepage URL 填 `https://ops.yuanbo.online`，Authorization callback URL 填 `https://ops.yuanbo.online/auth/callback`。另准备由仓库管理员签发的 fine-grained token，Repository access 只选 `sosohime/bo-chaos`，权限仅需要 Metadata 读取。
+2. 在服务器创建权限 600 的独立运营配置文件 `/usr/soso/group-rank/shared/review.env`，配置当前群榜的 `DATABASE_URL`、`GROUP_RANK_APP_ID` 和下列变量。GitHub 登录和读仓库使用独立凭据，登录流程只读取用户身份。
+
+   | 变量 | 值 |
+   | --- | --- |
+   | `GROUP_RANK_REVIEW_ORIGIN` | `https://ops.yuanbo.online` |
+   | `GROUP_RANK_REVIEW_OWNER_GITHUB_ID` | 当前仓库所有者 `sosohime` 的 GitHub ID `13673257` |
+   | `GROUP_RANK_REVIEW_GITHUB_CLIENT_ID` | OAuth App Client ID |
+   | `GROUP_RANK_REVIEW_GITHUB_CLIENT_SECRET` | OAuth App Client Secret |
+   | `GROUP_RANK_REVIEW_GITHUB_REPO_TOKEN` | 仅用于读取本仓库协作者权限的 token |
+
+3. 在候选运行目录以 `GROUP_RANK_ENV_FILE=/usr/soso/group-rank/shared/review.env pnpm -C apps/backend-nest start:group-rank-review` 启动服务，监听 `127.0.0.1:13025`。用 `curl -fsS -H 'Host: ops.yuanbo.online' http://127.0.0.1:13025/` 验证只返回登录页。
+4. 在 DNSPod 添加 `ops` 的 A 记录。用 `sudo provision-yuanbo-subdomain ops` 签发并启用续期。备份生成的 `/etc/nginx/conf.d/yuanbo-subdomain-ops.conf`，用 [review-nginx.conf](review-nginx.conf) 替换该文件并通过 `nginx -t` 后重载。保留证书续期验证路径。公网验证登录、角色、撤权及 `certbot renew --cert-name ops.yuanbo.online --dry-run`。
 
 ## 回滚
 

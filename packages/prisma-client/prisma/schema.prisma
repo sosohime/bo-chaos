@@ -258,6 +258,35 @@ model GroupRankReport {
   @@index([reviewDecision, createdAt, id])
 }
 
+model GroupRankOperator {
+  appId    String
+  githubId String
+  role     String
+
+  @@id([appId, githubId])
+}
+
+model GroupRankOperatorSession {
+  tokenHash String @id
+  appId     String
+  githubId  String
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([appId, expiresAt])
+}
+
+model GroupRankReviewAudit {
+  id        String   @id @default(cuid())
+  appId     String
+  actorId   String
+  action    String
+  targetId  String
+  details   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([appId, createdAt])
+}
+
 
 // A verified group member can claim a board-local pending name.
 model GroupRankProxyParticipant {

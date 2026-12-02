@@ -79,6 +79,8 @@ The GroupRank migrations create independent app-scoped identities, group spaces 
 
 `GroupRankReport.reviewDecision` and `reviewedAt` are both null until an operator keeps the board or hides it. A changed reason reopens the same report. A moderation hide sets `GroupRankBoard.deletedAt` and `moderationHiddenAt` to the same timestamp to use the existing visibility filter while retaining scores and status. Only a moderation hide can be restored by clearing both timestamps. Creator removal keeps its existing destructive behavior.
 
+`GroupRankOperator` stores local role overrides keyed by miniapp and numeric GitHub ID. Unconfigured, eligible contributors have viewer access, and each request also checks current GitHub eligibility. `GroupRankOperatorSession` stores an opaque session hash and expiry. `GroupRankReviewAudit` records the operator's GitHub ID, target, and the decision or role change in the same transaction as the operation.
+
 `GroupRankProxyEntry.recordedById` stores the group member who recorded that score. A null value identifies a historical creator-recorded entry. Pending entry history, edits, and removals are scoped to the recorder. Claim copies each original recorder into `GroupRankEntry.recordedById`.
 
 Recommendation boards use `templateSnapshot.kind = "recommendation"`. `GroupRankRecommendationItem` stores the first approved display name and a normalized key unique within its board. `GroupRankRecommendation` has one row per item and user. Writes serialize on the board row to enforce five active recommendations per member. Withdrawal deletes that member's recommendation, and zero-vote items are omitted from board detail. Legacy score boards have no `kind` field.
