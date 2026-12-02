@@ -38,7 +38,7 @@
 ### 上线配置
 
 1. 在 GitHub 创建专用 OAuth App。Homepage URL 填 `https://ops.yuanbo.online`，Authorization callback URL 填 `https://ops.yuanbo.online/auth/callback`。另准备由仓库管理员签发的 fine-grained token，Repository access 只选 `sosohime/bo-chaos`，权限仅需要 Metadata 读取。
-2. 在服务器创建权限 600 的独立运营配置文件 `/usr/soso/group-rank/shared/review.env`，配置当前群榜的 `DATABASE_URL`、`GROUP_RANK_APP_ID` 和下列变量。GitHub 登录和读仓库使用独立凭据，登录流程只读取用户身份。
+2. 在私有终端运行 `ssh -t bo-chaos-101 /usr/local/sbin/configure-group-rank-review`，按提示录入 OAuth 应用凭据和仓库只读令牌。脚本复用当前独立库连接并创建权限 600 的 `/usr/soso/group-rank/shared/review.env`。GitHub 登录和读仓库使用独立凭据，登录流程只读取用户身份。
 
    | 变量 | 值 |
    | --- | --- |
@@ -57,7 +57,7 @@
 
 ## 最近一次部署验证
 
-2026-12-02 部署了 `20261202-share-return-74340676997f`，基线为 `20261125-member-proxy-446de1c43362`。备份恢复演练通过后，在独立库应用 `20261202000000_group_rank_source_board`。切换后健康和模板接口正常，未登录读群目录返回 401。其他 PM2 进程未重启。回滚上一版本时可保留新增的可空字段。
+2026-12-02 群榜后端已切换到 `20261202-review-ops-d2bbe713dfd2`，基线为 `20261202-share-return-74340676997f`。恢复生产备份演练通过后，在独立库应用举报审核和运营权限两项迁移。健康和模板接口返回 200，未登录读群目录返回 401。其他 PM2 进程未重启。独立审核进程和公网域名等待 GitHub 应用凭据和 DNS 解析。
 
 微信开发版 1.0.9 已于 2026-12-02 编译并上传，包含升级后的群榜回访和成绩改小入口。微信开发者工具确认上传成功，正式版升级仍待真机验证。
 
