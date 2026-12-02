@@ -73,7 +73,7 @@ Astro:
 
 The miniapp at `apps/group-rank-miniapp` uses the standalone Nest entry in `apps/backend-nest/src/group-rank/main.ts` and a separate database. A verified WeChat group determines the current space; the shared card only suggests a board to open. Score and recommendation boards share this entry, directory, and management flow. Recommendation writes use their own endpoints and store one vote per model and group member. See `openspec/specs/group-ranking/spec.md` and `deploy/group-rank/README.md`.
 
-The standalone readiness check requires the board activity timestamp and recommendation note columns before accepting traffic.
+The standalone readiness check requires the board activity timestamp, share source and recommendation note columns before accepting traffic. The group directory exposes the optional source locator for a board created from a forwarded card. The client resolves that locator only against the destination directory; score reads still require the board to belong to the verified group.
 
 The directory reads score and recommendation summaries in the same current-group transaction. Recommendation summaries use one group-scoped aggregate query for all recommendation boards. Individual recommenders remain in the board detail response.
 

@@ -75,6 +75,7 @@ export interface GroupRankBoardDto {
   status: GroupRankBoardStatus;
   template: GroupRankTemplate;
   draftId?: string | null;
+  sourceBoardId?: string;
 }
 
 export interface GroupRankSessionDto {

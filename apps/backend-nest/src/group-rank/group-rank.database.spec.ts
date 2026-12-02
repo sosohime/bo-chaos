@@ -160,6 +160,26 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect(new Set(boards.map((board) => board.id)).size).toBe(1);
   });
 
+  it('persists a valid share source on the local copy without copying scores or granting access to the source', async () => {
+    const source = await service.createBoard(a, 'game-score', 'share-source');
+    const wrongRules = await service.createBoard(a, 'pull-ups', 'other-share-source');
+    await service.submit(a, source.id, '120', 'source-score');
+
+    const copy = await service.createBoard(b, 'game-score', 'share-copy', source.id);
+    expect(copy).toMatchObject({ sourceBoardId: source.id });
+    expect(copy.id).not.toBe(source.id);
+    expect((await service.currentGroup(b)).boards).toContainEqual(
+      expect.objectContaining({ id: copy.id, sourceBoardId: source.id }),
+    );
+    expect((await service.detail(b, copy.id)).ranking).toEqual([]);
+    await expect(service.detail(b, source.id)).rejects.toThrow('本群没有这张榜单');
+    expect(await service.createBoard(b, 'game-score', 'share-copy', wrongRules.id)).toMatchObject({
+      id: copy.id,
+      sourceBoardId: source.id,
+    });
+    expect(await service.createBoard(b, 'game-score', 'invalid-share', wrongRules.id)).not.toHaveProperty('sourceBoardId');
+  });
+
   it('persists, edits, ranks and clears values without allowing deleted-request replay', async () => {
     const board = await service.createBoard(a, 'game-score', 'history-board');
     const lower = await service.submit(a, board.id, '100', 'lower');
@@ -356,8 +376,9 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       service.createFromDraft(a, draft.id, 'custom-a'),
     ]);
     expect(first.id).toBe(second.id);
-    const other = await service.createFromDraft(b, draft.id, 'custom-b');
+    const other = await service.createFromDraft(b, draft.id, 'custom-b', first.id);
     expect(first.id).not.toBe(other.id);
+    expect(other.sourceBoardId).toBe(first.id);
     expect(
       (
         await prisma.groupRankDraft.findUniqueOrThrow({

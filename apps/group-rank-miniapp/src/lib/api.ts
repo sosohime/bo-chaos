@@ -408,8 +408,8 @@ export const groupApi = {
     request<{ updated: true }>(`/boards/${encodeURIComponent(boardId)}/recommendations/${encodeURIComponent(itemId)}/note`, "PATCH", { note }),
   withdrawRecommendation: (boardId: string, itemId: string) =>
     request<{ withdrawn: true }>(`/boards/${encodeURIComponent(boardId)}/recommendations/${encodeURIComponent(itemId)}`, "DELETE"),
-  createDraftBoard: (draftId: string, requestId: string) =>
-    request<GroupRankBoardDto>("/boards", "POST", { draftId, requestId }),
+  createDraftBoard: (draftId: string, requestId: string, sourceBoardId?: string) =>
+    request<GroupRankBoardDto>("/boards", "POST", { draftId, requestId, ...(sourceBoardId ? { sourceBoardId } : {}) }),
   report: (id: string, reason: "inappropriate" | "privacy" | "other") =>
     request<{ reported: true }>(
       `/boards/${encodeURIComponent(id)}/reports`,
@@ -421,8 +421,8 @@ export const groupApi = {
   currentGroup: () => request<GroupRankSpaceDto>("/current-group"),
   // Official templates are public; browsing them must not create a group session.
   templates: () => transport<GroupRankTemplate[]>("/templates", "GET"),
-  createBoard: (templateId: string, requestId: string) =>
-    request<GroupRankBoardDto>("/boards", "POST", { templateId, requestId }),
+  createBoard: (templateId: string, requestId: string, sourceBoardId?: string) =>
+    request<GroupRankBoardDto>("/boards", "POST", { templateId, requestId, ...(sourceBoardId ? { sourceBoardId } : {}) }),
   board: (boardId: string, cursor?: string) =>
     request<GroupRankBoardDetail>(
       `/boards/${encodeURIComponent(boardId)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,

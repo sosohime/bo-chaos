@@ -165,6 +165,7 @@ model GroupRankBoard {
   templateSnapshot Json
   status           String @default("open")
   draftId          String?
+  sourceBoardId    String?
   deletedAt        DateTime? @db.Timestamptz(3)
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime @default(now()) @db.Timestamptz(3)

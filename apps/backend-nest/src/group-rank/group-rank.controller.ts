@@ -56,6 +56,7 @@ class CreateBoardBody {
   recommendation?: RecommendationDefinitionBody;
   @IsOptional() @IsString() @Length(1, 64) templateId?: string;
   @IsOptional() @IsString() @Length(1, 80) draftId?: string;
+  @IsOptional() @IsString() @Length(1, 160) sourceBoardId?: string;
   @IsString() @Length(1, 64) requestId!: string;
 }
 class SubmitBody {
@@ -118,6 +119,7 @@ export class GroupRankController {
           req.groupRankIdentity,
           body.draftId,
           body.requestId,
+          body.sourceBoardId,
         ),
       );
     return ok(
@@ -125,6 +127,7 @@ export class GroupRankController {
         req.groupRankIdentity,
         body.templateId!,
         body.requestId,
+        body.sourceBoardId,
       ),
     );
   }

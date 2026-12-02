@@ -40,6 +40,7 @@ type Board = {
   status: string;
   templateSnapshot: Prisma.JsonValue;
   draftId?: string | null;
+  sourceBoardId?: string | null;
   themeId?: string;
   accentColor?: string | null;
   background?: Prisma.JsonValue;
@@ -67,6 +68,7 @@ export class GroupRankService {
       creatorId: board.creatorId,
       status: board.status as GroupRankBoardDto['status'],
       draftId: board.draftId || null,
+      ...(board.sourceBoardId ? { sourceBoardId: board.sourceBoardId } : {}),
       template: board.templateSnapshot as unknown as GroupRankTemplate,
     };
   }
@@ -138,8 +140,13 @@ export class GroupRankService {
     identity: GroupRankIdentity,
     templateId: string,
     requestId: string,
+    sourceBoardId?: string,
   ): Promise<GroupRankBoardDto> {
     const template = getOfficialTemplate(templateId);
+    const source = await this.matchShareSource(this.prisma, identity, sourceBoardId, {
+      draftId: null,
+      templateId,
+    });
     // Keep a non-empty update so concurrent retries use an atomic database upsert.
     const board = await this.prisma.groupRankBoard.upsert({
       where: {
@@ -154,6 +161,7 @@ export class GroupRankService {
         creatorId: identity.userId,
         requestId,
         templateId: template.id,
+        sourceBoardId: source,
         templateVersion: template.version,
         templateSnapshot: template as unknown as Prisma.InputJsonValue,
       },
@@ -164,6 +172,26 @@ export class GroupRankService {
     if (board.templateId !== templateId)
       throw new ConflictException('同一次创建请求不能更换玩法');
     return this.mapBoard(board);
+  }
+
+  private async matchShareSource(
+    client: Prisma.TransactionClient,
+    identity: GroupRankIdentity,
+    boardId: string | undefined,
+    rules: { draftId: string } | { draftId: null; templateId: string },
+  ) {
+    if (!boardId) return undefined;
+    // Only the rule identity is checked. Group and score access still use the destination session.
+    const source = await client.groupRankBoard.findFirst({
+      where: {
+        id: boardId,
+        spaceId: { not: identity.spaceId },
+        space: { appId: process.env.GROUP_RANK_APP_ID || '' },
+        ...rules,
+      },
+      select: { id: true },
+    });
+    return source?.id;
   }
 
   private async reviewText(identity: GroupRankIdentity, text: string) {
@@ -618,6 +646,7 @@ export class GroupRankService {
     identity: GroupRankIdentity,
     draftId: string,
     requestId: string,
+    sourceBoardId?: string,
   ): Promise<GroupRankBoardDto> {
     return this.prisma.$transaction(async (tx) => {
       const draft = await findDraft(
@@ -629,6 +658,7 @@ export class GroupRankService {
         draft.id,
         draft.definition as unknown as GroupRankDefinition,
       );
+      const source = await this.matchShareSource(tx, identity, sourceBoardId, { draftId });
       const board = await tx.groupRankBoard.upsert({
         where: {
           spaceId_creatorId_requestId: {
@@ -642,6 +672,7 @@ export class GroupRankService {
           creatorId: identity.userId,
           requestId,
           draftId,
+          sourceBoardId: source,
           themeId: template.themeId || 'volt',
           accentColor: template.accentColor || null,
           background: background

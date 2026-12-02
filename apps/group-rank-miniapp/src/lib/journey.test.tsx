@@ -334,7 +334,8 @@ describe("rendered entry journey with mocked WeChat/server", () => {
     });
     boards = [board("B")];
     await mount();
-    expect(container.textContent).toContain("这张榜单不在本群。");
+    expect(container.textContent).not.toContain("这张榜单不在本群。");
+    expect(container.textContent).toContain("本群已有同规则的榜单。");
     expect(container.textContent).toContain("群友分享的规则");
     expect(wx.navigateTo).not.toHaveBeenCalled();
     expect(
@@ -349,9 +350,65 @@ describe("rendered entry journey with mocked WeChat/server", () => {
       ),
     ).toBe(false);
   });
+  it.each(["official", "custom"])("reopens the same forwarded %s card on the new local copy", async (kind) => {
+    const isDraft = kind === "custom";
+    const draftId = "rules";
+    const query = { board: "A", ...(isDraft ? { draft: draftId } : { template: template.id }) };
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query });
+    const request = wx.request.getMockImplementation()!;
+    const copy = { ...board("B"), sourceBoardId: "A", ...(isDraft ? { draftId } : {}) };
+    wx.request.mockImplementation(async (options) => {
+      if (options.url.endsWith(`/drafts/${draftId}`))
+        return { statusCode: 200, data: { data: { id: draftId, template, expiresAt: null } } };
+      if (options.url.endsWith("/boards") && options.method === "POST") {
+        boards = [board("unrelated"), copy];
+        return { statusCode: 200, data: { data: copy } };
+      }
+      return request(options);
+    });
+    await mount();
+    await clickButton("在本群创建");
+    expect(wx.request).toHaveBeenCalledWith(expect.objectContaining({
+      method: "POST",
+      data: expect.objectContaining({ sourceBoardId: "A", ...(isDraft ? { draftId } : { templateId: template.id }) }),
+    }));
+    expect(wx.navigateTo).toHaveBeenCalledWith({ url: "/pages/board/index?id=B" });
+    await act(async () => wx.hide());
+    resetEntryNavigation();
+    wx.request.mockClear();
+    await act(async () => wx.show());
+    expect(container.querySelector(".notebook-page-number")?.textContent).toBe("02 / 02");
+    expect(wx.request.mock.calls.some(([o]) => o.url.endsWith("/boards/B"))).toBe(true);
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/boards/A") || o.url.includes("/drafts/") || o.url.endsWith("/boards"))).toBe(false);
+  });
+
+  it("opens an older custom copy directly without fetching the source or draft", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", draft: "rules" } });
+    boards = [{ ...board("B"), draftId: "rules" }];
+    await mount();
+    expect(container.querySelector(".notebook-page-number")?.textContent).toBe("01 / 01");
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/boards/A") || o.url.includes("/drafts/"))).toBe(false);
+  });
+
+  it("offers a choice if several older custom boards match the shared draft", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", draft: "rules" } });
+    boards = [{ ...board("B"), draftId: "rules" }, { ...board("second"), draftId: "rules" }];
+    await mount();
+    const choices = container.querySelectorAll<HTMLButtonElement>(".existing-board");
+    expect(choices).toHaveLength(2);
+    expect(container.querySelector(".notebook-page-number")).toBeNull();
+    expect(container.textContent).not.toContain("这张榜单不在本群。");
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/boards/A") || o.url.includes("/drafts/"))).toBe(false);
+    await act(async () => choices[1].click());
+    expect(container.querySelector(".notebook-page-number")?.textContent).toBe("02 / 02");
+    await clickButton("第 2 页，共 2 页，返回目录");
+    expect(container.querySelector(".notebook-page-number")).toBeNull();
+    expect(container.querySelectorAll(".group-board-list .directory-row")).toHaveLength(2);
+  });
+
   it("leaves a forwarded result in the destination directory, even if the link claims to carry rules", async () => {
     wx.getEnterOptionsSync.mockReturnValue({ scene: 1008, query: { board: "A", result: "1", template: template.id, draft: "other-rules" } });
-    boards = [board("B")];
+    boards = [{ ...board("B"), sourceBoardId: "A", draftId: "other-rules" }];
     await mount();
     expect(container.textContent).toContain("名次和成绩不计入本群");
     expect(container.textContent).not.toContain("群友分享的规则");
