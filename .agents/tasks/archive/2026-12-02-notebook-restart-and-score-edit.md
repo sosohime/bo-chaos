@@ -29,8 +29,9 @@
 - 346 group notebook Vitest cases and miniapp typecheck passed.
 - 139 backend unit tests, 29 disposable PostgreSQL tests, and Nest build passed.
 - Production-target Taro and the official WXML compiler passed. The development candidate contains 51 files and 1,572,024 bytes.
+- DevTools rendered the welcome page and confirmed upload as WeChat development version 1.0.9 for app `wxe185bc2feabae6a8`.
 
 ## Handoff / Archive Notes
 
-- Final state: complete locally. WeChat upload and a real release-to-release restart on a phone remain pending.
+- Final state: development upload complete. A real release-to-release restart on a phone remains pending.
 - Archive path: `.agents/tasks/archive/2026-12-02-notebook-restart-and-score-edit.md`.
