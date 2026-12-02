@@ -260,6 +260,15 @@ export default function ProxySheet({
             />
             {template.unit && <Text className="entry-unit">{template.unit}</Text>}
           </View>
+          {editing && (
+            <View className="entry-edit-tools">
+              {template.aggregate === "max" && template.entryMode !== "single" && (
+                <Text>本榜取最高一笔。其他更高的成绩仍会显示在榜上。</Text>
+              )}
+              <Button className="text-action" ariaLabel="清空成绩" disabled={busy || !writable || !value}
+                onClick={() => { setValue(""); setError(""); }}>清空</Button>
+            </View>
+          )}
           {error && <Text className="entry-error">{error}</Text>}
         </View>
         {selectedId && (

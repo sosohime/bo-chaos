@@ -34,6 +34,7 @@ import NotebookSheet from "../../components/page-corner";
 import BoardPaper from "../../components/board-paper";
 import { createBoardWarmup } from "../../lib/board-warmup";
 import { consumeNativeMediaReturn } from "../../lib/native-media";
+import { takeUpdateReturn } from "../../lib/update-return";
 import { NotebookReader, type ReaderPage } from "../../features/notebook-reader";
 import "./index.scss";
 
@@ -92,10 +93,13 @@ export default function Home() {
   const [matchingCopies, setMatchingCopies] = useState<GroupRankBoardDto[]>([]);
   const [unmatchedBoard, setUnmatchedBoard] = useState<"board" | "result">();
   const [error, setError] = useState("");
+  const [reopenGroup, setReopenGroup] = useState(false);
+  const [updateRecovery, setUpdateRecovery] = useState(false);
   const [templateError, setTemplateError] = useState("");
   const [entryKind, setEntryKind] = useState(currentEntry().kind);
   const [showPlays, setShowPlays] = useState(false);
   const entryIntent = useRef<EntryIntent | null>(null);
+  const updateReturn = useRef<ReturnType<typeof takeUpdateReturn>>();
   const [loading, setLoading] = useState(true);
   const [templatesLoading, setTemplatesLoading] = useState(true);
   const templatesReady = useRef(false);
@@ -126,15 +130,24 @@ export default function Home() {
   async function loadGroup(current: number, keepDirectory = false) {
     if (!keepDirectory) setGroup(null);
     setError("");
+    setReopenGroup(false);
     if (!keepDirectory) setLoading(true);
     try {
-      const space = await groupApi.currentGroup();
+      const resume = updateReturn.current;
+      const space = await groupApi.currentGroup().catch(async (reason) => {
+        if (!resume || !(reason instanceof GroupContextUnavailableError)) throw reason;
+        await new Promise(resolve => setTimeout(resolve, 240));
+        if (sequence.current !== current) throw reason;
+        return groupApi.currentGroup();
+      });
       if (sequence.current !== current) return;
       groupGeneration.current = currentGroupGeneration();
       setGroup(space);
       if (keepDirectory) return;
       const intent = entryIntent.current;
-      const target = intent ? groupHomeTarget(space.boards, intent) : undefined;
+      const savedBoard = resume?.boardId && space.boards.find(board => board.id === resume.boardId);
+      const target = savedBoard ? savedBoard.id : intent ? groupHomeTarget(space.boards, intent) : undefined;
+      updateReturn.current = undefined;
       setUnmatchedBoard(intent?.boardId && !target ? (intent.personalResult ? "result" : "board") : undefined);
       if (target) {
         entryIntent.current = null;
@@ -162,7 +175,7 @@ export default function Home() {
       if (sequence.current !== current) return;
       setGroup(null);
       if (reason instanceof GroupContextUnavailableError)
-        setError("请从本群的小程序卡片或群工具重新打开。");
+        setReopenGroup(true);
       else
         setError(
           reason instanceof Error ? reason.message : "暂时无法进入，请稍后重试",
@@ -194,6 +207,8 @@ export default function Home() {
   useDidShow(() => {
     const entry = currentEntry();
     const isNewEntry = consumeEntryNavigation();
+    updateReturn.current = isNewEntry ? takeUpdateReturn(entry) : undefined;
+    setUpdateRecovery(!!updateReturn.current);
     const keepDirectory = entry.kind !== "lobby" && !isNewEntry && groupGeneration.current === currentGroupGeneration();
     if (reader && !isNewEntry && (consumeNativeMediaReturn() || keepDirectory)) return;
     setReader(null);
@@ -211,6 +226,7 @@ export default function Home() {
     setUnmatchedBoard(undefined);
     setDraftError("");
     setError("");
+    setReopenGroup(false);
     if (isNewEntry) {
       entryIntent.current = entry;
       setSharedId(entry.templateId);
@@ -323,12 +339,35 @@ export default function Home() {
   const turnEvents = usePageTurn(!firstBoard || turnLocked, scrollOffset, (direction) => {
     if (direction === 1) turnToFirstBoard();
   });
+  const showReturnPanel = !loading && (reopenGroup || (isLobby && updateRecovery));
+  const showLobby = isLobby && !loading && !showReturnPanel;
+  async function returnToWeChat() {
+    try {
+      if (Taro.exitMiniProgram) {
+        await Taro.exitMiniProgram();
+        return;
+      }
+    } catch { /* Some hosts do not offer a programmatic exit. */ }
+    await showGroupReturnHelp();
+  }
 
   const directoryPaper = (
     <View className="home-book theme--volt">
-      {isLobby && <WelcomePage onCreate={() => newBoard()} />}
+      {showLobby && <WelcomePage onCreate={() => newBoard()} />}
       {groupReady && !firstPage && <DirectoryHeading count={group.boards.length} disabled={turning} onCreate={() => newBoard()} />}
       {!isLobby && loading && <PageSkeleton />}
+      {showReturnPanel && (
+        <View className="home-state group-return-panel">
+          <Text className="label">{updateRecovery ? "更新好了" : "从群聊继续"}</Text>
+          <Text className="description">回到刚才的微信群，点原来的小本儿卡片或群工具。</Text>
+          <ActionButton className="action small-action" onClick={returnToWeChat}>回微信</ActionButton>
+          {isLobby ? (
+            <Button className="text-action" onClick={() => setUpdateRecovery(false)}>留在大厅</Button>
+          ) : (
+            <Button className="text-action" onClick={() => loadGroup(sequence.current)}>重新识别本群</Button>
+          )}
+        </View>
+      )}
       {error && !loading && (
         <View className="home-state error">
           <Text className="label">暂时无法进入本群</Text>
@@ -416,7 +455,7 @@ export default function Home() {
           <DirectoryExamplesToggle expanded={showPlays} onToggle={() => setShowPlays(previous => !previous)} />
         </>
       )}
-      {(isLobby || (groupReady && (firstPage || showPlays))) && (
+      {(showLobby || (groupReady && (firstPage || showPlays))) && (
         <View className="home-section">
           {(isLobby || firstPage) && <Text className="welcome-examples-title">用个模板</Text>}
           {templatesLoading && <PageSkeleton />}

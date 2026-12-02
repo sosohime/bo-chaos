@@ -86,6 +86,8 @@ $directory-bottom: calc(8Px + env(safe-area-inset-bottom));
 .play-list .directory-row + .directory-row { margin-top: 4px; }
 .home-section + .home-section { margin-top: 17px; }
 .home-state { padding: 12px 9px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
+.group-return-panel { display:grid; justify-items:start; gap:8px; margin-top:12px; }
+.group-return-panel .label { color:var(--text-primary); font-size:20px; font-weight:700; }
 .directory-retry { display: flex; align-items: center; justify-content: center; min-height: 44Px; width: fit-content; margin-top: 7px; padding: 0 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--accent-readable,var(--accent)); }
 .shared-rules { margin-bottom: 14px; padding: 13px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 5px; background: var(--surface); }
 .shared-title { display: block; font-size: 21px; font-weight: 750; margin: 5px 0; }

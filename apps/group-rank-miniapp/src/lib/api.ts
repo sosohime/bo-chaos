@@ -114,6 +114,7 @@ async function enterGroup(currentGeneration: number): Promise<string> {
     );
   }
   if (
+    !group ||
     !("encryptedData" in group) ||
     typeof group.encryptedData !== "string" ||
     !group.encryptedData ||

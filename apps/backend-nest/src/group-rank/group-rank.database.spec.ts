@@ -128,6 +128,9 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect((await service.submit(a,board.id,original.value,stored.requestId)).id).toBe(original.id);
     await service.edit(a,board.id,original.id,'12',original.revision);
     expect(Number((await service.detail(a, board.id)).ranking[0].score)).toBe(12);
+    await service.edit(a,board.id,original.id,'0',original.revision + 1);
+    expect((await service.detail(a,board.id)).myEntries[0]).toMatchObject({ id: original.id, value: '0' });
+    expect(Number((await service.detail(a,board.id)).ranking[0].score)).toBe(0);
     const proxy = new GroupRankProxyService(prisma,{text:jest.fn().mockResolvedValue(undefined)} as any);
     const person = await proxy.submit(a,board.id,{name:'待认领测试',value:'9',requestId:'single-proxy'});
     const retry = await proxy.submit(a,board.id,{name:'待认领测试',value:'9',requestId:'single-proxy'});
@@ -200,6 +203,10 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect(result.myEntries.map((entry) => entry.id)).toEqual(
       expect.arrayContaining([lower.id, higher.id]),
     );
+    await service.edit(a, board.id, higher.id, '90', higher.revision + 1);
+    const afterLowerEdit = await service.detail(a, board.id);
+    expect(afterLowerEdit.myEntries.find(entry => entry.id === higher.id)?.value).toBe('90');
+    expect(afterLowerEdit.ranking[0].score).toBe('100');
     const deleted = await prisma.groupRankEntry.findUniqueOrThrow({
       where: { id: other.id },
     });

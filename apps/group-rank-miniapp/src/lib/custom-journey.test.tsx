@@ -2378,14 +2378,16 @@ it("does not activate a single-record board when the server omits the requested 
   expect(container.querySelector(".saved-rules")).toBeNull();
 });
 
-it("routes singleton contribution directly to revision edit instead of adding another record", async () => {
-  await mountBoard({myProfile:completeProfile,template:{name:"单次成绩",metric:"填写数值",unit:"分",entryMode:"single",period:"all_time"},myEntries:[{id:"original",value:"0",revision:4,createdAt:"2026-11-17T00:00:00Z"}]});
+it("clears and edits a singleton score down to zero without appending another record", async () => {
+  await mountBoard({myProfile:completeProfile,template:{name:"单次成绩",metric:"填写数值",unit:"分",entryMode:"single",period:"all_time"},myEntries:[{id:"original",value:"32",revision:4,createdAt:"2026-11-17T00:00:00Z"}]});
   await click("修改成绩");
-  expect(state.fields.get("填写数值")!.value).toBe("0");
-  await input("填写数值", "32");
+  expect(state.fields.get("填写数值")!.value).toBe("32");
+  await click("清空成绩");
+  expect(state.fields.get("填写数值")!.value).toBe("");
+  await input("填写数值", "0");
   state.edit.mockResolvedValue({updated:true});
   await click("保存成绩");
-  expect(state.edit).toHaveBeenCalledWith("custom-board","original","32",4);
+  expect(state.edit).toHaveBeenCalledWith("custom-board","original","0",4);
   expect(state.submit).not.toHaveBeenCalled();
 });
 
@@ -2398,10 +2400,12 @@ it("automatically edits a pending participant singleton and never appends on sav
     writable:true,onClose:vi.fn(),onClaim:vi.fn(),onChanged:changed,
   }) as any));
   expect(state.fields.get("填写代填成绩")!.value).toBe("12");
-  await input("填写代填成绩", "14");
+  await click("清空成绩");
+  expect(state.fields.get("填写代填成绩")!.value).toBe("");
+  await input("填写代填成绩", "8");
   state.proxyEdit.mockResolvedValue({updated:true});
   await click("保存修改");
-  expect(state.proxyEdit).toHaveBeenCalledWith("board","proxy-original","14",3);
+  expect(state.proxyEdit).toHaveBeenCalledWith("board","proxy-original","8",3);
   expect(state.proxySubmit).not.toHaveBeenCalled();
 });
 

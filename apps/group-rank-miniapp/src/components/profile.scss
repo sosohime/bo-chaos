@@ -166,5 +166,7 @@
 .score-entry>.entry-label {margin:0;font-size:14px;}
 .score-entry>.entry-value {min-width:0;min-height:54px;padding:0 12px;border:1px solid var(--border-strong);border-radius:7px;background:#11171b;}
 .score-entry>.entry-error {grid-column:2;}
+.entry-edit-tools {grid-column:2;display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:11px;line-height:1.5;}
+.entry-edit-tools>.text-action {flex:none;min-height:36Px;padding:0 6px;margin-left:auto;}
 .score-entry .sheet-native-input {height:52px;font-family:var(--score-font);font-size:32px;}
 .score-entry .entry-unit {padding-left:10px;margin-left:8px;border-left:1px solid var(--border);font-size:13px;}

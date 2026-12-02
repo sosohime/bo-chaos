@@ -26,6 +26,7 @@ import { ownRankShareTitle, RANK_SHARE_KIND, SCORE_SHARE_KIND } from "../../lib/
 import { formatScore } from "../../lib/format-score";
 import { formatSubmittedAt } from "../../lib/format";
 import { currentEntry, needsEntryNavigation } from "../../lib/entry";
+import { setUpdateReturnBoard } from "../../lib/update-return";
 import { consumeNativeMediaReturn, nativeMediaInProgress } from "../../lib/native-media";
 import { themeId, themes } from "../../lib/theme";
 import Avatar from "../../components/avatar";
@@ -152,6 +153,7 @@ export function NotebookReader({
   }, [warmup]);
   useEffect(() => {
     if (!page) return;
+    setUpdateReturnBoard(page.detail.id);
     const { directory, index } = page;
     const nextId = directory[index + 1]?.id;
     const previousId = directory[index - 1]?.id;
@@ -160,6 +162,7 @@ export function NotebookReader({
       if (detail.id === previousId) setPreviousDetail(detail);
     });
   }, [page, warmup]);
+  useEffect(() => () => setUpdateReturnBoard(), []);
 
   if (!page) return (
     <PageFrame className="board-screen theme--volt" title="博哥的小本儿">
@@ -1142,6 +1145,15 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                     />
                     {detail.template.unit && <Text className="entry-unit">{detail.template.unit}</Text>}
                   </View>
+                  {editing && (
+                    <View className="entry-edit-tools">
+                      {detail.template.aggregate === "max" && detail.template.entryMode !== "single" && (
+                        <Text>本榜取最高一笔。其他更高的成绩仍会显示在榜上。</Text>
+                      )}
+                      <Button className="text-action" ariaLabel="清空成绩" disabled={busy || !value}
+                        onClick={() => { setValue(""); setScoreError(""); }}>清空</Button>
+                    </View>
+                  )}
                   {scoreError && <Text className="entry-error">{scoreError}</Text>}
                 </View>
               </View>

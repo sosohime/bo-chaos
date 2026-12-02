@@ -83,4 +83,6 @@ The note edit endpoint reviews the new text, then updates the existing group mem
 
 The server orders the group directory by board activity time. The client uses that order for page numbers and captures it when opening the reader. Returning to the directory refreshes the order from the server.
 
+A mandatory update can retain a short-lived board locator. On restart the client obtains fresh group proof and matches the locator against the verified directory. The score edit endpoints update an existing record by revision, and aggregation is recalculated from the remaining valid records.
+
 Verified group members can create proxy scores. Pending history and edits are available to each recorder for their own entries. Group members claim proxy records directly. One board transaction validates group membership and the per-period single-entry rule, then transfers the original scores, times and recorder attribution to the member. The same member can retry the claim without duplicating records.

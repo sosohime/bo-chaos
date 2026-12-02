@@ -1,5 +1,7 @@
 import Taro from "@tarojs/taro";
 import { nativeMediaInProgress } from "./native-media";
+import { currentEntry } from "./entry";
+import { discardUpdateReturn, saveUpdateReturn } from "./update-return";
 
 let updateManager: Taro.UpdateManager | undefined;
 let updateReady = false;
@@ -20,10 +22,12 @@ async function offerRestart() {
   } catch {
     // A dismissed or unavailable dialog must not leave the old version running.
   }
+  try { saveUpdateReturn(currentEntry()); } catch { /* Restart even if the entry context is unavailable. */ }
   try {
     updateManager.applyUpdate();
     updateReady = false;
   } catch {
+    discardUpdateReturn();
     // Retry a failed platform restart on the next foreground entry.
   } finally {
     promptOpen = false;
