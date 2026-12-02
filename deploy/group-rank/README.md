@@ -48,7 +48,7 @@
    | `GROUP_RANK_REVIEW_GITHUB_CLIENT_SECRET` | OAuth App Client Secret |
    | `GROUP_RANK_REVIEW_GITHUB_REPO_TOKEN` | 仅用于读取本仓库协作者权限的 token |
 
-3. 在候选运行目录以 `GROUP_RANK_ENV_FILE=/usr/soso/group-rank/shared/review.env pnpm -C apps/backend-nest start:group-rank-review` 启动服务，监听 `127.0.0.1:13025`。用 `curl -fsS -H 'Host: ops.yuanbo.online' http://127.0.0.1:13025/` 验证只返回登录页。
+3. 用 `GROUP_RANK_RELEASE_ROOT=<候选运行目录> pm2 start <候选运行目录>/deploy/group-rank/review-ecosystem.config.cjs --only group-rank-review` 启动独立进程，监听 `127.0.0.1:13025`。用 `curl -fsS -H 'Host: ops.yuanbo.online' http://127.0.0.1:13025/` 验证只返回登录页。核对实际进程脚本路径后执行 `pm2 save`。
 4. 在 DNSPod 添加 `ops` 的 A 记录。用 `sudo provision-yuanbo-subdomain ops` 签发并启用续期。备份生成的 `/etc/nginx/conf.d/yuanbo-subdomain-ops.conf`，用 [review-nginx.conf](review-nginx.conf) 替换该文件并通过 `nginx -t` 后重载。保留证书续期验证路径。公网验证登录、角色、撤权及 `certbot renew --cert-name ops.yuanbo.online --dry-run`。
 
 ## 回滚
