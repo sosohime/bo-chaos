@@ -117,23 +117,71 @@
 .recommendation-tabs { display: flex; gap: 16px; padding-inline: 16px; border-bottom: 1px solid var(--border); }
 .recommendation-tab { flex: 1; min-height: 44Px; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 14px; }
 .recommendation-tab-active { border-color: var(--accent); color: var(--text-primary); font-weight: 700; }
-.recommendation-sheet .entry-field { margin-bottom: 10px; }
+.recommendation-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 12px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-muted, #11171b);
+}
+.recommendation-search .recommendation-search-input {
+  height: 44px;
+  min-height: 44Px;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  line-height: 44px;
+}
+.recommendation-search-clear { flex: none; padding: 0 4px; font-size: 12px; color: var(--text-secondary); }
 .recommendation-selected { flex: none; color: var(--text-secondary); font-size: 13px; }
-.recommendation-composer { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.recommendation-compose-step { padding-top: 8px; }
+.recommendation-selected-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted, #11171b);
+}
+.recommendation-selected-copy { flex: 1; min-width: 0; }
+.recommendation-selected-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.recommendation-selected-card .text-action { flex: none; color: var(--accent-readable, var(--accent)); }
+.recommendation-composer { padding: 14px 0 4px; }
+.recommendation-note-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.recommendation-note-heading .entry-label { margin: 0; }
+.recommendation-note-count { flex: none; color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.recommendation-note-count-over { color: var(--danger); }
 .recommendation-note-field {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  height: 72px;
-  min-height: 60Px;
-  padding: 8px 10px;
+  height: 84px;
+  min-height: 72Px;
+  padding: 10px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--surface-muted, #11171b);
   color: var(--text-primary);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
   resize: none;
 }
 .recommendation-note-field:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
-.recommendation-composer .action { width: 100%; margin-top: 8px; }
+.profile-keyboard-open .recommendation-compose-step { padding-top: 4px; }
+.profile-keyboard-open .recommendation-composer { padding: 10px 0 2px; }
