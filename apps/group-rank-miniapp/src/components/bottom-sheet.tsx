@@ -20,26 +20,35 @@ import { paletteStyle } from "../lib/palette";
 import { FrameAccent, FrameTheme } from "./page-frame";
 import { useViewport, viewportStyle } from "../lib/viewport";
 
-const KeyboardContext = createContext<
-  (height?: number, fieldId?: string) => void
->(() => {});
+const KeyboardContext = createContext<{
+  reportHeight: (height?: number, fieldId?: string) => void;
+  reportBlur: (fieldId: string) => void;
+}>({
+  reportHeight: () => {},
+  reportBlur: () => {},
+});
 let fieldSequence = 0;
 const SheetMeasureContext = createContext<() => void>(() => {});
 export const useSheetLayout = () => useContext(SheetMeasureContext);
 
 function useSheetKeyboardField() {
-  const updateKeyboard = useContext(KeyboardContext);
+  const { reportHeight, reportBlur } = useContext(KeyboardContext);
   const [id] = useState(() => `sheet-field-${++fieldSequence}`);
-  return { id, reportHeight: (height?: number) => updateKeyboard(height, id) };
+  return {
+    id,
+    reportHeight: (height?: number) => reportHeight(height, id),
+    reportBlur: () => reportBlur(id),
+  };
 }
 
 /** Sheet inputs leave all keyboard movement to their shared viewport owner. */
 export function SheetInput({
   onFocus,
+  onBlur,
   onKeyboardHeightChange,
   ...props
 }: ComponentProps<typeof Input>) {
-  const { id, reportHeight } = useSheetKeyboardField();
+  const { id, reportHeight, reportBlur } = useSheetKeyboardField();
   return (
     <View className="sheet-input" id={id}>
       <Input
@@ -53,6 +62,10 @@ export function SheetInput({
           reportHeight(event.detail.height > 0 ? event.detail.height : undefined);
           onFocus?.(event);
         }}
+        onBlur={(event) => {
+          reportBlur();
+          onBlur?.(event);
+        }}
         onKeyboardHeightChange={(event) => {
           reportHeight(event.detail.height);
           onKeyboardHeightChange?.(event);
@@ -64,10 +77,11 @@ export function SheetInput({
 
 export function SheetTextarea({
   onFocus,
+  onBlur,
   onKeyboardHeightChange,
   ...props
 }: ComponentProps<typeof Textarea>) {
-  const { id, reportHeight } = useSheetKeyboardField();
+  const { id, reportHeight, reportBlur } = useSheetKeyboardField();
   return (
     <View id={id}>
       <Textarea
@@ -75,11 +89,16 @@ export function SheetTextarea({
         adjustPosition={false}
         holdKeyboard
         fixed
+        showConfirmBar={false}
         cursorSpacing={16}
         disableDefaultPadding
         onFocus={event => {
           reportHeight(event.detail.height > 0 ? event.detail.height : undefined);
           onFocus?.(event);
+        }}
+        onBlur={event => {
+          reportBlur();
+          onBlur?.(event);
         }}
         onKeyboardHeightChange={event => {
           reportHeight(event.detail.height);
@@ -176,8 +195,15 @@ export default function BottomSheet({
   const keyboardRef = useRef(0);
   const [focusAnchor, setFocusAnchor] = useState("");
   const focusedField = useRef("");
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
   const scrollIntent = useRef(0);
+  const clearBlurTimer = () => {
+    if (blurTimer.current !== null) {
+      clearTimeout(blurTimer.current);
+      blurTimer.current = null;
+    }
+  };
   const revealFocus = () => {
     const intent = ++scrollIntent.current;
     setFocusAnchor("");
@@ -189,6 +215,7 @@ export default function BottomSheet({
     else void Promise.resolve().then(reveal);
   };
   const updateKeyboard = (height?: number, fieldId?: string) => {
+    clearBlurTimer();
     const focusChanged = !!fieldId && fieldId !== focusedField.current;
     if (fieldId) focusedField.current = fieldId;
     const nextHeight =
@@ -214,9 +241,26 @@ export default function BottomSheet({
     if (nextHeight > 0 && (heightChanged || focusChanged || windowChanged))
       revealFocus();
     if (heightChanged && !nextHeight) {
+      focusedField.current = "";
       ++scrollIntent.current;
       setFocusAnchor("");
     }
+  };
+  const reportBlur = (fieldId: string) => {
+    clearBlurTimer();
+    blurTimer.current = setTimeout(() => {
+      blurTimer.current = null;
+      if (!alive.current || (focusedField.current && focusedField.current !== fieldId)) return;
+      focusedField.current = "";
+      if (keyboardRef.current > 0) updateKeyboard(0);
+    }, 120);
+  };
+  const dismissKeyboard = () => {
+    if (keyboardRef.current <= 0) return;
+    clearBlurTimer();
+    focusedField.current = "";
+    void Promise.resolve(Taro.hideKeyboard?.()).catch(() => {});
+    updateKeyboard(0);
   };
   useEffect(() => {
     alive.current = true;
@@ -245,6 +289,7 @@ export default function BottomSheet({
     Taro.onWindowResize?.(resized);
     return () => {
       alive.current = false;
+      clearBlurTimer();
       ++scrollIntent.current;
       // A held keyboard must close with its sheet, rather than survive a dismissed portal.
       if (keyboardRef.current > 0)
@@ -261,11 +306,15 @@ export default function BottomSheet({
     metrics.windowHeight,
     keyboard,
   );
-  const preferredHeight = className.split(" ").includes("score-sheet")
+  const keyboardInset = Math.max(0, metrics.windowHeight - height);
+  const classes = className.split(" ");
+  const preferredHeight = classes.includes("score-sheet")
     ? 280
-    : className.split(" ").includes("proxy-sheet")
-      ? 340
-      : 360;
+    : classes.includes("recommendation-compose-sheet")
+      ? 300
+      : classes.includes("proxy-sheet")
+        ? 340
+        : 360;
   const fitted = keyboardSheetLayout(
     height,
     viewport.canvas,
@@ -273,14 +322,14 @@ export default function BottomSheet({
     preferredHeight,
     capsuleBottom,
   );
-  const normalPreferredHeight = className.split(" ").includes("score-sheet")
+  const normalPreferredHeight = classes.includes("score-sheet")
     ? 400
-    : className.split(" ").includes("proxy-sheet") ? 480 : 620;
+    : classes.includes("proxy-sheet") ? 480 : 620;
   const normalHeight = Math.min(height * .82, naturalHeight || normalPreferredHeight * viewport.canvas / 375);
   const style = {
     ...frame,
-    ...(height ? { height: `${height}px` } : {}),
     "--sheet-safe-top": `${metrics.statusBarHeight || 0}px`,
+    "--sheet-keyboard-inset": `${keyboardInset}px`,
     "--sheet-height": `${keyboard > 0 ? fitted.height : normalHeight}px`,
     "--sheet-capsule-clearance":
       keyboard > 0 && fitted.overlapsCapsule
@@ -311,8 +360,8 @@ export default function BottomSheet({
         className={`profile-mask theme--${theme} ${keyboard > 0 ? "profile-keyboard-open" : ""}`}
         style={{ ...style, ...paletteStyle(accent) }}
       >
-        <View className="profile-backdrop" catchMove />
-        <KeyboardContext.Provider value={updateKeyboard}>
+        <View className="profile-backdrop" catchMove onClick={dismissKeyboard} />
+        <KeyboardContext.Provider value={{ reportHeight: updateKeyboard, reportBlur }}>
           <SheetMeasureContext.Provider value={measure}>
             {onSubmit ? (
               <Form className="profile-sheet-form" onSubmit={onSubmit}>

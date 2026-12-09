@@ -104,77 +104,91 @@ export function RecommendationSheet({ detail, mode, busy, error, query, draft, o
   const selectedId = mode === "manage"
     ? (canEditNote && editedItemId && ownIds.has(editedItemId) ? editedItemId : undefined)
     : (canRecommend && draft ? options.find(option => option.model === draft.model && !ownIds.has(option.id))?.id : undefined);
+  const composing = Boolean(selectedId && draft);
   const draftAnchor = selectedId ? `recommendation-draft-${selectedId}` : undefined;
   const noteLabel = editedItemId ? "推荐语" : "使用感受（选填）";
-  const composer = selectedId && draft && <View className="recommendation-composer">
-    <Text className="entry-label">{noteLabel}</Text>
-    <SheetTextarea className="recommendation-note-field" value={draft.note} maxlength={120} disabled={busy}
-      ariaLabel={noteLabel} placeholder="说说实际用起来怎么样"
-      onInput={event => onDraftChange({ ...draft, note: event.detail.value })} />
-    {error && <Text className="form-error">{error}</Text>}
-    <ActionButton className="action" disabled={busy || (!!editedItemId && !draft.note.trim())} loading={busy}
-      onClick={() => editedItemId ? onUpdateNote(editedItemId, draft.note) : onRecommend(draft)}>
-      {editedItemId ? "保存推荐语" : "确认推荐"}
-    </ActionButton>
-  </View>;
+  const sheetTitle = composing
+    ? (editedItemId ? "修改推荐语" : "填写推荐")
+    : "推荐型号";
 
-  return <BottomSheet className="recommendation-sheet"
-    bodyScrollIntoView={draftAnchor ?? `recommendation-panel-${mode}`}
+  return <BottomSheet
+    className={`recommendation-sheet${composing ? " recommendation-compose-sheet" : ""}`}
+    bodyScrollIntoView={composing ? draftAnchor : `recommendation-panel-${mode}`}
     header={<>
       <View className="profile-heading">
-        <Text className="section-title">推荐型号</Text>
+        <Text className="section-title">{sheetTitle}</Text>
         <Button className="text-action" disabled={busy} onClick={onClose}>关闭</Button>
       </View>
-      <View className="recommendation-tabs">
+      {!composing && <View className="recommendation-tabs">
         <Button className={`recommendation-tab${mode === "recommend" ? " recommendation-tab-active" : ""}`} aria-pressed={mode === "recommend"} disabled={busy}
           onClick={() => onModeChange("recommend")}>选型号</Button>
         <Button className={`recommendation-tab${mode === "manage" ? " recommendation-tab-active" : ""}`} aria-pressed={mode === "manage"} disabled={busy}
           onClick={() => onModeChange("manage")}>我的推荐 {mine.length}/{limit}</Button>
+      </View>}
+    </>}
+    footer={composing && draft ? <ActionButton
+      className="action"
+      disabled={busy || (!!editedItemId && !draft.note.trim())}
+      loading={busy}
+      onClick={() => editedItemId ? onUpdateNote(editedItemId, draft.note) : onRecommend(draft)}
+    >
+      {editedItemId ? "保存推荐语" : "确认推荐"}
+    </ActionButton> : undefined}>
+    {composing && draft ? <View id={draftAnchor} className="recommendation-compose-step">
+      <View className="recommendation-selected-card">
+        <View className="recommendation-selected-copy">
+          <Text className="recommendation-selected-label">{editedItemId ? "当前型号" : "已选型号"}</Text>
+          <Text className="recommendation-model">{draft.model}</Text>
+        </View>
+        <Button className="text-action" disabled={busy} onClick={() => onDraftChange(null)}>
+          {editedItemId ? "返回" : "重选"}
+        </Button>
       </View>
-    </>}>
-    <View id={`recommendation-panel-${mode}`}>
-      {error && !draftAnchor && <Text className="form-error">{error}</Text>}
+      <View className="recommendation-composer">
+        <View className="recommendation-note-heading">
+          <Text className="entry-label">{noteLabel}</Text>
+          <Text className="recommendation-note-count">{draft.note.length}/120</Text>
+        </View>
+        <SheetTextarea className="recommendation-note-field" value={draft.note} maxlength={120} disabled={busy}
+          ariaLabel={noteLabel} placeholder="说说实际用起来怎么样"
+          onInput={event => onDraftChange({ ...draft, note: event.detail.value })} />
+        {error && <Text className="form-error">{error}</Text>}
+      </View>
+    </View> : <View id={`recommendation-panel-${mode}`}>
+      {error && <Text className="form-error">{error}</Text>}
       {mode === "manage" ? <View className="recommendation-own-list">
         {!mine.length && <Text className="note">你还没有推荐型号。</Text>}
         {mine.map(item => {
-          const editing = item.id === selectedId;
           const ownNote = item.recommenders.find(person => person.userId === detail.myUserId)?.note;
-          return <View key={item.id} id={editing ? draftAnchor : undefined}>
-            <View className="recommendation-sheet-row">
-              <Text className="recommendation-model">{item.model}</Text>
-              {editing ? <Button className="text-action" disabled={busy} onClick={() => onDraftChange(null)}>取消</Button> : <>
-                {canEditNote && <Button className="text-action recommendation-note-action" disabled={busy} ariaLabel={`修改推荐语 ${item.model}`}
-                  onClick={() => onDraftChange({ model: item.model, note: ownNote ?? "", itemId: item.id })}>修改推荐语</Button>}
-                <Button className="text-action" disabled={busy} ariaLabel={`撤回 ${item.model}`}
-                  onClick={() => onWithdraw(item)}>撤回</Button>
-              </>}
-            </View>
-            {editing && composer}
+          return <View key={item.id} className="recommendation-sheet-row">
+            <Text className="recommendation-model">{item.model}</Text>
+            {canEditNote && <Button className="text-action recommendation-note-action" disabled={busy} ariaLabel={`修改推荐语 ${item.model}`}
+              onClick={() => onDraftChange({ model: item.model, note: ownNote ?? "", itemId: item.id })}>修改推荐语</Button>}
+            <Button className="text-action" disabled={busy} ariaLabel={`撤回 ${item.model}`}
+              onClick={() => onWithdraw(item)}>撤回</Button>
           </View>;
         })}
       </View> : <>
-        <View className="entry-field">
-          <SheetInput className="entry-control" value={query} maxlength={80} disabled={busy}
+        <View className="recommendation-search">
+          <SheetInput className="recommendation-search-input" value={query} maxlength={80} disabled={busy}
             placeholder="搜索或输入型号" onInput={event => onQueryChange(event.detail.value)} />
+          {!!query && <Button className="text-action recommendation-search-clear" disabled={busy} ariaLabel="清空型号搜索"
+            onClick={() => onQueryChange("")}>清空</Button>}
         </View>
         {detail.status !== "open" && <Text className="note">榜单已暂停或结束，仍可撤回自己的推荐。</Text>}
         {detail.status === "open" && !canRecommend && <Text className="note">推荐名额已满，撤回一个型号后可以继续。</Text>}
         {!options.length && <Text className="note">{key ? "没有匹配的型号。" : "还没有推荐型号。"}</Text>}
         {options.map(({ id, model, isNew }) => {
-          const selected = id === selectedId;
           const action = isNew ? "新增并推荐" : "推荐";
-          return <View key={id} id={selected ? draftAnchor : undefined}>
-            <View className="recommendation-sheet-row">
-              <Text className="recommendation-model">{model}</Text>
-              {ownIds.has(id) ? <Text className="recommendation-selected">✓ 已推荐</Text> : selected ? (
-                <Button className="text-action" disabled={busy} onClick={() => onDraftChange(null)}>取消</Button>
-              ) : canRecommend && <Button className="text-action" disabled={busy} ariaLabel={`${action} ${model}`}
-                onClick={() => onDraftChange({ model, note: "" })}>{action}</Button>}
-            </View>
-            {selected && composer}
+          return <View key={id} className="recommendation-sheet-row">
+            <Text className="recommendation-model">{model}</Text>
+            {ownIds.has(id) ? <Text className="recommendation-selected">✓ 已推荐</Text> : (
+              canRecommend && <Button className="text-action" disabled={busy} ariaLabel={`${action} ${model}`}
+                onClick={() => onDraftChange({ model, note: "" })}>{action}</Button>
+            )}
           </View>;
         })}
       </>}
-    </View>
+    </View>}
   </BottomSheet>;
 }

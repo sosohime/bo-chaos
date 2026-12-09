@@ -869,11 +869,18 @@ it("confirms one model at a time, shows the note to group members, and withdraws
   expect(sheet().textContent).not.toContain("撤回");
   await click("推荐 GPX 2");
   expect(state.recommend).not.toHaveBeenCalled();
-  expect(sheet().textContent).toContain("我的推荐 1/5");
-  await click("取消");
+  expect(sheet().querySelector(".recommendation-tabs")).toBeNull();
+  expect(sheet().querySelector('input[placeholder="搜索或输入型号"]')).toBeNull();
+  expect(sheet().querySelector(".recommendation-selected-card")?.textContent).toContain("GPX 2");
+  expect(sheet().querySelector(".profile-sheet-footer .action")?.textContent).toBe("确认推荐");
+  expect(sheet().querySelector(".profile-sheet-body .action")).toBeNull();
+  expect(state.fields.get("使用感受（选填）")?.showConfirmBar).toBe(false);
+  await click("重选");
   expect(sheet().querySelector("textarea")).toBeNull();
+  expect(sheet().textContent).toContain("我的推荐 1/5");
   await click("推荐 GPX 2");
   await input("使用感受（选填）", "  打 FPS 跟手  ");
+  expect(sheet().querySelector(".recommendation-note-count")?.textContent).toBe("12/120");
   state.recommend.mockRejectedValueOnce(new Error("审核暂不可用"));
   await click("确认推荐");
   expect(sheet().textContent).toContain("审核暂不可用");
@@ -910,6 +917,11 @@ it("uses the same note edit action for old recommendations and existing notes", 
     recommendations: { items: [old, written], limit: 5 },
   });
   await click("我的推荐 2/5");
+  await click("修改推荐语 G502");
+  expect(container.querySelector(".recommendation-tabs")).toBeNull();
+  expect(container.querySelector(".recommendation-selected-card")?.textContent).toContain("G502");
+  await click("返回");
+  expect(container.querySelector("textarea")).toBeNull();
   await click("修改推荐语 G502");
   expect(container.querySelector("textarea")?.value).toBe("");
   await click("保存推荐语");
@@ -2031,15 +2043,17 @@ it("keeps shared sheet header and save outside the scrolling body while fitting 
   expect(container.querySelector(".profile-heading")?.closest(".profile-sheet")?.classList.contains("profile-sheet")).toBe(true);
   expect(container.querySelector(".profile-sheet-footer .action")?.textContent).toBe("保存成绩");
   await act(async () => field!.onFocus({ detail: { height: 320 } }));
-  expect((container.querySelector(".profile-mask") as HTMLElement).style.height).toBe("524px");
-  expect(container.querySelector(".profile-mask")?.classList.contains("profile-keyboard-open")).toBe(true);
+  const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+  expect(mask().style.height).toBe("");
+  expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("320px");
+  expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
   // An Android host can shrink the window by the same 320px: no second subtraction.
   state.windowInfo.mockReturnValue({ windowHeight: 524, windowWidth: 390, statusBarHeight: 44 });
   await act(async () => state.windowResized({ size: { windowHeight: 524, windowWidth: 390 } }));
-  expect((container.querySelector(".profile-mask") as HTMLElement).style.height).toBe("524px");
+  expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
   await act(async () => state.keyboardChanged({ height: 0 }));
   await act(async () => state.windowResized({ size: { windowHeight: 844, windowWidth: 390 } }));
-  expect((container.querySelector(".profile-mask") as HTMLElement).style.height).toBe("844px");
+  expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
   await click("关闭");
   expect(state.offKeyboard).toHaveBeenCalled();
   expect(state.offResize).toHaveBeenCalled();
@@ -2054,11 +2068,71 @@ it("keeps proxy save reachable outside long history and preserves draft during k
   await act(async () => { name.onInput({ detail: { value: "群友甲" } }); value.onInput({ detail: { value: "123.4" } }); });
   await act(async () => state.keyboardChanged({ height: 360 }));
   await act(async () => state.fields.get("填写代填成绩")!.onFocus({ detail: { height: 0 } }));
-  expect((container.querySelector(".profile-mask") as HTMLElement).style.height).toBe("452px");
+  expect((container.querySelector(".profile-mask") as HTMLElement).style.getPropertyValue("--sheet-keyboard-inset")).toBe("360px");
   expect(container.querySelector(".profile-sheet-footer .action")?.textContent).toBe("保存成绩");
   expect(container.querySelector(".profile-sheet-body .action")).toBeNull();
   expect(state.fields.get("群友的名字")?.value).toBe("群友甲");
   expect(state.fields.get("填写代填成绩")?.value).toBe("123.4");
+});
+
+it("resets sheet keyboard inset on blur fallback and backdrop tap without flickering across field switches", async () => {
+  const taro = (await import("@tarojs/taro")).default;
+  const original = taro.hideKeyboard;
+  const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
+  taro.hideKeyboard = hide;
+  try {
+    state.windowInfo.mockReturnValue({ windowHeight: 844, windowWidth: 390, statusBarHeight: 44 });
+    await mountBoard({
+      myProfile: completeProfile,
+      template: { name: "群鼠标", kind: "recommendation" },
+      recommendations: { items: [{ id: "gpx", model: "GPX 2", rank: 1, recommenders: [{ userId: "other", nickname: "小周", avatarVersion: null }] }], limit: 5 },
+    });
+    await click("推荐型号");
+    await click("推荐 GPX 2");
+    const note = state.fields.get("使用感受（选填）")!;
+    expect(note.showConfirmBar).toBe(false);
+    vi.useFakeTimers();
+    await act(async () => note.onFocus({ detail: { height: 336 } }));
+    const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("336px");
+
+    // Simulate iOS missing keyboardHeight: 0 after textarea blurs.
+    await act(async () => note.onBlur({ detail: { value: "" } }));
+    await act(async () => { vi.advanceTimersByTime(150); });
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // Tapping backdrop while keyboard is open dismisses keyboard but keeps the sheet open.
+    hide.mockClear();
+    await act(async () => note.onFocus({ detail: { height: 336 } }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+    expect(container.querySelector(".recommendation-sheet")).not.toBeNull();
+    vi.useRealTimers();
+  } finally {
+    taro.hideKeyboard = original;
+  }
+});
+
+it("keeps keyboard state when focus moves immediately between fields inside a sheet", async () => {
+  state.windowInfo.mockReturnValue({ windowHeight: 812, windowWidth: 375, statusBarHeight: 44 });
+  await mountBoard({ ranking: [podiumRow("me", 1)] });
+  await click("帮群友记");
+  const name = state.fields.get("群友的名字")!;
+  const value = state.fields.get("填写代填成绩")!;
+  vi.useFakeTimers();
+  await act(async () => name.onFocus({ detail: { height: 320 } }));
+  await act(async () => name.onBlur({ detail: { value: "" } }));
+  await act(async () => value.onFocus({ detail: { height: 320 } }));
+  await act(async () => { vi.advanceTimersByTime(200); });
+  const mask = container.querySelector(".profile-mask") as HTMLElement;
+  expect(mask.classList.contains("profile-keyboard-open")).toBe(true);
+  expect(mask.style.getPropertyValue("--sheet-keyboard-inset")).toBe("320px");
+  vi.useRealTimers();
 });
 
 it("keeps the board and artwork mounted while a confirmed score waits for refreshed ranks", async () => {
