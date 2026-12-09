@@ -8,6 +8,7 @@ Deployment automation is intentionally out of scope for v1.
 - Use this file later to document production targets, rollback procedures, secrets, environment variables, and CI/CD commands.
 - Current BoFans production host is reached through the local SSH alias `bo-chaos-101` for `101.34.252.219`.
 - PM2 runs admin as `nextjs-app` and backend workers as `main` from `/usr/soso/github/bo-chaos`.
+- Nginx serves `yuanbo.online` on `bo-chaos-101` and uses the active Certbot timer. The [subdomain HTTPS procedure](../../deploy/yuanbo-tls/README.md) documents DNS, certificate issuance, the renewal hook, and verification.
 
 ## BoFans Replacement Checklist
 

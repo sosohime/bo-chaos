@@ -17,6 +17,7 @@
 .rank-cover .title-artwork { display: flex; align-items: center; min-height: 47px; margin-top: 5px; }
 .rank-cover-controls { min-height: 44Px; }
 .rank-cover-controls .group-name-display { flex: 1; min-width: 0; }
+.rank-cover-meta > text, .rank-cover-controls .group-name-display { color: #f1f3f4; }
 .rank-cover-action {
   display: flex;
   align-items: center;

@@ -26,6 +26,7 @@ import { ownRankShareTitle, RANK_SHARE_KIND, SCORE_SHARE_KIND } from "../../lib/
 import { formatScore } from "../../lib/format-score";
 import { formatSubmittedAt } from "../../lib/format";
 import { currentEntry, needsEntryNavigation } from "../../lib/entry";
+import { setUpdateReturnBoard } from "../../lib/update-return";
 import { consumeNativeMediaReturn, nativeMediaInProgress } from "../../lib/native-media";
 import { themeId, themes } from "../../lib/theme";
 import Avatar from "../../components/avatar";
@@ -152,6 +153,7 @@ export function NotebookReader({
   }, [warmup]);
   useEffect(() => {
     if (!page) return;
+    setUpdateReturnBoard(page.detail.id);
     const { directory, index } = page;
     const nextId = directory[index + 1]?.id;
     const previousId = directory[index - 1]?.id;
@@ -160,6 +162,7 @@ export function NotebookReader({
       if (detail.id === previousId) setPreviousDetail(detail);
     });
   }, [page, warmup]);
+  useEffect(() => () => setUpdateReturnBoard(), []);
 
   if (!page) return (
     <PageFrame className="board-screen theme--volt" title="博哥的小本儿">
@@ -443,8 +446,8 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
   }
 
   function openProxy(participantId = "") {
-    if (!detail || turning || detail.creatorId !== detail.myUserId || lock.current) return;
-    // Proxy names belong only to pending participants, never to the creator's profile flow.
+    if (!detail || turning || detail.recommendations || lock.current) return;
+    // Proxy names are kept apart from the current user profile.
     profileContinuation.current = null;
     setContinueSubmit(false);
     setProfileOpen(false);
@@ -754,7 +757,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                   onRules: () => { if (!turning) setRulesOpen(true); },
                   onMore: () => { if (!turning) setManageOpen(true); },
                   onShare: () => setShareOpen(true),
-                  onProxy: !detail.recommendations && detail.creatorId === detail.myUserId ? () => openProxy() : undefined,
+                  onProxy: !detail.recommendations && (detail.status === "open" || detail.proxyParticipants?.some(person => person.canManage)) ? () => openProxy() : undefined,
                   onPeople: detail.recommendations ? setPeopleItemId : undefined,
                   onMyRecommendations: detail.recommendations ? () => openRecommendations("manage") : undefined,
                   onHistory: () => setHistoryOpen(true),
@@ -833,7 +836,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                         <Text>{person.displayName}</Text>
                         <Text className="rank-proxy-badge">代填</Text>
                       </View>
-                      {detail.creatorId === detail.myUserId ? (
+                      {person.canManage ? (
                         <Button
                           className="text-action"
                           disabled={busy}
@@ -890,7 +893,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                         </Text>
                         <Text className="history-date">
                           {formatSubmittedAt(entry.createdAt)}
-                          {entry.recordedById ? " · 创建者代填" : ""}
+                          {entry.recordedById ? " · 群友代填" : ""}
                         </Text>
                       </View>
                       <View className="history-actions">
@@ -1142,6 +1145,15 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                     />
                     {detail.template.unit && <Text className="entry-unit">{detail.template.unit}</Text>}
                   </View>
+                  {editing && (
+                    <View className="entry-edit-tools">
+                      {detail.template.aggregate === "max" && detail.template.entryMode !== "single" && (
+                        <Text>本榜取最高一笔。其他更高的成绩仍会显示在榜上。</Text>
+                      )}
+                      <Button className="text-action" ariaLabel="清空成绩" disabled={busy || !value}
+                        onClick={() => { setValue(""); setScoreError(""); }}>清空</Button>
+                    </View>
+                  )}
                   {scoreError && <Text className="entry-error">{scoreError}</Text>}
                 </View>
               </View>
@@ -1160,7 +1172,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
 
             </BottomSheet>
           )}
-          {proxyOpen && detail.creatorId === detail.myUserId && (
+          {proxyOpen && !detail.recommendations && (
             <ProxySheet
               boardId={boardId}
               participants={detail.proxyParticipants || []}
@@ -1168,6 +1180,10 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               template={detail.template}
               writable={detail.status === "open"}
               onClose={() => setProxyOpen(false)}
+              onClaim={participantId => {
+                setProxyOpen(false);
+                void claimParticipant(participantId);
+              }}
               onChanged={async () => {
                 const refreshed = await load();
                 setProxyOpen(false);

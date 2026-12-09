@@ -76,12 +76,13 @@ describe('group ranking HTTP boundary', () => {
     await request(app.getHttpServer())
       .post('/group-rank/boards')
       .set('Authorization', 'Bearer verified-token')
-      .send({ templateId: 'game-score', requestId: 'request-a' })
+      .send({ templateId: 'game-score', requestId: 'request-a', sourceBoardId: 'source-board' })
       .expect(201);
     expect(service.createBoard).toHaveBeenCalledWith(
       { userId: 'user-a', spaceId: 'space-from-token' },
       'game-score',
       'request-a',
+      'source-board',
     );
     await request(app.getHttpServer())
       .get('/group-rank/boards/board-a')

@@ -135,7 +135,7 @@ export function Podium({
                         renderActions(row)
                       ) : (
                         <Text className="podium-pending">
-                          待认领 · 创建者代填
+                          待认领 · 群友代填
                         </Text>
                       )}
                     </View>
@@ -147,7 +147,7 @@ export function Podium({
                   {renderActions ? (
                     renderActions(row)
                   ) : (
-                    <Text className="podium-pending">待认领 · 创建者代填</Text>
+                    <Text className="podium-pending">待认领 · 群友代填</Text>
                   )}
                 </View>
               )}

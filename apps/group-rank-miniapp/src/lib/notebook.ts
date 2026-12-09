@@ -3,8 +3,18 @@ import type { EntryIntent } from "./entry";
 
 export function groupHomeTarget(boards: GroupRankBoardDto[], intent: EntryIntent) {
   if (intent.kind !== "group-card" || !intent.boardId) return undefined;
-  // The locator is only matched against the verified current group's directory.
-  return boards.find((board) => board.id === intent.boardId)?.id;
+  const exact = boards.find((board) => board.id === intent.boardId);
+  if (exact) return exact.id;
+  const copies = sharedBoardCopies(boards, intent);
+  return copies.length === 1 ? copies[0].id : undefined;
+}
+
+export function sharedBoardCopies(boards: GroupRankBoardDto[], intent: EntryIntent) {
+  if (intent.kind !== "group-card" || !intent.boardId || intent.personalResult) return [];
+  const copies = boards.filter((board) => board.sourceBoardId === intent.boardId);
+  if (copies.length || !intent.draftId) return copies;
+  // Older custom copies already retain their approved rule draft.
+  return boards.filter((board) => !board.sourceBoardId && board.draftId === intent.draftId);
 }
 
 export type PageDirection = -1 | 1;

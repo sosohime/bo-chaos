@@ -60,6 +60,7 @@ Use exact commands from this file when validating changes.
 
 - `pnpm test:ci` includes Astro source/RSS and shared retirement-calendar contracts. Install dependencies (which builds shared packages), or run `pnpm build:packages` after changing shared exports, before testing package consumers.
 - Backend listens on `process.env.PORT ?? 3000`.
+- `pnpm -C apps/backend-nest start:group-rank-review` serves the built GroupRank review page on loopback port `13025`. Follow the [GroupRank runbook](../../deploy/group-rank/README.md) for GitHub configuration and Nginx HTTPS.
 - Admin dev script uses Next on port `3001`.
 - Astro default dev port is `4321`.
 - `pnpm -C apps/frontend-astro preview:production` serves an already-built `dist/` read-only on loopback port `4322`, with the homepage at `/` and the Astro tree at `/retire/`, matching the existing production paths. Pass a port argument to use another port.

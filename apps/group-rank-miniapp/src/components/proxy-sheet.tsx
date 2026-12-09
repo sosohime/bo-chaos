@@ -17,6 +17,7 @@ export default function ProxySheet({
   template,
   writable,
   onClose,
+  onClaim,
   onChanged,
 }: {
   boardId: string;
@@ -25,6 +26,7 @@ export default function ProxySheet({
   template: GroupRankTemplate;
   writable: boolean;
   onClose: () => void;
+  onClaim: (participantId: string) => void;
   onChanged: () => void | Promise<void>;
 }) {
   const [selectedId, setSelectedId] = useState(initialId);
@@ -258,6 +260,15 @@ export default function ProxySheet({
             />
             {template.unit && <Text className="entry-unit">{template.unit}</Text>}
           </View>
+          {editing && (
+            <View className="entry-edit-tools">
+              {template.aggregate === "max" && template.entryMode !== "single" && (
+                <Text>本榜取最高一笔。其他更高的成绩仍会显示在榜上。</Text>
+              )}
+              <Button className="text-action" ariaLabel="清空成绩" disabled={busy || !writable || !value}
+                onClick={() => { setValue(""); setError(""); }}>清空</Button>
+            </View>
+          )}
           {error && <Text className="entry-error">{error}</Text>}
         </View>
         {selectedId && (
@@ -274,7 +285,7 @@ export default function ProxySheet({
               </View>
             )}
             {historyOpen && !loading && !historyError && !entries.length && (
-              <Text className="description">还没有记录。</Text>
+              <Text className="description">你还没给这个名字记过成绩。</Text>
             )}
             {historyOpen && entries.map((entry) => (
               <View className="proxy-history-row" key={entry.id}>
@@ -283,7 +294,7 @@ export default function ProxySheet({
                     {entry.value} {template.unit}
                   </Text>
                   <Text className="note">
-                    {formatSubmittedAt(entry.createdAt)} · 创建者代填
+                    {formatSubmittedAt(entry.createdAt)} · 我代填
                   </Text>
                 </View>
                 <View className="proxy-history-actions">
@@ -308,6 +319,7 @@ export default function ProxySheet({
                 </View>
               </View>
             ))}</>}
+            {initialId === selectedId && selected && <Button className="text-action" disabled={busy} onClick={() => onClaim(selectedId)}>这是我</Button>}
           </View>
         )}
     </BottomSheet>

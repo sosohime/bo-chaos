@@ -16,7 +16,7 @@ const rowLabels = {
 export function rankRowState(detail: GroupRankBoardDetail, row: GroupRankRow) {
   if (!row.pendingClaim) return;
   if (!row.participantId) return "pending";
-  if (detail.creatorId === detail.myUserId) return "proxy";
+  if (detail.proxyParticipants?.find(person => person.id === row.participantId)?.canManage) return "proxy";
   return "claim";
 }
 

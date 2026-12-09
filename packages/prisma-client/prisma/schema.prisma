@@ -122,6 +122,7 @@ model GroupRankUser {
   entries   GroupRankEntry[]
   recommendations GroupRankRecommendation[]
   recordedEntries GroupRankEntry[] @relation("GroupRankRecorder")
+  recordedProxyEntries GroupRankProxyEntry[] @relation("GroupRankProxyRecorder")
   claimRequests GroupRankProxyParticipant[] @relation("GroupRankClaimant")
   claimedParticipants GroupRankProxyParticipant[] @relation("GroupRankClaimed")
 
@@ -164,7 +165,9 @@ model GroupRankBoard {
   templateSnapshot Json
   status           String @default("open")
   draftId          String?
+  sourceBoardId    String?
   deletedAt        DateTime? @db.Timestamptz(3)
+  moderationHiddenAt DateTime? @db.Timestamptz(3)
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime @default(now()) @db.Timestamptz(3)
   space            GroupRankSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -244,16 +247,48 @@ model GroupRankReport {
   boardId    String
   reporterId String
   reason     String
+  reviewDecision String?
+  reviewedAt DateTime? @db.Timestamptz(3)
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   board      GroupRankBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
   reporter   GroupRankUser @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([boardId, reporterId])
   @@index([createdAt])
+  @@index([reviewDecision, createdAt, id])
+}
+
+model GroupRankOperator {
+  appId    String
+  githubId String
+  role     String
+
+  @@id([appId, githubId])
+}
+
+model GroupRankOperatorSession {
+  tokenHash String @id
+  appId     String
+  githubId  String
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([appId, expiresAt])
+}
+
+model GroupRankReviewAudit {
+  id        String   @id @default(cuid())
+  appId     String
+  actorId   String
+  action    String
+  targetId  String
+  details   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([appId, createdAt])
 }
 
 
-// A board-local name is not a WeChat identity. Only an approved claim links it.
+// A verified group member can claim a board-local pending name.
 model GroupRankProxyParticipant {
   id String @id @default(cuid())
   boardId String
@@ -278,6 +313,8 @@ model GroupRankProxyEntry {
   boardId String
   participantId String
   requestId String
+  recordedById String?
+  recordedBy GroupRankUser? @relation("GroupRankProxyRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
   value Decimal? @db.Decimal(14, 3)
   deletedAt DateTime? @db.Timestamptz(3)
   revision Int @default(1)

@@ -31,16 +31,10 @@ export default defineConfig({
       ...[
         "trophy",
         "pencil",
-        "chevron-right",
-        "group-chat",
       ].map((name) => ({
         from: `src/assets/notebook/icon-${name}.png`,
         to: `dist/assets/notebook/icon-${name}.png`,
       })),
-      {
-        from: "src/assets/premium/icon-pencil-inverse.png",
-        to: "dist/assets/premium/icon-pencil-inverse.png",
-      },
     ],
   },
   framework: "react",

@@ -15,6 +15,8 @@ import { getOfficialTemplate, periodStart } from './templates';
 import { GroupRankDraftService } from './drafts.service';
 import { GroupRankProfileService } from './profile.service';
 import { GroupRankProxyService } from './proxy.service';
+import { GroupRankReviewService } from './moderation/review.service';
+import { ReviewAuthService } from './moderation/review-auth.service';
 
 const databaseUrl = process.env.GROUP_RANK_TEST_DATABASE_URL;
 const databaseTests = databaseUrl ? describe : describe.skip;
@@ -128,6 +130,9 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect((await service.submit(a,board.id,original.value,stored.requestId)).id).toBe(original.id);
     await service.edit(a,board.id,original.id,'12',original.revision);
     expect(Number((await service.detail(a, board.id)).ranking[0].score)).toBe(12);
+    await service.edit(a,board.id,original.id,'0',original.revision + 1);
+    expect((await service.detail(a,board.id)).myEntries[0]).toMatchObject({ id: original.id, value: '0' });
+    expect(Number((await service.detail(a,board.id)).ranking[0].score)).toBe(0);
     const proxy = new GroupRankProxyService(prisma,{text:jest.fn().mockResolvedValue(undefined)} as any);
     const person = await proxy.submit(a,board.id,{name:'待认领测试',value:'9',requestId:'single-proxy'});
     const retry = await proxy.submit(a,board.id,{name:'待认领测试',value:'9',requestId:'single-proxy'});
@@ -160,6 +165,26 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect(new Set(boards.map((board) => board.id)).size).toBe(1);
   });
 
+  it('persists a valid share source on the local copy without copying scores or granting access to the source', async () => {
+    const source = await service.createBoard(a, 'game-score', 'share-source');
+    const wrongRules = await service.createBoard(a, 'pull-ups', 'other-share-source');
+    await service.submit(a, source.id, '120', 'source-score');
+
+    const copy = await service.createBoard(b, 'game-score', 'share-copy', source.id);
+    expect(copy).toMatchObject({ sourceBoardId: source.id });
+    expect(copy.id).not.toBe(source.id);
+    expect((await service.currentGroup(b)).boards).toContainEqual(
+      expect.objectContaining({ id: copy.id, sourceBoardId: source.id }),
+    );
+    expect((await service.detail(b, copy.id)).ranking).toEqual([]);
+    await expect(service.detail(b, source.id)).rejects.toThrow('本群没有这张榜单');
+    expect(await service.createBoard(b, 'game-score', 'share-copy', wrongRules.id)).toMatchObject({
+      id: copy.id,
+      sourceBoardId: source.id,
+    });
+    expect(await service.createBoard(b, 'game-score', 'invalid-share', wrongRules.id)).not.toHaveProperty('sourceBoardId');
+  });
+
   it('persists, edits, ranks and clears values without allowing deleted-request replay', async () => {
     const board = await service.createBoard(a, 'game-score', 'history-board');
     const lower = await service.submit(a, board.id, '100', 'lower');
@@ -180,6 +205,10 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
     expect(result.myEntries.map((entry) => entry.id)).toEqual(
       expect.arrayContaining([lower.id, higher.id]),
     );
+    await service.edit(a, board.id, higher.id, '90', higher.revision + 1);
+    const afterLowerEdit = await service.detail(a, board.id);
+    expect(afterLowerEdit.myEntries.find(entry => entry.id === higher.id)?.value).toBe('90');
+    expect(afterLowerEdit.ranking[0].score).toBe('100');
     const deleted = await prisma.groupRankEntry.findUniqueOrThrow({
       where: { id: other.id },
     });
@@ -356,8 +385,9 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       service.createFromDraft(a, draft.id, 'custom-a'),
     ]);
     expect(first.id).toBe(second.id);
-    const other = await service.createFromDraft(b, draft.id, 'custom-b');
+    const other = await service.createFromDraft(b, draft.id, 'custom-b', first.id);
     expect(first.id).not.toBe(other.id);
+    expect(other.sourceBoardId).toBe(first.id);
     expect(
       (
         await prisma.groupRankDraft.findUniqueOrThrow({
@@ -434,6 +464,79 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       }),
     ).toBe(1);
   });
+
+  it('reviews reports within an app and reversibly hides a board without clearing scores', async () => {
+    const board = await service.createBoard(a, 'game-score', 'report-review');
+    const score = await service.submit(a, board.id, '123', 'report-review-score');
+    await service.report(a, board.id, 'privacy');
+    await service.report(a2, board.id, 'other');
+    const audit = { actorId: '999', note: 'review fixture' };
+    const review = new GroupRankReviewService(prisma, appId);
+    const scoped = (await review.list('pending', 1)).reports.filter(row => row.boardId === board.id);
+    expect(scoped).toHaveLength(2);
+    const first = scoped.find(row => row.reason === 'privacy')!;
+    const foreign = new GroupRankReviewService(prisma, 'another-app');
+    expect((await foreign.list('pending', 1)).reports).toEqual([]);
+    await expect(foreign.decide(first.id, 'hide', first.reason, audit)).rejects.toBeInstanceOf(NotFoundException);
+
+    await review.decide(first.id, 'keep', 'privacy', audit);
+    await service.report(a, board.id, 'privacy');
+    expect((await review.list('history', 1)).reports.find(row => row.id === first.id)?.reviewDecision).toBe('kept');
+    await service.report(a, board.id, 'inappropriate');
+    await expect(review.decide(first.id, 'hide', 'privacy', audit)).rejects.toThrow('举报原因已更新');
+    expect((await review.list('pending', 1)).reports.find(row => row.id === first.id)?.reason).toBe('inappropriate');
+
+    const hidden = await Promise.allSettled([
+      review.decide(first.id, 'hide', 'inappropriate', audit),
+      review.decide(first.id, 'hide', 'inappropriate', audit),
+    ]);
+    expect(hidden.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    await expect(service.detail(a, board.id)).rejects.toBeInstanceOf(NotFoundException);
+    expect((await service.currentGroup(a)).boards.some(row => row.id === board.id)).toBe(false);
+    expect((await review.list('pending', 1)).reports.some(row => row.boardId === board.id)).toBe(false);
+    expect((await review.list('history', 1)).reports.filter(row => row.boardId === board.id).map(row => row.reviewDecision)).toEqual(['hidden', 'hidden']);
+    expect((await prisma.groupRankEntry.findUniqueOrThrow({ where: { id: score.id } })).value?.toString()).toBe('123');
+
+    await review.decide(first.id, 'restore', 'inappropriate', audit);
+    expect((await service.detail(a, board.id)).ranking[0].score).toBe('123');
+    const other = scoped.find(row => row.reason === 'other')!;
+    await service.report(a2, board.id, 'privacy');
+    await review.decide(other.id, 'hide', 'privacy', audit);
+    await expect(review.decide(first.id, 'restore', 'inappropriate', audit)).rejects.toThrow('榜单已更新');
+    await review.decide(other.id, 'restore', 'privacy', audit);
+    expect(await prisma.groupRankReviewAudit.count({ where: { targetId: board.id, actorId: '999' } })).toBe(5);
+    await service.removeBoard(a, board.id);
+    await expect(review.decide(first.id, 'restore', 'inappropriate', audit)).rejects.toThrow('榜单已更新');
+  });
+
+  it('grants default read access to synchronized users and revokes operator sessions', async () => {
+    const owner = { githubId: '100', login: 'owner' };
+    const member = { githubId: '101', login: 'member' };
+    const outsider = { githubId: '102', login: 'outsider' };
+    const github = { begin: jest.fn(), members: jest.fn().mockResolvedValue([owner, member]), signIn: jest.fn() };
+    const auth = new ReviewAuthService(prisma, appId, owner.githubId, github);
+    github.signIn.mockResolvedValueOnce(outsider.githubId);
+    await expect(auth.signIn('code', 'state', 'state')).rejects.toThrow('没有小本儿运营权限');
+    github.signIn.mockResolvedValueOnce(owner.githubId);
+    const ownerSession = await auth.signIn('code', 'state', 'state');
+    const administrator = (await auth.authenticate(ownerSession))!;
+    expect(administrator).toMatchObject({ ...owner, role: 'admin' });
+    github.signIn.mockResolvedValue(member.githubId);
+    const session = await auth.signIn('code', 'state', 'state');
+    expect(await auth.authenticate(session)).toMatchObject({ ...member, role: 'viewer' });
+    await auth.changeRole(administrator, member.githubId, 'reviewer');
+    expect(await auth.authenticate(session)).toMatchObject({ role: 'reviewer' });
+    github.members.mockResolvedValue([owner]);
+    expect(await auth.authenticate(session)).toBeNull();
+    github.members.mockResolvedValue([owner, member]);
+    expect(await auth.authenticate(session)).toBeNull();
+    const replacement = await auth.signIn('code', 'state', 'state');
+    await auth.changeRole(administrator, member.githubId, 'disabled');
+    expect(await auth.authenticate(replacement)).toBeNull();
+    await expect(auth.signIn('code', 'state', 'state')).rejects.toThrow('没有小本儿运营权限');
+    expect((await auth.directory()).audit.filter(event => event.targetId === member.githubId)).toHaveLength(2);
+  });
+
   it('blocks numeric contributions without both profile fields while allowing reads and deletion', async () => {
     const board = await service.createBoard(
       b,
@@ -514,33 +617,43 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       }),
     ).toBe(2);
   });
-  it('requires creator authority and group scope for all proxy writes, history and reviews', async () => {
+  it('accepts member proxy writes, protects each recorder and preserves attribution on claim', async () => {
     const content = { text: jest.fn().mockResolvedValue(null) } as any;
     const proxy = new GroupRankProxyService(prisma, content);
     const board = await service.createBoard(a, 'game-score', 'proxy-auth');
     const input = { name: '小李', value: '10', requestId: 'proxy-auth-score' };
-    await expect(proxy.submit(a2, board.id, input)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(proxy.submit(b, board.id, input)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(proxy.submit(b, board.id, input)).rejects.toBeInstanceOf(NotFoundException);
     expect(content.text).not.toHaveBeenCalled();
-    const entry = await proxy.submit(a, board.id, input);
-    await expect(
-      proxy.entries(a2, board.id, entry.participantId),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(
-      proxy.edit(a2, board.id, entry.id, '20', 1),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(proxy.remove(a2, board.id, entry.id)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    await expect(
-      proxy.claim(b, board.id, entry.participantId),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    await expect(proxy.claim(a2, board.id, entry.participantId)).resolves.toEqual({ claimed: true });
-    await expect(proxy.claim(a, board.id, entry.participantId)).rejects.toThrow('已被认领');
+
+    const entry = await proxy.submit(a2, board.id, input);
+    expect(entry.recordedById).toBe(a2.userId);
+    await expect(proxy.submit(a2, board.id, input)).resolves.toMatchObject({ id: entry.id });
+    await expect(proxy.submit(a, board.id, input)).rejects.toThrow('请求已使用');
+    expect((await service.detail(a2, board.id)).proxyParticipants).toEqual([
+      { id: entry.participantId, displayName: input.name, canManage: true },
+    ]);
+    expect((await service.detail(a, board.id)).proxyParticipants?.[0].canManage).toBe(false);
+    await expect(proxy.entries(a2, board.id, entry.participantId)).resolves.toEqual([
+      { id: entry.id, value: '10', revision: 1, recordedById: a2.userId, createdAt: entry.createdAt },
+    ]);
+    await expect(proxy.entries(a, board.id, entry.participantId)).resolves.toEqual([]);
+    await expect(proxy.entries(b, board.id, entry.participantId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(proxy.edit(a, board.id, entry.id, '20', 1)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(proxy.remove(a, board.id, entry.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(proxy.edit(a2, board.id, entry.id, '20', 1)).resolves.toEqual({ updated: true });
+
+    const extra = await proxy.submit(a, board.id, {
+      participantId: entry.participantId, value: '30', requestId: 'proxy-second-recorder',
+    });
+    await expect(proxy.entries(a, board.id, entry.participantId)).resolves.toHaveLength(1);
+    await expect(proxy.remove(a2, board.id, extra.id)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(proxy.claim(b, board.id, entry.participantId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(proxy.claim(a, board.id, entry.participantId)).resolves.toEqual({ claimed: true });
+    expect((await service.detail(a, board.id)).myEntries).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: entry.id, recordedById: a2.userId, value: '20' }),
+      expect.objectContaining({ id: extra.id, recordedById: a.userId, value: '30' }),
+    ]));
+    await expect(proxy.claim(a2, board.id, entry.participantId)).rejects.toThrow('已被认领');
   });
   it('transfers a claim exactly once with recorder, original time and values; then the owner maintains it', async () => {
     const proxy = new GroupRankProxyService(prisma, {
@@ -562,6 +675,7 @@ databaseTests('group ranking on an isolated PostgreSQL instance', () => {
       value: '3',
       requestId: 'claim-second',
     });
+    await prisma.groupRankProxyEntry.update({ where: { id: first.id }, data: { recordedById: null } });
     const claims = await Promise.all([
       proxy.claim(a2, board.id, first.participantId),
       proxy.claim(a2, board.id, first.participantId),

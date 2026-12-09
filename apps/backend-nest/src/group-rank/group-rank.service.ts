@@ -40,6 +40,7 @@ type Board = {
   status: string;
   templateSnapshot: Prisma.JsonValue;
   draftId?: string | null;
+  sourceBoardId?: string | null;
   themeId?: string;
   accentColor?: string | null;
   background?: Prisma.JsonValue;
@@ -67,6 +68,7 @@ export class GroupRankService {
       creatorId: board.creatorId,
       status: board.status as GroupRankBoardDto['status'],
       draftId: board.draftId || null,
+      ...(board.sourceBoardId ? { sourceBoardId: board.sourceBoardId } : {}),
       template: board.templateSnapshot as unknown as GroupRankTemplate,
     };
   }
@@ -138,8 +140,13 @@ export class GroupRankService {
     identity: GroupRankIdentity,
     templateId: string,
     requestId: string,
+    sourceBoardId?: string,
   ): Promise<GroupRankBoardDto> {
     const template = getOfficialTemplate(templateId);
+    const source = await this.matchShareSource(this.prisma, identity, sourceBoardId, {
+      draftId: null,
+      templateId,
+    });
     // Keep a non-empty update so concurrent retries use an atomic database upsert.
     const board = await this.prisma.groupRankBoard.upsert({
       where: {
@@ -154,6 +161,7 @@ export class GroupRankService {
         creatorId: identity.userId,
         requestId,
         templateId: template.id,
+        sourceBoardId: source,
         templateVersion: template.version,
         templateSnapshot: template as unknown as Prisma.InputJsonValue,
       },
@@ -164,6 +172,26 @@ export class GroupRankService {
     if (board.templateId !== templateId)
       throw new ConflictException('同一次创建请求不能更换玩法');
     return this.mapBoard(board);
+  }
+
+  private async matchShareSource(
+    client: Prisma.TransactionClient,
+    identity: GroupRankIdentity,
+    boardId: string | undefined,
+    rules: { draftId: string } | { draftId: null; templateId: string },
+  ) {
+    if (!boardId) return undefined;
+    // Only the rule identity is checked. Group and score access still use the destination session.
+    const source = await client.groupRankBoard.findFirst({
+      where: {
+        id: boardId,
+        spaceId: { not: identity.spaceId },
+        space: { appId: process.env.GROUP_RANK_APP_ID || '' },
+        ...rules,
+      },
+      select: { id: true },
+    });
+    return source?.id;
   }
 
   private async reviewText(identity: GroupRankIdentity, text: string) {
@@ -361,7 +389,23 @@ export class GroupRankService {
         }
         const pending = await tx.groupRankProxyParticipant.findMany({
           where: { boardId, claimedUserId: null, entries: { some: { deletedAt: null } } },
-          select: { id: true, displayName: true },
+          select: {
+            id: true,
+            displayName: true,
+            entries: {
+              where: { deletedAt: null },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              take: 1,
+              select: { recordedById: true },
+            },
+            _count: { select: { entries: { where: {
+              deletedAt: null,
+              OR: [
+                { recordedById: identity.userId },
+                ...(identity.userId === board.creatorId ? [{ recordedById: null }] : []),
+              ],
+            } } } },
+          },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         });
         const proxyWhere = { ...where, participant: { claimedUserId: null } };
@@ -401,10 +445,11 @@ export class GroupRankService {
         );
         const recorded = await tx.groupRankEntry.findMany({
           where: { ...where, recordedById: { not: null } },
-          select: { userId: true },
+          select: { userId: true, recordedById: true },
           distinct: ['userId'],
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         });
-        const recordedUsers = new Set(recorded.map((row) => row.userId));
+        const recorderByUser = new Map(recorded.map(row => [row.userId, row.recordedById]));
         const people = await tx.groupRankUser.findMany({
           where: {
             id: {
@@ -442,7 +487,9 @@ export class GroupRankService {
         const visible = entries.slice(0, HISTORY_PAGE_SIZE);
         return {
           ...this.mapBoard(board),
-          proxyParticipants: pending,
+          proxyParticipants: pending.map(({ id, displayName, _count }) => ({
+            id, displayName, canManage: _count.entries > 0,
+          })),
           myUserId: identity.userId,
           ...(myProfile ? { myProfile: mapProfile(myProfile) } : {}),
           ranking: rankScores(scores, template).map((row) => ({
@@ -456,10 +503,10 @@ export class GroupRankService {
               ? {
                   participantId: proxyById.get(row.userId)!.id,
                   pendingClaim: true,
-                  recordedById: board.creatorId,
+                  recordedById: proxyById.get(row.userId)?.entries[0]?.recordedById ?? board.creatorId,
                 }
-              : recordedUsers.has(row.userId)
-                ? { recordedById: board.creatorId }
+              : recorderByUser.has(row.userId)
+                ? { recordedById: recorderByUser.get(row.userId) }
                 : {}),
           })),
           myEntries: visible.map((entry) => this.mapEntry(entry)),
@@ -599,6 +646,7 @@ export class GroupRankService {
     identity: GroupRankIdentity,
     draftId: string,
     requestId: string,
+    sourceBoardId?: string,
   ): Promise<GroupRankBoardDto> {
     return this.prisma.$transaction(async (tx) => {
       const draft = await findDraft(
@@ -610,6 +658,7 @@ export class GroupRankService {
         draft.id,
         draft.definition as unknown as GroupRankDefinition,
       );
+      const source = await this.matchShareSource(tx, identity, sourceBoardId, { draftId });
       const board = await tx.groupRankBoard.upsert({
         where: {
           spaceId_creatorId_requestId: {
@@ -623,6 +672,7 @@ export class GroupRankService {
           creatorId: identity.userId,
           requestId,
           draftId,
+          sourceBoardId: source,
           themeId: template.themeId || 'volt',
           accentColor: template.accentColor || null,
           background: background
@@ -648,11 +698,16 @@ export class GroupRankService {
     if (!['inappropriate', 'privacy', 'other'].includes(reason))
       throw new BadRequestException('请选择举报原因');
     return this.withWritableBoard(identity, boardId, async (tx) => {
-      await tx.groupRankReport.upsert({
-        where: { boardId_reporterId: { boardId, reporterId: identity.userId } },
-        create: { boardId, reporterId: identity.userId, reason },
-        update: { reason },
-      });
+      const reporterId = identity.userId;
+      const where = { boardId_reporterId: { boardId, reporterId } };
+      const previous = await tx.groupRankReport.findUnique({ where });
+      if (!previous) await tx.groupRankReport.create({ data: { boardId, reporterId, reason } });
+      else if (previous.reason !== reason) {
+        await tx.groupRankReport.update({
+          where,
+          data: { reason, reviewDecision: null, reviewedAt: null },
+        });
+      }
       return { reported: true };
     });
   }

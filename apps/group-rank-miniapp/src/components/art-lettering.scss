@@ -4,5 +4,5 @@
 .art-lettering-board {--glyph-width:55.555556%;--glyph-stretch:1.8;--glyph-lean:0deg;}
 .art-lettering-face {grid-area:ink;width:var(--glyph-width);transform:skewX(var(--glyph-lean)) scaleX(var(--glyph-stretch));transform-origin:left top;}
 
-.art-lettering-face {position:relative;color:#fff;text-shadow:0 -1px #fff,0 1px #a2b4bc,0 2px #15272f;-webkit-text-fill-color:currentColor;}
+.art-lettering-face {position:relative;color:#fff;text-shadow:0 -1px #fff,0 1px #a2b4bc,0 2px #15272f;-webkit-text-fill-color:#fff;}
 .art-lettering-plain .art-lettering-face {color:inherit;text-shadow:none;background:none;-webkit-text-fill-color:currentColor;}

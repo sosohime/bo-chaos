@@ -73,7 +73,7 @@ Astro:
 
 The miniapp at `apps/group-rank-miniapp` uses the standalone Nest entry in `apps/backend-nest/src/group-rank/main.ts` and a separate database. A verified WeChat group determines the current space; the shared card only suggests a board to open. Score and recommendation boards share this entry, directory, and management flow. Recommendation writes use their own endpoints and store one vote per model and group member. See `openspec/specs/group-ranking/spec.md` and `deploy/group-rank/README.md`.
 
-The standalone readiness check requires the board activity timestamp and recommendation note columns before accepting traffic.
+The standalone readiness check requires the board activity timestamp, share source and recommendation note columns before accepting traffic. The group directory exposes the optional source locator for a board created from a forwarded card. The client resolves that locator only against the destination directory; score reads still require the board to belong to the verified group.
 
 The directory reads score and recommendation summaries in the same current-group transaction. Recommendation summaries use one group-scoped aggregate query for all recommendation boards. Individual recommenders remain in the board detail response.
 
@@ -83,4 +83,8 @@ The note edit endpoint reviews the new text, then updates the existing group mem
 
 The server orders the group directory by board activity time. The client uses that order for page numbers and captures it when opening the reader. Returning to the directory refreshes the order from the server.
 
-Group members claim proxy records directly. One board transaction validates group membership and the per-period single-entry rule, then transfers the original scores, times and recorder attribution to the member. The same member can retry the claim without duplicating records.
+A mandatory update can retain a short-lived board locator. On restart the client obtains fresh group proof and matches the locator against the verified directory. The score edit endpoints update an existing record by revision, and aggregation is recalculated from the remaining valid records.
+
+Verified group members can create proxy scores. Pending history and edits are available to each recorder for their own entries. Group members claim proxy records directly. One board transaction validates group membership and the per-period single-entry rule, then transfers the original scores, times and recorder attribution to the member. The same member can retry the claim without duplicating records.
+
+The report review process sits behind its own Nginx HTTPS host and listens on loopback. GitHub OAuth establishes an identity, and repository membership is the intersection of valid contributors and current write-enabled collaborators. Local role grants govern review and account management, and changes are recorded in the isolated GroupRank database. Review actions share the board row lock with group submissions. The miniapp Nest module exposes the group-member report endpoint.

@@ -56,19 +56,22 @@ export default function AppearanceEditor({
     [uploading, setUploading] = useState(false),
     [applying, setApplying] = useState(false),
     [preparing, setPreparing] = useState(false),
+    [selecting, setSelecting] = useState(false),
+    [photoError, setPhotoError] = useState(""),
     [error, setError] = useState(""),
     [privacyOpen, setPrivacyOpen] = useState(false);
   const intent = useRef(0),
     alive = useRef(true),
     request = useRef(newRequestId()),
-    lock = useRef(false);
-  useEffect(
-    () => () => {
+    lock = useRef(false),
+    pickerLock = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
       ++intent.current;
-    },
-    [],
-  );
+    };
+  }, []);
   const viewport = useRef({ width: 0, height: 0, left: 0, top: 0 });
   const drag = useRef<{
     x: number;
@@ -78,31 +81,40 @@ export default function AppearanceEditor({
   } | null>(null);
   const prepared = useRef("");
   async function choose(authorised = false) {
+    if (pickerLock.current || lock.current || busy) return;
+    pickerLock.current = true;
+    setSelecting(true);
+    setPhotoError("");
     const current = ++intent.current;
+    let step: "privacy" | "album" | "image" = "privacy";
     try {
       if (!authorised && typeof Taro.getPrivacySetting === "function") {
-        const setting =
-          await new Promise<Taro.getPrivacySetting.SuccessCallbackResult>(
-            (resolve, reject) =>
-              Taro.getPrivacySetting({ success: resolve, fail: reject }),
-          );
+        const setting = await new Promise<Taro.getPrivacySetting.SuccessCallbackResult>((resolve, reject) => {
+          Taro.getPrivacySetting({ success: resolve, fail: reject });
+        });
         if (current !== intent.current || !alive.current) return;
         if (setting.needAuthorization) {
           setPrivacyOpen(true);
           return;
         }
       }
+      step = "album";
       const selected = await withNativeMedia(() => Taro.chooseMedia({
         count: 1,
         mediaType: ["image"],
         sourceType: ["album"],
         sizeType: ["compressed"],
       }));
+      if (current !== intent.current || !alive.current) return;
       const path = selected.tempFiles[0]?.tempFilePath;
-      if (!path || current !== intent.current) return;
+      if (!path) return;
+      pickerLock.current = false;
+      setSelecting(false);
       setPreparing(true);
+      step = "image";
       const info = await Taro.getImageInfo({ src: path });
-      if (current !== intent.current) return;
+      if (current !== intent.current || !alive.current) return;
+      if (!(info.width > 0 && info.height > 0)) throw new Error("Invalid image size");
       const size = orientedImageSize(info.width, info.height, info.orientation);
       setSource(path);
       setSlot("cover");
@@ -122,15 +134,32 @@ export default function AppearanceEditor({
         },
       }));
     } catch (reason) {
-      if (
-        current === intent.current &&
-        !String((reason as { errMsg?: string })?.errMsg).includes("cancel")
-      )
-        setError(
-          reason instanceof Error ? reason.message : "无法选择图片，请重试",
-        );
+      if (current !== intent.current || !alive.current) return;
+      const failure = reason as { errno?: number; errMsg?: string } | undefined;
+      const message = (failure?.errMsg ?? (reason instanceof Error ? reason.message : "")).toLowerCase();
+      if (message.includes("cancel")) return;
+
+      if (failure?.errno === 112 || message.includes("not declared in the privacy agreement")) {
+        setPhotoError("微信暂未开放选图。请小程序管理员先在隐私保护指引中声明使用「选中的照片或视频信息」。");
+      } else if (message.includes("appid privacy api banned")) {
+        setPhotoError("微信限制了此小程序的选图权限，请联系小程序管理员。");
+      } else if (step === "privacy") {
+        setPhotoError("暂时无法检查微信隐私授权，请重试。");
+      } else if (step === "image") {
+        setPhotoError("这张图片读不了，换一张试试。");
+      } else if (message.includes("permission denied") || message.includes("auth deny")) {
+        setPhotoError("相册访问被拒绝。请检查手机设置里的微信照片权限。");
+      } else {
+        setPhotoError("微信没有打开相册，请重试。");
+      }
     } finally {
-      if (current === intent.current && alive.current) setPreparing(false);
+      if (current === intent.current) {
+        pickerLock.current = false;
+        if (alive.current) {
+          setSelecting(false);
+          setPreparing(false);
+        }
+      }
     }
   }
   const updateCrop = (c: GroupRankCrop) =>
@@ -159,7 +188,7 @@ export default function AppearanceEditor({
     }
   }
   async function apply() {
-    if (lock.current || busy || preparing) return;
+    if (lock.current || busy || preparing || pickerLock.current || privacyOpen) return;
     lock.current = true;
     setApplying(true);
     const current = intent.current;
@@ -197,10 +226,12 @@ export default function AppearanceEditor({
     setSource("");
     setSlot("cover");
     setPreparing(false);
+    setPrivacyOpen(false);
+    setPhotoError("");
     setError("");
   }
 
-  const disabled = busy || applying;
+  const disabled = busy || applying || selecting;
   return (
     <View className={`appearance-editor theme--${edit.themeId}`} style={paletteStyle(edit.accentColor)}>
       <Text className="appearance-preview-label">{slot === "cover" ? "榜页预览" : "目录缩略图"}</Text>
@@ -264,14 +295,47 @@ export default function AppearanceEditor({
         </View>
       )}
       <View className="appearance-background-heading"><Text>背景图片</Text>
-        <Button
-          className="appearance-choose"
-          disabled={disabled}
-          onClick={() => choose()}
-        >
-          {edit.background ? "更换背景图片" : "上传背景图片"}
-        </Button>
+        {privacyOpen ? (
+          <Button
+            className="appearance-choose"
+            disabled={disabled}
+            openType="agreePrivacyAuthorization"
+            onAgreePrivacyAuthorization={() => {
+              setPrivacyOpen(false);
+              void choose(true);
+            }}
+          >
+            同意并选图
+          </Button>
+        ) : (
+          <ActionButton
+            className="appearance-choose"
+            disabled={disabled}
+            loading={selecting}
+            pendingLabel="正在打开相册…"
+            onClick={() => void choose()}
+          >
+            {edit.background ? "更换背景图片" : "上传背景图片"}
+          </ActionButton>
+        )}
       </View>
+      {privacyOpen && (
+        <View className="appearance-privacy">
+          <Text>选中的图片将用于群内榜单背景</Text>
+          <View>
+            <Button className="text-action" onClick={() =>
+              Taro.openPrivacyContract({
+                fail: () => setPhotoError("暂时无法打开隐私指引，请稍后重试"),
+              })
+            }>查看隐私保护指引</Button>
+            <Button className="text-action" onClick={() => {
+              setPrivacyOpen(false);
+              setPhotoError("");
+            }}>取消</Button>
+          </View>
+        </View>
+      )}
+      {photoError && <Text className="form-error">{photoError}</Text>}
       {edit.background && <View className="appearance-upload-row">
           <Button
             className="text-action"
@@ -296,40 +360,6 @@ export default function AppearanceEditor({
         ))}
       </View>}
       <PalettePicker value={edit.accentColor} theme={edit.themeId} disabled={disabled} onChange={color => { setEdit(p => ({ ...p, accentColor: color })); setError(""); }} />
-      {privacyOpen && (
-        <View className="appearance-privacy">
-          <Text>选中的图片将用于群内榜单背景。</Text>
-          <Button
-            className="text-action"
-            onClick={() =>
-              Taro.openPrivacyContract({
-                fail: () => setError("暂时无法打开隐私指引，请稍后重试"),
-              })
-            }
-          >
-            查看隐私保护指引
-          </Button>
-          <View>
-            <Button
-              className="text-action"
-              onClick={() => setPrivacyOpen(false)}
-            >
-              取消
-            </Button>
-            <Button
-              className="action small-action"
-              openType="agreePrivacyAuthorization"
-              onAgreePrivacyAuthorization={() => {
-                setPrivacyOpen(false);
-                void choose(true);
-              }}
-            >
-              同意并选图
-            </Button>
-          </View>
-        </View>
-      )}
-
       {edit.background && (
         <>
 
@@ -365,7 +395,7 @@ export default function AppearanceEditor({
       <View className={docked ? "appearance-apply-dock" : "appearance-apply"}>
         <ActionButton
           className="action"
-          disabled={disabled || preparing}
+          disabled={disabled || preparing || privacyOpen}
           loading={busy || applying}
           pendingLabel={uploading ? "正在上传并审核…" : applying && source && !edit.background?.assetId ? "正在压缩图片…" : "正在保存外观…"}
           onClick={apply}

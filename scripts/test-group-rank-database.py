@@ -41,6 +41,10 @@ def main():
                 "20261123000000_group_rank_recommendations",
                 "20261124000000_group_rank_recommendation_note",
                 "20261124010000_group_rank_board_updated_at",
+                "20261125000000_group_rank_proxy_recorder",
+                "20261202000000_group_rank_source_board",
+                "20261202010000_group_rank_report_review",
+                "20261202020000_group_rank_operator_access",
             ]:
                 migration = repo / "packages/prisma-client/prisma/migrations" / migration_name / "migration.sql"
                 run(["psql", "-h", str(cluster_root), "-p", port, "-d", "group_rank_test", "-v", "ON_ERROR_STOP=1", "-f", str(migration)], check=True)

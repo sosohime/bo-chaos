@@ -27,7 +27,6 @@ export class GroupRankProxyService {
     tx: Prisma.TransactionClient,
     identity: GroupRankIdentity,
     boardId: string,
-    creatorOnly = true,
   ) {
     const board = await tx.groupRankBoard.findFirst({
       where: { id: boardId, spaceId: identity.spaceId, deletedAt: null },
@@ -35,8 +34,6 @@ export class GroupRankProxyService {
     if (!board) throw new NotFoundException('本群没有这张榜单');
     if (isRecommendation(board.templateSnapshot))
       throw new BadRequestException('这张榜单只接受本人推荐');
-    if (creatorOnly && board.creatorId !== identity.userId)
-      throw new ForbiddenException('只有榜单创建者可以编辑代填');
     return board;
   }
   private locked<T>(
@@ -69,14 +66,28 @@ export class GroupRankProxyService {
       throw new ConflictException('该名字已认领或不存在，请刷新榜单');
     return person;
   }
+  private async requireRecordOwner(
+    tx: Prisma.TransactionClient,
+    board: { id: string; creatorId: string },
+    userId: string,
+    entryId: string,
+  ) {
+    const row = await tx.groupRankProxyEntry.findFirst({
+      where: { id: entryId, boardId: board.id },
+      select: { recordedById: true },
+    });
+    if (row && (row.recordedById ?? board.creatorId) !== userId)
+      throw new ForbiddenException('只能修改或删除自己代填的成绩');
+  }
   private entry(
     entry: {
       id: string;
       value: Prisma.Decimal | null;
       revision: number;
       createdAt: Date;
+      recordedById: string | null;
     },
-    recordedById: string,
+    creatorId: string,
   ) {
     if (entry.value === null)
       throw new ConflictException('这次代填已删除，请重新填写');
@@ -85,7 +96,7 @@ export class GroupRankProxyService {
       value: entry.value.toString(),
       revision: entry.revision,
       createdAt: entry.createdAt.toISOString(),
-      recordedById,
+      recordedById: entry.recordedById ?? creatorId,
     };
   }
   async submit(
@@ -125,6 +136,8 @@ export class GroupRankProxyService {
         include: { participant: true },
       });
       if (previous) {
+        if ((previous.recordedById ?? board.creatorId) !== identity.userId)
+          throw new ConflictException('这次代填请求已使用，请重新填写');
         if (
           previous.participant.claimedUserId ||
           previous.deletedAt ||
@@ -175,6 +188,7 @@ export class GroupRankProxyService {
           boardId,
           participantId: person.id,
           requestId: input.requestId,
+          recordedById: identity.userId,
           value,
         },
       });
@@ -198,6 +212,10 @@ export class GroupRankProxyService {
         participantId,
         deletedAt: null,
         participant: { claimedUserId: null },
+        OR: [
+          { recordedById: identity.userId },
+          ...(identity.userId === board.creatorId ? [{ recordedById: null }] : []),
+        ],
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 100,
@@ -215,6 +233,7 @@ export class GroupRankProxyService {
       const board = await this.board(tx, identity, boardId);
       if (board.status !== 'open')
         throw new ForbiddenException('榜单已暂停或关闭，暂不能修改');
+      await this.requireRecordOwner(tx, board, identity.userId, entryId);
       const score = validateScore(
         value,
         board.templateSnapshot as unknown as GroupRankTemplate,
@@ -237,7 +256,8 @@ export class GroupRankProxyService {
   }
   async remove(identity: GroupRankIdentity, boardId: string, entryId: string) {
     return this.locked(identity, boardId, async (tx) => {
-      await this.board(tx, identity, boardId);
+      const board = await this.board(tx, identity, boardId);
+      await this.requireRecordOwner(tx, board, identity.userId, entryId);
       const { count } = await tx.groupRankProxyEntry.updateMany({
         where: {
           id: entryId,
@@ -276,7 +296,7 @@ export class GroupRankProxyService {
     participantId: string,
   ) {
     return this.locked(identity, boardId, async (tx) => {
-      const board = await this.board(tx, identity, boardId, false);
+      const board = await this.board(tx, identity, boardId);
       const person = await tx.groupRankProxyParticipant.findFirst({
         where: { id: participantId, boardId },
         select: { id: true, claimedUserId: true },
@@ -308,7 +328,7 @@ export class GroupRankProxyService {
           requestId: `proxy:${entry.id}`,
           value: entry.value,
           createdAt: entry.createdAt,
-          recordedById: board.creatorId,
+          recordedById: entry.recordedById ?? board.creatorId,
         })),
       });
       await tx.groupRankProxyEntry.updateMany({
