@@ -135,7 +135,7 @@
   font-size: 15px;
   line-height: 44px;
 }
-.recommendation-search-clear { flex: none; min-height: 36Px; padding: 0 4px; font-size: 12px; color: var(--text-secondary); }
+.recommendation-search-clear { flex: none; padding: 0 4px; font-size: 12px; color: var(--text-secondary); }
 .recommendation-selected { flex: none; color: var(--text-secondary); font-size: 13px; }
 .recommendation-compose-step { padding-top: 8px; }
 .recommendation-selected-card {
@@ -166,6 +166,7 @@
 }
 .recommendation-note-heading .entry-label { margin: 0; }
 .recommendation-note-count { flex: none; color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.recommendation-note-count-over { color: var(--danger); }
 .recommendation-note-field {
   display: block;
   box-sizing: border-box;

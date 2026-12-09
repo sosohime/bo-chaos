@@ -31,6 +31,7 @@
 - Updated `BottomSheet` and `profile.scss` to keep mask/backdrop full-screen, lift the sheet with `--sheet-keyboard-inset`, disable `Textarea` default confirm bar (`showConfirmBar={false}`), add 120ms `onBlur` fallback reset, and dismiss open keyboard on backdrop tap.
 - Refactored `RecommendationSheet` and `board-ranking.scss` into a two-step flow with selected-model summary card (`重选` / `返回`), `len/120` counter, rounded search bar with clear button, and fixed footer CTA.
 - Synced `openspec/specs/group-ranking/spec.md` and updated/added Vitest coverage in `custom-journey.test.tsx`.
+- Addressed all 5 Codex review findings: separated explicit focus from height notifications so duplicate positive heights do not cancel the blur fallback timer, released focused keyboard ownership when sheet fields unmount across step transitions, kept backdrop keyboard dismissal retryable when `Taro.hideKeyboard` rejects, aligned recommendation note counting and 120-character enforcement with normalized Unicode code points (`maxlength={-1}`), and restored the 44px touch target on `.recommendation-search-clear`.
 
 ## Iteration Log
 
@@ -56,7 +57,7 @@
 
 ## Verification Evidence
 
-- `pnpm exec vitest run apps/group-rank-miniapp/src scripts/group-rank-ui-preview/entry.test.ts`: 25 test files, 332/332 tests passed.
+- `pnpm exec vitest run apps/group-rank-miniapp/src scripts/group-rank-ui-preview/entry.test.ts`: 25 test files, 334/334 tests passed.
 - `pnpm -C apps/group-rank-miniapp typecheck`: exited 0.
 - `pnpm -C apps/group-rank-miniapp build:weapp`: exited 0; verified compiled `.profile-mask`, `.recommendation-selected-card`, and `.recommendation-search` WXSS output.
 - `pnpm agent:lint`: `agent-lint: ok`.

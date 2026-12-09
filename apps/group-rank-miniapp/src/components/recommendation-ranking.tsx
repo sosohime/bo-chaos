@@ -6,6 +6,11 @@ import BottomSheet, { SheetInput, SheetTextarea } from "./bottom-sheet";
 
 export type RecommendationMode = "recommend" | "manage";
 export type RecommendationDraft = { model: string; note: string; itemId?: string };
+export const RECOMMENDATION_NOTE_MAX_LENGTH = 120;
+
+export function recommendationNoteLength(note: string) {
+  return Array.from(note.replace(/[\r\n]+/g, " ").normalize("NFKC").trim()).length;
+}
 
 function nameOf(person: GroupRankProfile) {
   return person.nickname?.trim() || "群友";
@@ -107,6 +112,8 @@ export function RecommendationSheet({ detail, mode, busy, error, query, draft, o
   const composing = Boolean(selectedId && draft);
   const draftAnchor = selectedId ? `recommendation-draft-${selectedId}` : undefined;
   const noteLabel = editedItemId ? "推荐语" : "使用感受（选填）";
+  const noteLength = draft ? recommendationNoteLength(draft.note) : 0;
+  const noteTooLong = noteLength > RECOMMENDATION_NOTE_MAX_LENGTH;
   const sheetTitle = composing
     ? (editedItemId ? "修改推荐语" : "填写推荐")
     : "推荐型号";
@@ -128,7 +135,7 @@ export function RecommendationSheet({ detail, mode, busy, error, query, draft, o
     </>}
     footer={composing && draft ? <ActionButton
       className="action"
-      disabled={busy || (!!editedItemId && !draft.note.trim())}
+      disabled={busy || noteTooLong || (!!editedItemId && !noteLength)}
       loading={busy}
       onClick={() => editedItemId ? onUpdateNote(editedItemId, draft.note) : onRecommend(draft)}
     >
@@ -147,12 +154,12 @@ export function RecommendationSheet({ detail, mode, busy, error, query, draft, o
       <View className="recommendation-composer">
         <View className="recommendation-note-heading">
           <Text className="entry-label">{noteLabel}</Text>
-          <Text className="recommendation-note-count">{draft.note.length}/120</Text>
+          <Text className={`recommendation-note-count${noteTooLong ? " recommendation-note-count-over" : ""}`}>{noteLength}/{RECOMMENDATION_NOTE_MAX_LENGTH}</Text>
         </View>
-        <SheetTextarea className="recommendation-note-field" value={draft.note} maxlength={120} disabled={busy}
+        <SheetTextarea className="recommendation-note-field" value={draft.note} maxlength={-1} disabled={busy}
           ariaLabel={noteLabel} placeholder="说说实际用起来怎么样"
           onInput={event => onDraftChange({ ...draft, note: event.detail.value })} />
-        {error && <Text className="form-error">{error}</Text>}
+        {(error || noteTooLong) && <Text className="form-error">{error || `推荐语请填写不超过${RECOMMENDATION_NOTE_MAX_LENGTH}个普通字符`}</Text>}
       </View>
     </View> : <View id={`recommendation-panel-${mode}`}>
       {error && <Text className="form-error">{error}</Text>}

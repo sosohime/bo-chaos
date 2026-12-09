@@ -880,7 +880,7 @@ it("confirms one model at a time, shows the note to group members, and withdraws
   expect(sheet().textContent).toContain("我的推荐 1/5");
   await click("推荐 GPX 2");
   await input("使用感受（选填）", "  打 FPS 跟手  ");
-  expect(sheet().querySelector(".recommendation-note-count")?.textContent).toBe("12/120");
+  expect(sheet().querySelector(".recommendation-note-count")?.textContent).toBe("8/120");
   state.recommend.mockRejectedValueOnce(new Error("审核暂不可用"));
   await click("确认推荐");
   expect(sheet().textContent).toContain("审核暂不可用");
@@ -975,6 +975,68 @@ it("dismisses the search keyboard and lets a new model be confirmed with the not
   } finally {
     taro.hideKeyboard = original;
   }
+});
+
+it("resets search keyboard inset and scroll anchor when selecting a model without blur or zero-height events", async () => {
+  const taro = (await import("@tarojs/taro")).default;
+  const original = taro.hideKeyboard;
+  const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
+  taro.hideKeyboard = hide;
+  try {
+    state.windowInfo.mockReturnValue({ windowHeight: 667, windowWidth: 375, statusBarHeight: 20 });
+    await mountBoard({
+      myProfile: completeProfile,
+      template: { name: "群鼠标", kind: "recommendation" },
+      recommendations: { items: [], limit: 5 },
+    });
+    await click("推荐型号");
+    const search = state.fields.get("搜索或输入型号")!;
+    await act(async () => search.onFocus({ detail: { height: 300 } }));
+    await input("搜索或输入型号", "有线鼠标");
+    const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("300px");
+
+    // Neither onBlur nor keyboardChanged({ height: 0 }) fires before search unmounts.
+    await click("新增并推荐 有线鼠标");
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+    expect(container.querySelector(".profile-sheet-body")?.getAttribute("data-scroll-target")).toBe("recommendation-draft-new");
+  } finally {
+    taro.hideKeyboard = original;
+  }
+});
+
+it("counts recommendation notes by normalized Unicode code points and enforces the 120-character limit", async () => {
+  const emojiNote = "👍".repeat(70);
+  const written: GroupRankRecommendationRow = {
+    id: "written",
+    model: "GPX 2",
+    rank: 1,
+    recommenders: [{ ...completeProfile, note: emojiNote }],
+  };
+  await mountBoard({
+    myProfile: completeProfile,
+    template: { name: "群鼠标", kind: "recommendation" },
+    recommendations: { items: [written], limit: 5 },
+  });
+  await click("我的推荐 1/5");
+  await click("修改推荐语 GPX 2");
+  expect(state.fields.get("推荐语")?.maxlength).toBe(-1);
+  expect(container.querySelector(".recommendation-note-count")?.textContent).toBe("70/120");
+  expect((container.querySelector(".profile-sheet-footer .action") as HTMLButtonElement).disabled).toBe(false);
+
+  await input("推荐语", "👍");
+  expect(container.querySelector(".recommendation-note-count")?.textContent).toBe("1/120");
+
+  await input("推荐语", "👍".repeat(121));
+  expect(container.querySelector(".recommendation-note-count")?.textContent).toBe("121/120");
+  expect(container.querySelector(".recommendation-note-count")?.classList.contains("recommendation-note-count-over")).toBe(true);
+  expect(container.querySelector(".form-error")?.textContent).toContain("120");
+  expect((container.querySelector(".profile-sheet-footer .action") as HTMLButtonElement).disabled).toBe(true);
+  await click("保存推荐语");
+  expect(state.updateRecommendationNote).not.toHaveBeenCalled();
 });
 
 it("retains the drafted note when the required profile sheet is dismissed or saved", async () => {
@@ -2097,23 +2159,44 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
     expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("336px");
 
-    // Simulate iOS missing keyboardHeight: 0 after textarea blurs.
+    // Simulate iOS missing keyboardHeight: 0 after textarea blurs, even if duplicate positive heights arrive.
     await act(async () => note.onBlur({ detail: { value: "" } }));
+    await act(async () => {
+      note.onKeyboardHeightChange({ detail: { height: 336 } });
+      state.keyboardChanged({ height: 336 });
+    });
     await act(async () => { vi.advanceTimersByTime(150); });
     expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
     expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
 
-    // Tapping backdrop while keyboard is open dismisses keyboard but keeps the sheet open.
-    hide.mockClear();
+    // Failed hideKeyboard on backdrop tap keeps the inset open so retrying backdrop tap succeeds.
+    hide.mockReset();
+    hide.mockRejectedValueOnce(new Error("hideKeyboard:fail"));
+    hide.mockResolvedValueOnce({ errMsg: "hideKeyboard:ok" });
     await act(async () => note.onFocus({ detail: { height: 336 } }));
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
     await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
     expect(hide).toHaveBeenCalledTimes(1);
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("336px");
+
+    await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
+    expect(hide).toHaveBeenCalledTimes(2);
     expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
     expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
     expect(container.querySelector(".recommendation-sheet")).not.toBeNull();
-    vi.useRealTimers();
+
+    // Closing the sheet after a failed backdrop hide still retries hideKeyboard on unmount.
+    hide.mockReset();
+    hide.mockRejectedValueOnce(new Error("hideKeyboard:fail"));
+    hide.mockResolvedValueOnce({ errMsg: "hideKeyboard:ok" });
+    await act(async () => note.onFocus({ detail: { height: 336 } }));
+    await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    await click("关闭");
+    expect(hide).toHaveBeenCalledTimes(2);
   } finally {
+    vi.useRealTimers();
     taro.hideKeyboard = original;
   }
 });
