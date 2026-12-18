@@ -187,6 +187,7 @@ export default function BottomSheet({
   const keyboardRef = useRef(0);
   const [focusAnchor, setFocusAnchor] = useState("");
   const focusedField = useRef("");
+  const awaitingHeight = useRef(false);
   const blurGraceField = useRef("");
   const releasedFields = useRef(new Set<string>());
   const pendingHeights = useRef(
@@ -305,10 +306,10 @@ export default function BottomSheet({
     }
     return { heightChanged, windowChanged };
   };
-  const resetKeyboard = () => {
+  const resetKeyboard = (keepFocus = false) => {
     clearBlurTimer();
     blurGraceField.current = "";
-    focusedField.current = "";
+    if (!keepFocus) focusedField.current = "";
     pendingHeights.current.clear();
     ++keyboardEpoch.current;
     ++scrollIntent.current;
@@ -339,8 +340,11 @@ export default function BottomSheet({
           : globalPending && now - globalPending.at <= PENDING_HEIGHT_TTL_MS
             ? globalPending
             : undefined;
-      nextHeight = chosen ? chosen.height : keyboardRef.current;
+      nextHeight = chosen?.height ?? 0;
     }
+    // Borrow the previous height for layout only, until this field reports one.
+    awaitingHeight.current = !nextHeight;
+    nextHeight ||= keyboardRef.current;
     pendingHeights.current.clear();
     const { heightChanged, windowChanged } = applyKeyboard(nextHeight);
     if (nextHeight > 0 && focusChanged && !heightChanged && !windowChanged)
@@ -348,22 +352,15 @@ export default function BottomSheet({
   };
   const reportHeight = (height?: number, fieldId?: string) => {
     if (fieldId && releasedFields.current.has(fieldId)) return;
-    const nextHeight =
-      height === undefined
-        ? keyboardRef.current
-        : Number.isFinite(height)
-          ? Math.max(0, Math.round(height))
-          : 0;
+    if (height === undefined) return;
+    const nextHeight = Number.isFinite(height)
+      ? Math.max(0, Math.round(height))
+      : 0;
     if (!nextHeight) {
       if (fieldId && focusedField.current && focusedField.current !== fieldId)
         return;
-      // Preserve a newly focused field awaiting its first positive keyboard height
-      // if a prior keyboard's asynchronous global zero-height notification arrives.
-      if (!fieldId && focusedField.current && keyboardRef.current === 0) {
-        pendingHeights.current.clear();
-        return;
-      }
-      resetKeyboard();
+      // A global close can still belong to the previous keyboard.
+      resetKeyboard(!fieldId && awaitingHeight.current);
       return;
     }
     if (!focusedField.current) {
@@ -388,6 +385,7 @@ export default function BottomSheet({
       });
       return;
     }
+    awaitingHeight.current = false;
     pendingHeights.current.clear();
     applyKeyboard(nextHeight);
   };

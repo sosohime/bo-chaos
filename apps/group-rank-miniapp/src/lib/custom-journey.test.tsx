@@ -2641,6 +2641,50 @@ it("keeps keyboard state when focus moves immediately between fields inside a sh
   }
 });
 
+it.each(["proxy sheet", "create page"])(
+  "recovers the %s inset after a late global close during a field switch",
+  async (screen) => {
+    state.windowInfo.mockReturnValue({
+      windowHeight: 844,
+      windowWidth: 390,
+      statusBarHeight: 44,
+    });
+    const sheet = screen === "proxy sheet";
+    if (sheet) {
+      await mountBoard({ ranking: [podiumRow("me", 1)] });
+      await click("帮群友记");
+    } else {
+      await mountCreate();
+    }
+    const from = state.fields.get(sheet ? "填写代填成绩" : "榜单名称")!;
+    const to = state.fields.get(sheet ? "群友的名字" : "选填")!;
+    const inset = () =>
+      container
+        .querySelector<HTMLElement>(sheet ? ".profile-mask" : ".create-page")!
+        .style.getPropertyValue(
+          sheet ? "--sheet-keyboard-inset" : "--create-keyboard-inset",
+        );
+    await act(async () => from.onFocus({ detail: { height: 270 } }));
+    await act(async () => from.onBlur({ detail: { value: "" } }));
+    await act(async () => to.onFocus({ detail: { height: 0 } }));
+    expect(inset()).toBe("270px");
+
+    // The old keyboard closes before the new field reports its own height.
+    await act(async () => state.keyboardChanged({ height: 0 }));
+    expect(inset()).toBe("0px");
+    await act(async () => {
+      if (sheet) to.onKeyboardHeightChange({ detail: { height: 340 } });
+      else state.keyboardChanged({ height: 340 });
+    });
+    expect(inset()).toBe("340px");
+
+    // Once confirmed, a real close must block delayed positive heights.
+    await act(async () => state.keyboardChanged({ height: 0 }));
+    await act(async () => state.keyboardChanged({ height: 340 }));
+    expect(inset()).toBe("0px");
+  },
+);
+
 it("ignores delayed positive keyboard heights after blur so the sheet cannot float mid-air without a keyboard", async () => {
   state.windowInfo.mockReturnValue({
     windowHeight: 852,

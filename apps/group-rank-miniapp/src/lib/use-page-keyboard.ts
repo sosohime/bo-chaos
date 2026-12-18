@@ -22,6 +22,7 @@ export function usePageKeyboard() {
   const resting = useRef(viewport.window);
   const keyboardRef = useRef(0);
   const focusedField = useRef("");
+  const awaitingHeight = useRef(false);
   const blurGraceField = useRef("");
   const pendingHeights = useRef(
     new Map<string, { height: number; at: number }>(),
@@ -73,29 +74,26 @@ export function usePageKeyboard() {
           : globalPending && now - globalPending.at <= PENDING_HEIGHT_TTL_MS
             ? globalPending
             : undefined;
-      nextHeight = chosen ? chosen.height : keyboardRef.current;
+      nextHeight = chosen?.height ?? 0;
     }
+    // Borrow the previous height for layout only, until this field reports one.
+    awaitingHeight.current = !nextHeight;
     pendingHeights.current.clear();
-    applyKeyboard(nextHeight);
+    applyKeyboard(nextHeight || keyboardRef.current);
   };
 
   const reportHeight = (height?: number, fieldId?: string) => {
-    const nextHeight =
-      height === undefined
-        ? keyboardRef.current
-        : Number.isFinite(height)
-          ? Math.max(0, Math.round(height))
-          : 0;
+    if (height === undefined) return;
+    const nextHeight = Number.isFinite(height)
+      ? Math.max(0, Math.round(height))
+      : 0;
     if (!nextHeight) {
       if (fieldId && focusedField.current && focusedField.current !== fieldId)
         return;
-      if (!fieldId && focusedField.current && keyboardRef.current === 0) {
-        pendingHeights.current.clear();
-        return;
-      }
       clearBlurTimer();
       blurGraceField.current = "";
-      focusedField.current = "";
+      // A global close can still belong to the previous keyboard.
+      if (fieldId || !awaitingHeight.current) focusedField.current = "";
       pendingHeights.current.clear();
       applyKeyboard(0);
       return;
@@ -119,6 +117,7 @@ export function usePageKeyboard() {
       });
       return;
     }
+    awaitingHeight.current = false;
     pendingHeights.current.clear();
     applyKeyboard(nextHeight);
   };
