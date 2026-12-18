@@ -2685,6 +2685,363 @@ it.each(["proxy sheet", "create page"])(
   },
 );
 
+it("lifts recommendation input and textarea immediately on touchstart before delayed iOS onFocus and confirms via focus or input", async () => {
+  state.windowInfo.mockReturnValue({
+    windowHeight: 852,
+    windowWidth: 393,
+    statusBarHeight: 59,
+  });
+  await mountBoard({
+    myProfile: completeProfile,
+    template: { name: "鼠标", kind: "recommendation" },
+    recommendations: { items: [], limit: 5 },
+  });
+  await click("推荐型号");
+  const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+  const searchEl = container.querySelector(
+    'input[placeholder="搜索或输入型号"]',
+  ) as HTMLInputElement;
+  const search = () => state.fields.get("搜索或输入型号")!;
+  vi.useFakeTimers();
+  try {
+    // Touching the wrapper arms provisional intent without moving the sheet yet.
+    await act(async () => {
+      searchEl.parentElement!.dispatchEvent(
+        new Event("touchstart", { bubbles: true }),
+      );
+    });
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // Early positive height arriving before iOS's delayed onFocus lifts immediately.
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+    // Provisional lift must not trigger scrollIntoView before focus confirms.
+    expect(
+      container
+        .querySelector(".profile-sheet-body")
+        ?.getAttribute("data-scroll-target"),
+    ).toBe("recommendation-panel-recommend");
+
+    // Delayed onFocus (~400ms later) with height 0 confirms ownership seamlessly.
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+      search().onFocus({ detail: { height: 0 } });
+    });
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+    // Confirmation cancels rollback timer; sheet stays lifted past 1000ms.
+    await act(async () => vi.advanceTimersByTime(1100));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+    // Once confirmed, a real keyboard close still blocks delayed stale positives.
+    await act(async () => state.keyboardChanged({ height: 0 }));
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // Advance to Step 2 compose sheet (<SheetTextarea>).
+    await input("搜索或输入型号", "你好");
+    await click("新增并推荐 你好");
+    const noteEl = container.querySelector(
+      'textarea[aria-label="使用感受（选填）"]',
+    ) as HTMLTextAreaElement;
+    const note = () => state.fields.get("使用感受（选填）")!;
+
+    await act(async () => {
+      noteEl.parentElement!.dispatchEvent(
+        new Event("touchstart", { bubbles: true }),
+      );
+    });
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+
+    // Even if a host delivers input without onFocus, typing confirms ownership
+    // so the provisional rollback timer never drops the sheet mid-typing.
+    await act(async () => note().onInput({ detail: { value: "很顺手" } }));
+    await act(async () => vi.advanceTimersByTime(1100));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+    // Typing more characters does not reopen awaitingHeight; real close still blocks stale positives.
+    await act(async () => note().onInput({ detail: { value: "很顺手！" } }));
+    await act(async () => state.keyboardChanged({ height: 0 }));
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("rolls back unconfirmed provisional lifts and ignores cancelled touches", async () => {
+  state.windowInfo.mockReturnValue({
+    windowHeight: 852,
+    windowWidth: 393,
+    statusBarHeight: 59,
+  });
+  await mountBoard({
+    myProfile: completeProfile,
+    template: { name: "鼠标", kind: "recommendation" },
+    recommendations: { items: [], limit: 5 },
+  });
+  await click("推荐型号");
+  await input("搜索或输入型号", "你好");
+  await click("新增并推荐 你好");
+  const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+  const noteEl = container.querySelector(
+    'textarea[aria-label="使用感受（选填）"]',
+  ) as HTMLTextAreaElement;
+  vi.useFakeTimers();
+  try {
+    // Cancelled touch clears intent before any height arrives.
+    await act(async () => {
+      noteEl.parentElement!.dispatchEvent(
+        new Event("touchstart", { bubbles: true }),
+      );
+      noteEl.parentElement!.dispatchEvent(
+        new Event("touchcancel", { bubbles: true }),
+      );
+    });
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // Unconfirmed provisional lift rolls back cleanly after timeout.
+    await act(async () => {
+      noteEl.parentElement!.dispatchEvent(
+        new Event("touchstart", { bubbles: true }),
+      );
+    });
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+    // Stale height after rollback stays blocked.
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each(["proxy sheet", "create page"])(
+  "recovers %s inset across field-level zero while awaiting height and touch-before-blur switches",
+  async (screen) => {
+    state.windowInfo.mockReturnValue({
+      windowHeight: 844,
+      windowWidth: 390,
+      statusBarHeight: 44,
+    });
+    const sheet = screen === "proxy sheet";
+    if (sheet) {
+      await mountBoard({ ranking: [podiumRow("me", 1)] });
+      await click("帮群友记");
+    } else {
+      await mountCreate();
+    }
+    const fromPlaceholder = sheet ? "填写代填成绩" : "榜单名称";
+    const toPlaceholder = sheet ? "群友的名字" : "选填";
+    const from = () => state.fields.get(fromPlaceholder)!;
+    const to = () => state.fields.get(toPlaceholder)!;
+    const toWrapper = () =>
+      container.querySelector(`input[placeholder="${toPlaceholder}"]`)!
+        .parentElement!;
+    const inset = () =>
+      container
+        .querySelector<HTMLElement>(sheet ? ".profile-mask" : ".create-page")!
+        .style.getPropertyValue(
+          sheet ? "--sheet-keyboard-inset" : "--create-keyboard-inset",
+        );
+    vi.useFakeTimers();
+    try {
+      // Field-level zero while awaitingHeight must not strand the incoming positive height.
+      await act(async () => from().onFocus({ detail: { height: 0 } }));
+      await act(async () =>
+        from().onKeyboardHeightChange({ detail: { height: 0 } }),
+      );
+      expect(inset()).toBe("0px");
+      await act(async () =>
+        from().onKeyboardHeightChange({ detail: { height: 270 } }),
+      );
+      expect(inset()).toBe("270px");
+
+      // Rapid switch: touchstart on target field fires BEFORE blur on previous field,
+      // followed by delayed global zero, then target positive height before onFocus.
+      await act(async () => {
+        toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+      await act(async () => from().onBlur({ detail: { value: "" } }));
+      await act(async () => state.keyboardChanged({ height: 0 }));
+      expect(inset()).toBe("0px");
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      expect(inset()).toBe("340px");
+
+      // Delayed onFocus confirms the provisional lift; afterwards a real close blocks stale heights.
+      await act(async () => to().onFocus({ detail: { height: 0 } }));
+      await act(async () => vi.advanceTimersByTime(1100));
+      expect(inset()).toBe("340px");
+      await act(async () => state.keyboardChanged({ height: 0 }));
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      expect(inset()).toBe("0px");
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
+it.each(["proxy sheet", "create page"])(
+  "hardens %s provisional lifecycle across blur-grace globals, fallback clicks, expiry, input confirmation, and sibling changes",
+  async (screen) => {
+    state.windowInfo.mockReturnValue({
+      windowHeight: 844,
+      windowWidth: 390,
+      statusBarHeight: 44,
+    });
+    const sheet = screen === "proxy sheet";
+    if (sheet) {
+      await mountBoard({
+        ranking: [podiumRow("me", 1)],
+        proxyParticipants: [proxyPerson],
+      });
+      await click("帮群友记");
+    } else {
+      await mountCreate();
+    }
+    const fromPlaceholder = sheet ? "填写代填成绩" : "榜单名称";
+    const toPlaceholder = sheet ? "群友的名字" : "选填";
+    const from = () => state.fields.get(fromPlaceholder)!;
+    const to = () => state.fields.get(toPlaceholder)!;
+    const toWrapper = () =>
+      container.querySelector(`input[placeholder="${toPlaceholder}"]`)!
+        .parentElement!;
+    const inset = () =>
+      container
+        .querySelector<HTMLElement>(sheet ? ".profile-mask" : ".create-page")!
+        .style.getPropertyValue(
+          sheet ? "--sheet-keyboard-inset" : "--create-keyboard-inset",
+        );
+    vi.useFakeTimers();
+    try {
+      // 1. P1: Duplicate global height during blur grace must not be misattributed to the newly touched field.
+      await act(async () => from().onFocus({ detail: { height: 270 } }));
+      await act(async () => {
+        toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+      await act(async () => from().onBlur({ detail: { value: "" } }));
+      await act(async () => state.keyboardChanged({ height: 270 }));
+      await act(async () => to().onFocus({ detail: { height: 0 } }));
+      await act(async () => state.keyboardChanged({ height: 0 }));
+      expect(inset()).toBe("0px");
+      await act(async () => {
+        if (sheet) to().onKeyboardHeightChange({ detail: { height: 340 } });
+        else state.keyboardChanged({ height: 340 });
+      });
+      expect(inset()).toBe("340px");
+      await act(async () => state.keyboardChanged({ height: 0 }));
+      expect(inset()).toBe("0px");
+
+      // 2. P1: Fallback onClick after an early provisional lift must stay idempotent and keep rollback armed.
+      await act(async () => {
+        toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      await act(async () => to().onClick({}));
+      expect(inset()).toBe("340px");
+      await act(async () => vi.advanceTimersByTime(1000));
+      expect(inset()).toBe("0px");
+
+      // 3. P2: Touch intent and rollback share one expiry deadline; a late duplicate height rolls back instead of leaking.
+      const baseTime = Date.now();
+      vi.setSystemTime(baseTime);
+      await act(async () => {
+        toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+      vi.setSystemTime(baseTime + 100);
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      expect(inset()).toBe("340px");
+      vi.setSystemTime(baseTime + 1050);
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      expect(inset()).toBe("0px");
+
+      // 4. P2: Sibling field reporting height while previous field is still focused stays isolated until switch confirms.
+      await act(async () => from().onFocus({ detail: { height: 270 } }));
+      await act(async () => {
+        toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+      await act(async () =>
+        to().onKeyboardHeightChange({ detail: { height: 340 } }),
+      );
+      expect(inset()).toBe("270px");
+
+      // 5. P2: Trailing input after blur cannot reclaim focus or cancel blur fallback.
+      await act(async () => from().onBlur({ detail: { value: "" } }));
+      await act(async () => from().onInput({ detail: { value: "99" } }));
+      await act(async () => vi.advanceTimersByTime(120));
+      expect(inset()).toBe("0px");
+
+      // 6. P2: Input-confirmed provisional lift followed by delayed zero-height focus preserves confirmed state.
+      await act(async () => {
+        toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+      });
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      await act(async () => to().onInput({ detail: { value: "新名字" } }));
+      await act(async () => to().onFocus({ detail: { height: 0 } }));
+      await act(async () => state.keyboardChanged({ height: 0 }));
+      await act(async () => state.keyboardChanged({ height: 340 }));
+      expect(inset()).toBe("0px");
+
+      // 7. P2 (proxy sheet): Unmounting a touched-but-unfocused sibling keeps the focused field's keyboard,
+      //    and a failed hideKeyboard during a provisional lift retains rollback.
+      if (sheet) {
+        await act(async () => from().onFocus({ detail: { height: 270 } }));
+        await act(async () => {
+          toWrapper().dispatchEvent(new Event("touchstart", { bubbles: true }));
+        });
+        await click("继续给小林记");
+        expect(inset()).toBe("270px");
+        await act(async () => state.keyboardChanged({ height: 0 }));
+
+        const taro = (await import("@tarojs/taro")).default as any;
+        const originalHide = taro.hideKeyboard;
+        taro.hideKeyboard = vi.fn(() =>
+          Promise.reject(new Error("hide failed")),
+        );
+        try {
+          const fromWrapper = container.querySelector(
+            `input[placeholder="${fromPlaceholder}"]`,
+          )!.parentElement!;
+          await act(async () => {
+            fromWrapper.dispatchEvent(
+              new Event("touchstart", { bubbles: true }),
+            );
+          });
+          await act(async () => state.keyboardChanged({ height: 270 }));
+          expect(inset()).toBe("270px");
+          await act(async () => {
+            (
+              container.querySelector(".profile-backdrop") as HTMLElement
+            ).click();
+          });
+          await act(async () => vi.advanceTimersByTime(1000));
+          expect(inset()).toBe("0px");
+        } finally {
+          taro.hideKeyboard = originalHide;
+        }
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
 it("ignores delayed positive keyboard heights after blur so the sheet cannot float mid-air without a keyboard", async () => {
   state.windowInfo.mockReturnValue({
     windowHeight: 852,
