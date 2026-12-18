@@ -1,4 +1,8 @@
-import { ActionButton, LoadStatus, PageSkeleton } from "../../components/async-feedback";
+import {
+  ActionButton,
+  LoadStatus,
+  PageSkeleton,
+} from "../../components/async-feedback";
 import { singleRecord } from "../../lib/record-policy";
 import { validColor } from "../../lib/palette";
 import AppearanceEditor from "../../components/appearance-editor";
@@ -7,11 +11,7 @@ import BottomSheet, { SheetInput } from "../../components/bottom-sheet";
 import PageFrame from "../../components/page-frame";
 import { useRef, useState, useEffect, type ReactNode } from "react";
 import { Button, Text, View } from "@tarojs/components";
-import Taro, {
-  usePageScroll,
-  useDidHide,
-  useDidShow,
-} from "@tarojs/taro";
+import Taro, { usePageScroll, useDidHide, useDidShow } from "@tarojs/taro";
 import type {
   GroupRankBoardDetail,
   GroupRankBoardDto,
@@ -22,12 +22,19 @@ import type {
   GroupRankThemeId,
 } from "@mono/types";
 import { currentGroupGeneration, groupApi, newRequestId } from "../../lib/api";
-import { ownRankShareTitle, RANK_SHARE_KIND, SCORE_SHARE_KIND } from "../../lib/share";
+import {
+  ownRankShareTitle,
+  RANK_SHARE_KIND,
+  SCORE_SHARE_KIND,
+} from "../../lib/share";
 import { formatScore } from "../../lib/format-score";
 import { formatSubmittedAt } from "../../lib/format";
 import { currentEntry, needsEntryNavigation } from "../../lib/entry";
 import { setUpdateReturnBoard } from "../../lib/update-return";
-import { consumeNativeMediaReturn, nativeMediaInProgress } from "../../lib/native-media";
+import {
+  consumeNativeMediaReturn,
+  nativeMediaInProgress,
+} from "../../lib/native-media";
 import { themeId, themes } from "../../lib/theme";
 import Avatar from "../../components/avatar";
 import BoardPaper, { rankRowState } from "../../components/board-paper";
@@ -39,7 +46,13 @@ import { createBoardWarmup } from "../../lib/board-warmup";
 import { ProductIcon } from "../../components/activity-icon";
 import ProxySheet from "../../components/proxy-sheet";
 import ProfileSheet from "../../components/profile-sheet";
-import { myRecommendations, RecommendationSheet, RecommendersSheet, type RecommendationDraft, type RecommendationMode } from "../../components/recommendation-ranking";
+import {
+  myRecommendations,
+  RecommendationSheet,
+  RecommendersSheet,
+  type RecommendationDraft,
+  type RecommendationMode,
+} from "../../components/recommendation-ranking";
 import "../../pages/board/index.scss";
 
 export type ReaderPage = {
@@ -51,7 +64,6 @@ export type ReaderPage = {
 function openDirectory() {
   return Taro.reLaunch({ url: "/pages/index/index" });
 }
-
 
 function returnToDirectory() {
   const pages = Taro.getCurrentPages?.() ?? [];
@@ -78,19 +90,29 @@ export function NotebookReader({
 }) {
   const [page, setPage] = useState<ReaderPage | null>(initialPage ?? null);
   const [turning, setTurning] = useState(false);
-  const [previousDetail, setPreviousDetail] = useState<GroupRankBoardDetail | null>(null);
-  const [nextDetail, setNextDetail] = useState<GroupRankBoardDetail | null>(null);
-  const [warmup] = useState(() => createBoardWarmup(groupApi.board, currentGroupGeneration));
+  const [previousDetail, setPreviousDetail] =
+    useState<GroupRankBoardDetail | null>(null);
+  const [nextDetail, setNextDetail] = useState<GroupRankBoardDetail | null>(
+    null,
+  );
+  const [warmup] = useState(() =>
+    createBoardWarmup(groupApi.board, currentGroupGeneration),
+  );
   const [entryError, setEntryError] = useState("");
   const revision = useRef(0);
   const pending = useRef(false);
 
-  async function read(directory?: GroupRankBoardDto[], index?: number, direction?: PageDirection) {
+  async function read(
+    directory?: GroupRankBoardDto[],
+    index?: number,
+    direction?: PageDirection,
+  ) {
     if (pending.current) return;
     pending.current = true;
     const request = ++revision.current;
     const generation = currentGroupGeneration();
-    const current = () => request === revision.current && generation === currentGroupGeneration();
+    const current = () =>
+      request === revision.current && generation === currentGroupGeneration();
     setEntryError("");
     setTurning(!!direction);
     try {
@@ -99,7 +121,9 @@ export function NotebookReader({
       const target = index ?? boards.findIndex((board) => board.id === startId);
       const board = boards[target];
       if (!board) throw new Error("本群目录里找不到这张榜单");
-      const detail = await (direction ? warmup.read(board.id) : groupApi.board(board.id));
+      const detail = await (direction
+        ? warmup.read(board.id)
+        : groupApi.board(board.id));
       if (!current()) return;
       if (detail.id !== board.id) throw new Error("榜单加载失败，请重试");
       if (page?.index === target - 1) setPreviousDetail(page.detail);
@@ -107,12 +131,14 @@ export function NotebookReader({
       if (page?.detail.id !== detail.id) onMenuScoreChange?.();
       onBoardChange(detail);
       setPage({ directory: boards, index: target, detail });
-      if (direction) Taro.nextTick(() => {
-        if (current()) void Taro.pageScrollTo({ scrollTop: 0, duration: 0 });
-      });
+      if (direction)
+        Taro.nextTick(() => {
+          if (current()) void Taro.pageScrollTo({ scrollTop: 0, duration: 0 });
+        });
     } catch (reason) {
       if (!current()) return;
-      const message = reason instanceof Error ? reason.message : "榜单加载失败，请重试";
+      const message =
+        reason instanceof Error ? reason.message : "榜单加载失败，请重试";
       if (direction) Taro.showToast({ title: message, icon: "none" });
       else setEntryError(message);
     } finally {
@@ -147,35 +173,45 @@ export function NotebookReader({
     if (!initialPage && !nativeMediaInProgress()) clearReader();
     else warmup.clear();
   });
-  useEffect(() => () => {
-    revision.current += 1;
-    warmup.clear();
-  }, [warmup]);
+  useEffect(
+    () => () => {
+      revision.current += 1;
+      warmup.clear();
+    },
+    [warmup],
+  );
   useEffect(() => {
     if (!page) return;
     setUpdateReturnBoard(page.detail.id);
     const { directory, index } = page;
     const nextId = directory[index + 1]?.id;
     const previousId = directory[index - 1]?.id;
-    return warmup.schedule([nextId, previousId].filter(Boolean), detail => {
+    return warmup.schedule([nextId, previousId].filter(Boolean), (detail) => {
       if (detail.id === nextId) setNextDetail(detail);
       if (detail.id === previousId) setPreviousDetail(detail);
     });
   }, [page, warmup]);
   useEffect(() => () => setUpdateReturnBoard(), []);
 
-  if (!page) return (
-    <PageFrame className="board-screen theme--volt" title="博哥的小本儿">
-      {entryError ? (
-        <View className="panel board-error">
-          <Text className="label">暂时无法查看</Text>
-          <Text className="description">{entryError}</Text>
-          <Button className="action small-action" onClick={() => read()}>重新加载</Button>
-          <Button className="text-action" onClick={onDirectory}>返回目录</Button>
-        </View>
-      ) : <PageSkeleton variant="board" />}
-    </PageFrame>
-  );
+  if (!page)
+    return (
+      <PageFrame className="board-screen theme--volt" title="博哥的小本儿">
+        {entryError ? (
+          <View className="panel board-error">
+            <Text className="label">暂时无法查看</Text>
+            <Text className="description">{entryError}</Text>
+            <Button className="action small-action" onClick={() => read()}>
+              重新加载
+            </Button>
+            <Button className="text-action" onClick={onDirectory}>
+              返回目录
+            </Button>
+          </View>
+        ) : (
+          <PageSkeleton variant="board" />
+        )}
+      </PageFrame>
+    );
   async function turnToDirectory() {
     if (pending.current) return;
     pending.current = true;
@@ -195,15 +231,38 @@ export function NotebookReader({
   }
 
   return (
-    <BoardLeaf page={page} nextDetail={nextDetail} previousDetail={previousDetail} directoryPaper={directoryPaper} turning={turning} onDirectory={onDirectory} onProfileChange={warmup.clear} onBoardChange={onBoardChange} onMenuScoreChange={onMenuScoreChange} onTurn={(direction) => {
-      const next = page.index + direction;
-      if (next === -1) void turnToDirectory();
-      else if (next < page.directory.length) void read(page.directory, next, direction);
-    }} />
+    <BoardLeaf
+      page={page}
+      nextDetail={nextDetail}
+      previousDetail={previousDetail}
+      directoryPaper={directoryPaper}
+      turning={turning}
+      onDirectory={onDirectory}
+      onProfileChange={warmup.clear}
+      onBoardChange={onBoardChange}
+      onMenuScoreChange={onMenuScoreChange}
+      onTurn={(direction) => {
+        const next = page.index + direction;
+        if (next === -1) void turnToDirectory();
+        else if (next < page.directory.length)
+          void read(page.directory, next, direction);
+      }}
+    />
   );
 }
 
-function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, onDirectory, onProfileChange, onBoardChange, onMenuScoreChange, onTurn }: {
+function BoardLeaf({
+  page,
+  nextDetail,
+  previousDetail,
+  directoryPaper,
+  turning,
+  onDirectory,
+  onProfileChange,
+  onBoardChange,
+  onMenuScoreChange,
+  onTurn,
+}: {
   page: ReaderPage;
   nextDetail: GroupRankBoardDetail | null;
   previousDetail: GroupRankBoardDetail | null;
@@ -220,11 +279,23 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
     source: GroupRankBoardDetail;
     value: GroupRankBoardDetail | null;
   } | null>(null);
-  const detail = localDetail?.source === page.detail ? localDetail.value : page.detail;
-  function setDetail(update: GroupRankBoardDetail | null | ((previous: GroupRankBoardDetail | null) => GroupRankBoardDetail | null)) {
-    setLocalDetail(previous => {
-      const current = previous?.source === page.detail ? previous.value : page.detail;
-      return { source: page.detail, value: typeof update === "function" ? update(current) : update };
+  const detail =
+    localDetail?.source === page.detail ? localDetail.value : page.detail;
+  function setDetail(
+    update:
+      | GroupRankBoardDetail
+      | null
+      | ((
+          previous: GroupRankBoardDetail | null,
+        ) => GroupRankBoardDetail | null),
+  ) {
+    setLocalDetail((previous) => {
+      const current =
+        previous?.source === page.detail ? previous.value : page.detail;
+      return {
+        source: page.detail,
+        value: typeof update === "function" ? update(current) : update,
+      };
     });
   }
   const rankShareTitle = ownRankShareTitle(detail);
@@ -244,11 +315,15 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
   const [continueSubmit, setContinueSubmit] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [scoreError, setScoreError] = useState("");
-  const [recommendationMode, setRecommendationMode] = useState<RecommendationMode | null>(null);
-  const [recommendationDraft, setRecommendationDraft] = useState<RecommendationDraft | null>(null);
+  const [recommendationMode, setRecommendationMode] =
+    useState<RecommendationMode | null>(null);
+  const [recommendationDraft, setRecommendationDraft] =
+    useState<RecommendationDraft | null>(null);
   const [modelQuery, setModelQuery] = useState("");
   const [peopleItemId, setPeopleItemId] = useState("");
-  const peopleItem = detail?.recommendations?.items.find(item => item.id === peopleItemId);
+  const peopleItem = detail?.recommendations?.items.find(
+    (item) => item.id === peopleItemId,
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyScrollTop = useRef(0);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -265,7 +340,9 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
   const themeLock = useRef(false);
   const activeTheme = themeId(detail?.themeId);
   const mine = detail?.ranking.find((row) => row.userId === detail.myUserId);
-  const existingSingle = detail ? singleRecord(detail.template, detail.myEntries) : null;
+  const existingSingle = detail
+    ? singleRecord(detail.template, detail.myEntries)
+    : null;
   const [proxyOpen, setProxyOpen] = useState(false);
   const [proxyInitialId, setProxyInitialId] = useState("");
   const [profileSubmitLabel, setProfileSubmitLabel] =
@@ -333,7 +410,6 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
     };
   }, [boardId]);
 
-
   async function act(
     operation: () => Promise<unknown>,
     contribution = false,
@@ -360,9 +436,11 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
       });
     } catch (reason) {
       if (sequence.current !== current) return;
-      const message = reason instanceof Error ? reason.message : "操作失败，请重试";
-      if (scoreOpen || recommendationMode || contribution || editing) setScoreError(message);
-      else Taro.showToast({title: message, icon: "none"});
+      const message =
+        reason instanceof Error ? reason.message : "操作失败，请重试";
+      if (scoreOpen || recommendationMode || contribution || editing)
+        setScoreError(message);
+      else Taro.showToast({ title: message, icon: "none" });
     } finally {
       lock.current = false;
       setBusy(false);
@@ -416,33 +494,53 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
     setRecommendationDraft(draft);
   }
 
-  function recommendModel(draft: RecommendationDraft, savedProfile?: GroupRankProfile) {
+  function recommendModel(
+    draft: RecommendationDraft,
+    savedProfile?: GroupRankProfile,
+  ) {
     if (detail?.status !== "open" || lock.current) return;
     setScoreError("");
     void Promise.resolve(Taro.hideKeyboard?.()).catch(() => {});
     const profile = savedProfile || detail.myProfile;
     if (!profile?.nickname?.trim() || !profile.avatarVersion) {
-      profileContinuation.current = updated => recommendModel(draft, updated);
+      profileContinuation.current = (updated) => recommendModel(draft, updated);
       setProfileSubmitLabel("保存并推荐");
       setContinueSubmit(true);
       setProfileOpen(true);
       return;
     }
-    return act(() => groupApi.recommend(boardId, draft.model, draft.note.trim() || undefined),
-      false, "已推荐", () => setRecommendationDraft(null));
+    return act(
+      () =>
+        groupApi.recommend(
+          boardId,
+          draft.model,
+          draft.note.trim() || undefined,
+        ),
+      false,
+      "已推荐",
+      () => setRecommendationDraft(null),
+    );
   }
 
   function withdrawRecommendation(item: GroupRankRecommendationRow) {
     setScoreError("");
-    return act(() => groupApi.withdrawRecommendation(boardId, item.id), false, "已撤回");
+    return act(
+      () => groupApi.withdrawRecommendation(boardId, item.id),
+      false,
+      "已撤回",
+    );
   }
 
   function updateRecommendationNote(itemId: string, note: string) {
     if (detail?.status !== "open" || lock.current || !note.trim()) return;
     setScoreError("");
     void Promise.resolve(Taro.hideKeyboard?.()).catch(() => {});
-    return act(() => groupApi.updateRecommendationNote(boardId, itemId, note.trim()),
-      false, "推荐语已保存", () => setRecommendationDraft(null));
+    return act(
+      () => groupApi.updateRecommendationNote(boardId, itemId, note.trim()),
+      false,
+      "推荐语已保存",
+      () => setRecommendationDraft(null),
+    );
   }
 
   function openProxy(participantId = "") {
@@ -479,9 +577,10 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
     try {
       const answer = await Taro.showModal({
         title: `认领“${person.displayName}”？`,
-        content: detail.template.entryMode === "single"
-          ? "认领后，这些成绩会进入「我的记录」。同一期只能保留一笔。"
-          : "认领后，这些成绩会合并到你的「我的记录」。请只认领自己的成绩。",
+        content:
+          detail.template.entryMode === "single"
+            ? "认领后，这些成绩会进入「我的记录」。同一期只能保留一笔。"
+            : "认领后，这些成绩会合并到你的「我的记录」。请只认领自己的成绩。",
         confirmText: "确认认领",
       });
       if (
@@ -489,7 +588,11 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
         current === sequence.current &&
         generation === currentGroupGeneration()
       )
-        await act(() => groupApi.claim(boardId, participantId), false, "已认领");
+        await act(
+          () => groupApi.claim(boardId, participantId),
+          false,
+          "已认领",
+        );
     } catch (reason) {
       if (current === sequence.current)
         Taro.showToast({
@@ -644,7 +747,10 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
         nextColor,
       );
       if (current !== sequence.current) return;
-      if (updated.themeId !== nextTheme || validColor(updated.accentColor) !== validColor(nextColor))
+      if (
+        updated.themeId !== nextTheme ||
+        validColor(updated.accentColor) !== validColor(nextColor)
+      )
         throw new Error("主题还没有保存成功，请重试");
       setDetail((previous) =>
         previous
@@ -673,21 +779,31 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
     if (!detail || !row.participantId) return;
     const state = rankRowState(detail, row);
     if (state === "proxy") return () => openProxy(row.participantId);
-    if (state === "claim") return () => { void claimParticipant(row.participantId!); };
+    if (state === "claim")
+      return () => {
+        void claimParticipant(row.participantId!);
+      };
   }
 
-  const turnLocked = turning || refreshing || busy || themeBusy || sheetShowing.current;
+  const turnLocked =
+    turning || refreshing || busy || themeBusy || sheetShowing.current;
   function turn(direction: PageDirection) {
     if (!turnLocked && !lock.current && !claimDialog.current) onTurn(direction);
   }
   const [turnPulse, setTurnPulse] = useState(0);
   function requestTurn(direction: PageDirection) {
     if (!turnLocked && !lock.current && !claimDialog.current)
-      setTurnPulse(value => (Math.abs(value) + 1) * direction);
+      setTurnPulse((value) => (Math.abs(value) + 1) * direction);
   }
   const hasNextPage = page.index + 1 < page.directory.length;
-  const recordLabel = existingSingle ? "修改成绩" : detail?.ranking.length ? "记一笔" : "记第一笔";
-  const canRecommendMore = detail?.status === "open" && !!detail.recommendations &&
+  const recordLabel = existingSingle
+    ? "修改成绩"
+    : detail?.ranking.length
+      ? "记一笔"
+      : "记第一笔";
+  const canRecommendMore =
+    detail?.status === "open" &&
+    !!detail.recommendations &&
     myRecommendations(detail).length < detail.recommendations.limit;
 
   return (
@@ -712,11 +828,13 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
     >
       <View
         className="page board-page"
-        style={{ minHeight: height ? `${Math.max(0, height - status - header)}px` : undefined }}
+        style={{
+          minHeight: height
+            ? `${Math.max(0, height - status - header)}px`
+            : undefined,
+        }}
       >
-        {!detail && !error && (
-          <PageSkeleton variant="board" />
-        )}
+        {!detail && !error && <PageSkeleton variant="board" />}
         {error && !detail && (
           <View className="panel board-error">
             <Text className="label">暂时无法查看</Text>
@@ -724,17 +842,18 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
             <Button className="action small-action" onClick={() => load()}>
               重新加载
             </Button>
-            <Button
-              className="text-action"
-              onClick={onDirectory}
-            >
+            <Button className="text-action" onClick={onDirectory}>
               返回目录
             </Button>
           </View>
         )}
         {detail && (
           <>
-            {refreshing && <View className="board-refreshing"><LoadStatus label="正在更新榜单" compact /></View>}
+            {refreshing && (
+              <View className="board-refreshing">
+                <LoadStatus label="正在更新榜单" compact />
+              </View>
+            )}
             <NotebookSheet
               label={hasNextPage ? "翻到下一页" : ""}
               backLabel={page.index === 0 ? "翻回目录" : "翻到上一页"}
@@ -742,24 +861,49 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               disabled={turnLocked}
               turnPulse={turnPulse}
               onTurn={turn}
-              next={nextDetail && nextDetail.id === page.directory[page.index + 1]?.id
-                ? <BoardPaper detail={nextDetail} /> : undefined}
-              previous={page.index === 0
-                ? directoryPaper ?? <DirectoryPaperPreview boards={page.directory} />
-                : previousDetail && previousDetail.id === page.directory[page.index - 1]?.id
-                  ? <BoardPaper detail={previousDetail} /> : undefined}
+              next={
+                nextDetail &&
+                nextDetail.id === page.directory[page.index + 1]?.id ? (
+                  <BoardPaper detail={nextDetail} />
+                ) : undefined
+              }
+              previous={
+                page.index === 0 ? (
+                  (directoryPaper ?? (
+                    <DirectoryPaperPreview boards={page.directory} />
+                  ))
+                ) : previousDetail &&
+                  previousDetail.id === page.directory[page.index - 1]?.id ? (
+                  <BoardPaper detail={previousDetail} />
+                ) : undefined
+              }
             >
               <BoardPaper
                 detail={detail}
                 busy={busy || turning}
                 actions={{
                   onRankAction: rankAction,
-                  onRules: () => { if (!turning) setRulesOpen(true); },
-                  onMore: () => { if (!turning) setManageOpen(true); },
+                  onRules: () => {
+                    if (!turning) setRulesOpen(true);
+                  },
+                  onMore: () => {
+                    if (!turning) setManageOpen(true);
+                  },
                   onShare: () => setShareOpen(true),
-                  onProxy: !detail.recommendations && (detail.status === "open" || detail.proxyParticipants?.some(person => person.canManage)) ? () => openProxy() : undefined,
-                  onPeople: detail.recommendations ? setPeopleItemId : undefined,
-                  onMyRecommendations: detail.recommendations ? () => openRecommendations("manage") : undefined,
+                  onProxy:
+                    !detail.recommendations &&
+                    (detail.status === "open" ||
+                      detail.proxyParticipants?.some(
+                        (person) => person.canManage,
+                      ))
+                      ? () => openProxy()
+                      : undefined,
+                  onPeople: detail.recommendations
+                    ? setPeopleItemId
+                    : undefined,
+                  onMyRecommendations: detail.recommendations
+                    ? () => openRecommendations("manage")
+                    : undefined,
                   onHistory: () => setHistoryOpen(true),
                   onProfile: () => {
                     setContinueSubmit(false);
@@ -784,34 +928,47 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                   </View>
                 }
               >
-                {detail.template.description && <Text className="description">{detail.template.description}</Text>}
-                {detail.recommendations ? <Text className="note">每人最多推荐 {detail.recommendations.limit} 个型号，同一型号每人计一次。按推荐人数排名，同票并列。你可以撤回自己的推荐。</Text> : <>
-                <Text className="note">
-                  {detail.template.entryMode === "single" ? "每人一笔，可修改原记录" : "允许多笔记录"}
-                </Text>
-                <Text className="description">
-                  {detail.template.aggregate === "latest"
-                    ? "最近一次成绩"
-                    : detail.template.aggregate === "sum"
-                      ? "累计成绩"
-                      : "最高成绩"}{" "}
-                  ·{" "}
-                  {detail.template.direction === "asc"
-                    ? "低分靠前"
-                    : "高分靠前"}{" "}
-                  ·{" "}
-                  {detail.template.period === "month"
-                    ? "北京时间本月"
-                    : "长期记录"}
-                </Text>
-                <Text className="note">
-                  填写 {detail.template.min}—{detail.template.max}，
-                  {detail.template.precision === 0
-                    ? "只填整数"
-                    : `最多 ${detail.template.precision} 位小数`}
-                  。同分并列。
-                </Text>
-                </>}
+                {detail.template.description && (
+                  <Text className="description">
+                    {detail.template.description}
+                  </Text>
+                )}
+                {detail.recommendations ? (
+                  <Text className="note">
+                    每人最多推荐 {detail.recommendations.limit}{" "}
+                    个型号，同一型号每人计一次。按推荐人数排名，同票并列。你可以撤回自己的推荐。
+                  </Text>
+                ) : (
+                  <>
+                    <Text className="note">
+                      {detail.template.entryMode === "single"
+                        ? "每人一笔，可修改原记录"
+                        : "允许多笔记录"}
+                    </Text>
+                    <Text className="description">
+                      {detail.template.aggregate === "latest"
+                        ? "最近一次成绩"
+                        : detail.template.aggregate === "sum"
+                          ? "累计成绩"
+                          : "最高成绩"}{" "}
+                      ·{" "}
+                      {detail.template.direction === "asc"
+                        ? "低分靠前"
+                        : "高分靠前"}{" "}
+                      ·{" "}
+                      {detail.template.period === "month"
+                        ? "北京时间本月"
+                        : "长期记录"}
+                    </Text>
+                    <Text className="note">
+                      填写 {detail.template.min}—{detail.template.max}，
+                      {detail.template.precision === 0
+                        ? "只填整数"
+                        : `最多 ${detail.template.precision} 位小数`}
+                      。同分并列。
+                    </Text>
+                  </>
+                )}
               </BottomSheet>
             )}
             {!!detail.proxyParticipants?.filter(
@@ -933,38 +1090,85 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               </BottomSheet>
             )}
             {shareOpen && (
-              <BottomSheet className="manage-panel share-panel" header={
-                <View className="profile-heading">
-                  <Text className="section-title">分享</Text>
-                  <Button className="text-action" onClick={() => setShareOpen(false)}>关闭</Button>
-                </View>
-              }>
+              <BottomSheet
+                className="manage-panel share-panel"
+                header={
+                  <View className="profile-heading">
+                    <Text className="section-title">分享</Text>
+                    <Button
+                      className="text-action"
+                      onClick={() => setShareOpen(false)}
+                    >
+                      关闭
+                    </Button>
+                  </View>
+                }
+              >
                 <View className="manage-actions">
-                  <Button className="manage-row" openType="share" disabled={busy || refreshing}>
-                    <Text>分享榜单</Text><Text className="manage-chevron">›</Text>
+                  <Button
+                    className="manage-row"
+                    openType="share"
+                    disabled={busy || refreshing}
+                  >
+                    <Text>分享榜单</Text>
+                    <Text className="manage-chevron">›</Text>
                   </Button>
-                  {mine && rankShareTitle && <>
-                    <Button className="manage-row" openType="share" data-share-kind={RANK_SHARE_KIND} disabled={busy || refreshing}>
-                      <View className="manage-row-copy"><Text>分享我的排名</Text><Text className="manage-row-note">{rankShareTitle}</Text></View>
-                      <Text className="manage-chevron">›</Text>
-                    </Button>
-                    <Button className="manage-row" openType="share" data-share-kind={SCORE_SHARE_KIND} disabled={busy || refreshing}>
-                      <View className="manage-row-copy"><Text>分享我的成绩</Text><Text className="manage-row-note">{formatScore(mine.score)} {detail.template.unit} · 第 {mine.rank} 名</Text></View>
-                      <Text className="manage-chevron">›</Text>
-                    </Button>
-                  </>}
+                  {mine && rankShareTitle && (
+                    <>
+                      <Button
+                        className="manage-row"
+                        openType="share"
+                        data-share-kind={RANK_SHARE_KIND}
+                        disabled={busy || refreshing}
+                      >
+                        <View className="manage-row-copy">
+                          <Text>分享我的排名</Text>
+                          <Text className="manage-row-note">
+                            {rankShareTitle}
+                          </Text>
+                        </View>
+                        <Text className="manage-chevron">›</Text>
+                      </Button>
+                      <Button
+                        className="manage-row"
+                        openType="share"
+                        data-share-kind={SCORE_SHARE_KIND}
+                        disabled={busy || refreshing}
+                      >
+                        <View className="manage-row-copy">
+                          <Text>分享我的成绩</Text>
+                          <Text className="manage-row-note">
+                            {formatScore(mine.score)} {detail.template.unit} ·
+                            第 {mine.rank} 名
+                          </Text>
+                        </View>
+                        <Text className="manage-chevron">›</Text>
+                      </Button>
+                    </>
+                  )}
                 </View>
-                {rankShareTitle && <>
-                  <Text className="share-scope-note">转发后，收到卡片的人能看到卡片上的内容。名次和成绩只属于原群。</Text>
-                  <Button className="manage-row share-menu-option" aria-pressed={menuScore === boardId} onClick={() => {
-                    const next = menuScore === boardId ? undefined : boardId;
-                    setMenuScore(next);
-                    onMenuScoreChange?.(next);
-                  }}>
-                    <Text>右上角分享带我的成绩</Text>
-                    <Text className="manage-state">{menuScore === boardId ? "已开启" : "未开启"}</Text>
-                  </Button>
-                </>}
+                {rankShareTitle && (
+                  <>
+                    <Text className="share-scope-note">
+                      转发后，收到卡片的人能看到卡片上的内容。名次和成绩只属于原群。
+                    </Text>
+                    <Button
+                      className="manage-row share-menu-option"
+                      aria-pressed={menuScore === boardId}
+                      onClick={() => {
+                        const next =
+                          menuScore === boardId ? undefined : boardId;
+                        setMenuScore(next);
+                        onMenuScoreChange?.(next);
+                      }}
+                    >
+                      <Text>右上角分享带我的成绩</Text>
+                      <Text className="manage-state">
+                        {menuScore === boardId ? "已开启" : "未开启"}
+                      </Text>
+                    </Button>
+                  </>
+                )}
               </BottomSheet>
             )}
             {manageOpen && (
@@ -1004,76 +1208,167 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               >
                 {busy && <LoadStatus label="正在处理…" compact />}
                 <View className="manage-actions">
-                  <Button className="manage-row" onClick={() => {
-                    setManageOpen(false);
-                    openAppearance();
-                  }}>
+                  <Button
+                    className="manage-row"
+                    onClick={() => {
+                      setManageOpen(false);
+                      openAppearance();
+                    }}
+                  >
                     <ProductIcon name="trophy" notebook />
                     <Text>榜单外观</Text>
                     <Text className="manage-chevron">›</Text>
                   </Button>
-                  {detail.creatorId === detail.myUserId && detail.status !== "closed" && (
-                    <Button className="manage-row" disabled={busy} onClick={() =>
-                      act(() => groupApi.status(boardId, detail.status === "open" ? "paused" : "open"))
-                    }>
-                      <View className={`manage-status-icon ${detail.status === "paused" ? "manage-status-paused" : ""}`}><View /><View /></View>
-                      <Text>{detail.status === "open" ? "暂停提交" : "恢复提交"}</Text>
-                      <Text className="manage-chevron">›</Text>
-                    </Button>
-                  )}
+                  {detail.creatorId === detail.myUserId &&
+                    detail.status !== "closed" && (
+                      <Button
+                        className="manage-row"
+                        disabled={busy}
+                        onClick={() =>
+                          act(() =>
+                            groupApi.status(
+                              boardId,
+                              detail.status === "open" ? "paused" : "open",
+                            ),
+                          )
+                        }
+                      >
+                        <View
+                          className={`manage-status-icon ${detail.status === "paused" ? "manage-status-paused" : ""}`}
+                        >
+                          <View />
+                          <View />
+                        </View>
+                        <Text>
+                          {detail.status === "open" ? "暂停提交" : "恢复提交"}
+                        </Text>
+                        <Text className="manage-chevron">›</Text>
+                      </Button>
+                    )}
                 </View>
               </BottomSheet>
             )}
           </>
         )}
       </View>
-      <View className={`notebook-dock${turning ? " notebook-dock-turning" : ""}`}>
-        <Button className="notebook-turn" ariaLabel={page.index === 0 ? "上一页，目录" : "上一页"}
-          hoverClass="notebook-control-pressed" disabled={turnLocked}
-          onClick={() => requestTurn(-1)}>‹</Button>
-        <Button className="notebook-folio" ariaLabel={`第 ${page.index + 1} 页，共 ${page.directory.length} 页，返回目录`}
-          hoverClass="notebook-control-pressed" disabled={sheetShowing.current || turning} onClick={onDirectory}>
-          <Text className="notebook-page-number">{folio(page.index)} / {folio(page.directory.length - 1)}</Text>
+      <View
+        className={`notebook-dock${turning ? " notebook-dock-turning" : ""}`}
+      >
+        <Button
+          className="notebook-turn"
+          ariaLabel={page.index === 0 ? "上一页，目录" : "上一页"}
+          hoverClass="notebook-control-pressed"
+          disabled={turnLocked}
+          onClick={() => requestTurn(-1)}
+        >
+          ‹
+        </Button>
+        <Button
+          className="notebook-folio"
+          ariaLabel={`第 ${page.index + 1} 页，共 ${page.directory.length} 页，返回目录`}
+          hoverClass="notebook-control-pressed"
+          disabled={sheetShowing.current || turning}
+          onClick={onDirectory}
+        >
+          <Text className="notebook-page-number">
+            {folio(page.index)} / {folio(page.directory.length - 1)}
+          </Text>
           <Text>目录</Text>
         </Button>
-        <Button className="notebook-turn" ariaLabel="下一页"
-          hoverClass="notebook-control-pressed" disabled={turnLocked || page.index === page.directory.length - 1}
-          onClick={() => requestTurn(1)}>›</Button>
-        {detail?.recommendations ? <Button className="notebook-record"
-          disabled={turnLocked} hoverClass="notebook-control-pressed"
-          onClick={() => openRecommendations(canRecommendMore ? "recommend" : "manage")}>
-          <Text>{detail.status !== "open" ? "我的推荐" : canRecommendMore ? "推荐型号" : "管理推荐"}</Text>
-        </Button> : detail?.status === "open" ? <Button className="notebook-record" hoverClass="notebook-control-pressed"
-          disabled={turnLocked || detail?.status !== "open"}
-          onClick={() => {
-            if (!detail || turnLocked) return;
-            setEditing(existingSingle);
-            if (existingSingle) setValue(existingSingle.value);
-            setScoreError("");
-            setScoreOpen(true);
-          }}>
-          <Text>{recordLabel}</Text>
-        </Button> : <Text className="notebook-record-state">{detail?.status === "paused" ? "已暂停提交" : detail?.status === "closed" ? "已结束" : ""}</Text>}
-        {turning && <View className="notebook-turn-status"><LoadStatus compact label="正在翻页" /></View>}
+        <Button
+          className="notebook-turn"
+          ariaLabel="下一页"
+          hoverClass="notebook-control-pressed"
+          disabled={turnLocked || page.index === page.directory.length - 1}
+          onClick={() => requestTurn(1)}
+        >
+          ›
+        </Button>
+        {detail?.recommendations ? (
+          <Button
+            className="notebook-record"
+            disabled={turnLocked}
+            hoverClass="notebook-control-pressed"
+            onClick={() =>
+              openRecommendations(canRecommendMore ? "recommend" : "manage")
+            }
+          >
+            <Text>
+              {detail.status !== "open"
+                ? "我的推荐"
+                : canRecommendMore
+                  ? "推荐型号"
+                  : "管理推荐"}
+            </Text>
+          </Button>
+        ) : detail?.status === "open" ? (
+          <Button
+            className="notebook-record"
+            hoverClass="notebook-control-pressed"
+            disabled={turnLocked || detail?.status !== "open"}
+            onClick={() => {
+              if (!detail || turnLocked) return;
+              setEditing(existingSingle);
+              if (existingSingle) setValue(existingSingle.value);
+              setScoreError("");
+              setScoreOpen(true);
+            }}
+          >
+            <Text>{recordLabel}</Text>
+          </Button>
+        ) : (
+          <Text className="notebook-record-state">
+            {detail?.status === "paused"
+              ? "已暂停提交"
+              : detail?.status === "closed"
+                ? "已结束"
+                : ""}
+          </Text>
+        )}
+        {turning && (
+          <View className="notebook-turn-status">
+            <LoadStatus compact label="正在翻页" />
+          </View>
+        )}
       </View>
       {detail && (
         <>
-          {peopleItem && <RecommendersSheet item={peopleItem} onClose={() => setPeopleItemId("")} />}
-          {recommendationMode && !profileOpen && detail.recommendations && <RecommendationSheet
-            detail={detail} mode={recommendationMode} busy={busy} error={scoreError}
-            query={modelQuery} draft={recommendationDraft}
-            onModeChange={mode => {
-              if (mode === recommendationMode) return;
-              changeRecommendationDraft(null);
-              setRecommendationMode(mode);
-            }}
-            onQueryChange={value => { setModelQuery(value); setRecommendationDraft(null); setScoreError(""); }}
-            onDraftChange={changeRecommendationDraft}
-            onClose={() => setRecommendationMode(null)}
-            onRecommend={recommendModel} onUpdateNote={updateRecommendationNote} onWithdraw={withdrawRecommendation} />}
+          {peopleItem && (
+            <RecommendersSheet
+              item={peopleItem}
+              onClose={() => setPeopleItemId("")}
+            />
+          )}
+          {recommendationMode && !profileOpen && detail.recommendations && (
+            <RecommendationSheet
+              detail={detail}
+              mode={recommendationMode}
+              busy={busy}
+              error={scoreError}
+              query={modelQuery}
+              draft={recommendationDraft}
+              onModeChange={(mode) => {
+                if (mode === recommendationMode) return;
+                changeRecommendationDraft(null);
+                setRecommendationMode(mode);
+              }}
+              onQueryChange={(value) => {
+                setModelQuery(value);
+                setRecommendationDraft(null);
+                setScoreError("");
+              }}
+              onDraftChange={changeRecommendationDraft}
+              onClose={() => setRecommendationMode(null)}
+              onRecommend={recommendModel}
+              onUpdateNote={updateRecommendationNote}
+              onWithdraw={withdrawRecommendation}
+            />
+          )}
           {scoreOpen && !profileOpen && (
             <BottomSheet
               className="score-sheet"
+              placement="top"
+              scrollable={false}
               header={
                 <View className="profile-heading">
                   <Text className="section-title">
@@ -1143,33 +1438,46 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                         setScoreError("");
                       }}
                     />
-                    {detail.template.unit && <Text className="entry-unit">{detail.template.unit}</Text>}
+                    {detail.template.unit && (
+                      <Text className="entry-unit">{detail.template.unit}</Text>
+                    )}
                   </View>
                   {editing && (
                     <View className="entry-edit-tools">
-                      {detail.template.aggregate === "max" && detail.template.entryMode !== "single" && (
-                        <Text>本榜取最高一笔。其他更高的成绩仍会显示在榜上。</Text>
-                      )}
-                      <Button className="text-action" ariaLabel="清空成绩" disabled={busy || !value}
-                        onClick={() => { setValue(""); setScoreError(""); }}>清空</Button>
+                      {detail.template.aggregate === "max" &&
+                        detail.template.entryMode !== "single" && (
+                          <Text>
+                            本榜取最高一笔。其他更高的成绩仍会显示在榜上。
+                          </Text>
+                        )}
+                      <Button
+                        className="text-action"
+                        ariaLabel="清空成绩"
+                        disabled={busy || !value}
+                        onClick={() => {
+                          setValue("");
+                          setScoreError("");
+                        }}
+                      >
+                        清空
+                      </Button>
                     </View>
                   )}
-                  {scoreError && <Text className="entry-error">{scoreError}</Text>}
+                  {scoreError && (
+                    <Text className="entry-error">{scoreError}</Text>
+                  )}
                 </View>
               </View>
               <View className="entry-person score-signature">
                 <Avatar
                   userId={detail.myUserId}
                   version={detail.myProfile?.avatarVersion}
-                  name={
-                    detail.myProfile?.nickname || mine?.displayName || "我"
-                  }
+                  name={detail.myProfile?.nickname || mine?.displayName || "我"}
                 />
                 <Text className="entry-person-name">
                   {detail.myProfile?.nickname || mine?.displayName || "我"}
                 </Text>
               </View>
-
             </BottomSheet>
           )}
           {proxyOpen && !detail.recommendations && (
@@ -1180,7 +1488,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               template={detail.template}
               writable={detail.status === "open"}
               onClose={() => setProxyOpen(false)}
-              onClaim={participantId => {
+              onClaim={(participantId) => {
                 setProxyOpen(false);
                 void claimParticipant(participantId);
               }}
@@ -1188,7 +1496,12 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                 const refreshed = await load();
                 setProxyOpen(false);
                 if (refreshed)
-                  Taro.showToast({ title: proxyInitialId ? "代填记录已更新" : "已代填，群友可在榜单认领", icon: "none" });
+                  Taro.showToast({
+                    title: proxyInitialId
+                      ? "代填记录已更新"
+                      : "已代填，群友可在榜单认领",
+                    icon: "none",
+                  });
               }}
             />
           )}
@@ -1197,9 +1510,7 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
               className="appearance-sheet"
               header={
                 <View className="profile-heading">
-                  <Text className="section-title">
-                    榜单外观
-                  </Text>
+                  <Text className="section-title">榜单外观</Text>
                   <Button
                     className="text-action"
                     disabled={themeBusy}
@@ -1226,7 +1537,11 @@ function BoardLeaf({ page, nextDetail, previousDetail, directoryPaper, turning, 
                       setChosenTheme(next.themeId);
                       setChosenColor(next.accentColor || null);
                       setChosenBackground(next.background);
-                      return saveAppearance(next.themeId, next.background, next.accentColor || null);
+                      return saveAppearance(
+                        next.themeId,
+                        next.background,
+                        next.accentColor || null,
+                      );
                     }}
                   />
                 </>

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { sheetViewportHeight, keyboardSheetLayout } from "./sheet-viewport";
+import { sheetViewportHeight, topSheetLayout } from "./sheet-viewport";
 
 it.each([
   [844, 844, 0, 844],
@@ -8,14 +8,27 @@ it.each([
   [844, 600, 320, 524], // resize event in flight
   [568, 568, 360, 208], // short phone, tall keyboard
   [844, 844, -20, 844],
-])("fits keyboard occlusion once (%i/%i/%i)", (rest, current, keyboard, expected) => {
-  expect(sheetViewportHeight(rest, current, keyboard)).toBe(expected);
-});
+])(
+  "fits keyboard occlusion once (%i/%i/%i)",
+  (rest, current, keyboard, expected) => {
+    expect(sheetViewportHeight(rest, current, keyboard)).toBe(expected);
+  },
+);
 
-it("leaves Close on the right for low sheets and reserves capsule space only near the top", () => {
-  expect(keyboardSheetLayout(580, 390, 28, 280, 64).overlapsCapsule).toBe(false);
-  expect(keyboardSheetLayout(520, 390, 28, 340, 64).overlapsCapsule).toBe(false);
-  const short = keyboardSheetLayout(208, 320, 20, 340, 64);
-  expect(short.overlapsCapsule).toBe(true);
-  expect(short.height).toBeLessThan(208 - 20);
+it("places top input sheets safely above the keyboard while preserving usable body height on short phones", () => {
+  const pro = topSheetLayout(852, 59, 87);
+  expect(pro.top).toBe(95);
+  expect(pro.overlapsCapsule).toBe(false);
+  expect(pro.top + pro.maxHeight).toBeLessThanOrEqual(852 - 360);
+
+  const se = topSheetLayout(667, 20, 56);
+  expect(se.top).toBe(64);
+  expect(se.overlapsCapsule).toBe(false);
+  expect(se.maxHeight).toBeGreaterThanOrEqual(300);
+  expect(se.top + se.maxHeight).toBeLessThanOrEqual(667 - 290);
+
+  const shortPhone = topSheetLayout(568, 20, 52);
+  expect(shortPhone.top).toBe(26);
+  expect(shortPhone.overlapsCapsule).toBe(true);
+  expect(shortPhone.maxHeight).toBeGreaterThanOrEqual(280);
 });
