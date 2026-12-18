@@ -2,7 +2,10 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { GroupRankEntryDto, GroupRankRecommendationRow } from "@mono/types";
+import type {
+  GroupRankEntryDto,
+  GroupRankRecommendationRow,
+} from "@mono/types";
 import TitleArtwork from "../components/title-artwork";
 
 const state = vi.hoisted(() => ({
@@ -12,14 +15,17 @@ const state = vi.hoisted(() => ({
   sheetScrolled: (_event: { detail: { scrollTop: number } }) => {},
   windowInfo: vi.fn(),
   keyboardChanged: (_event: { height: number }) => {},
-  windowResized: (_event: { size: { windowHeight: number; windowWidth: number } }) => {},
+  windowResized: (_event: {
+    size: { windowHeight: number; windowWidth: number };
+  }) => {},
   offKeyboard: vi.fn(),
   offResize: vi.fn(),
   pageScrollTo: vi.fn(),
   scroll: (_event: { scrollTop: number }) => {},
   show: () => {},
   hide: () => {},
-  share: (_event?: { from?: string; target?: object }) => ({}) as Record<string, unknown>,
+  share: (_event?: { from?: string; target?: object }) =>
+    ({}) as Record<string, unknown>,
   params: {} as Record<string, string>,
   entry: { kind: "lobby" },
   navigation: false,
@@ -62,10 +68,16 @@ const state = vi.hoisted(() => ({
 vi.mock("@tarojs/taro", () => ({
   default: {
     nextTick: state.nextTick,
-    useReady: (callback: () => void) => { state.ready = callback; },
+    useReady: (callback: () => void) => {
+      state.ready = callback;
+    },
     getWindowInfo: state.windowInfo,
-    onKeyboardHeightChange: (callback: typeof state.keyboardChanged) => { state.keyboardChanged = callback; },
-    onWindowResize: (callback: typeof state.windowResized) => { state.windowResized = callback; },
+    onKeyboardHeightChange: (callback: typeof state.keyboardChanged) => {
+      state.keyboardChanged = callback;
+    },
+    onWindowResize: (callback: typeof state.windowResized) => {
+      state.windowResized = callback;
+    },
     offKeyboardHeightChange: state.offKeyboard,
     offWindowResize: state.offResize,
     canIUse: state.canIUse,
@@ -78,7 +90,9 @@ vi.mock("@tarojs/taro", () => ({
     showModal: state.showModal,
     showActionSheet: state.showActionSheet,
   },
-  usePageScroll: (callback: typeof state.scroll) => { state.scroll = callback; },
+  usePageScroll: (callback: typeof state.scroll) => {
+    state.scroll = callback;
+  },
   useDidShow: (callback: () => void) => {
     state.show = callback;
   },
@@ -139,13 +153,34 @@ vi.mock("@tarojs/components", () => ({
       children,
     );
   },
-  ScrollView: ({ scrollY, scrollTop, scrollIntoView, scrollWithAnimation, onScroll, ...props }: any) => {
-    if(onScroll)state.sheetScrolled=onScroll;
-    return createElement("div", { ...props, "data-scroll-target": scrollIntoView, "data-scroll-top": scrollTop });
+  ScrollView: ({
+    scrollY,
+    scrollTop,
+    scrollIntoView,
+    scrollWithAnimation,
+    onScroll,
+    ...props
+  }: any) => {
+    if (onScroll) state.sheetScrolled = onScroll;
+    return createElement("div", {
+      ...props,
+      "data-scroll-target": scrollIntoView,
+      "data-scroll-top": scrollTop,
+    });
   },
-  View: ({ catchMove, ...props }: any) => createElement("div", { ...props, "data-catch-move": catchMove ? "true" : undefined }),
-  PageMeta: ({ pageStyle, scrollTop, scrollDuration }: any) => createElement("meta", { "data-page-style": pageStyle, "data-scroll-top": scrollTop, "data-scroll-duration": scrollDuration }),
-  RootPortal: ({ children }: any) => createElement("div", { "data-root-portal": true }, children),
+  View: ({ catchMove, ...props }: any) =>
+    createElement("div", {
+      ...props,
+      "data-catch-move": catchMove ? "true" : undefined,
+    }),
+  PageMeta: ({ pageStyle, scrollTop, scrollDuration }: any) =>
+    createElement("meta", {
+      "data-page-style": pageStyle,
+      "data-scroll-top": scrollTop,
+      "data-scroll-duration": scrollDuration,
+    }),
+  RootPortal: ({ children }: any) =>
+    createElement("div", { "data-root-portal": true }, children),
   Text: "span",
   Image: "img",
   Button: ({
@@ -178,7 +213,11 @@ vi.mock("@tarojs/components", () => ({
   },
   Textarea: (props: Record<string, any>) => {
     state.fields.set(props.ariaLabel, props);
-    return createElement("textarea", { value: props.value, readOnly: true, "aria-label": props.ariaLabel });
+    return createElement("textarea", {
+      value: props.value,
+      readOnly: true,
+      "aria-label": props.ariaLabel,
+    });
   },
   Form: ({ onSubmit, children, ...props }: Record<string, any>) => {
     state.form = onSubmit;
@@ -190,10 +229,16 @@ import { Podium } from "../components/scoreboard";
 vi.mock("../components/notebook-corner", async () => {
   const { useEffect, useRef, createElement: element } = await import("react");
   return {
-    default({ label, turnPulse = 0, onTurn, children }: import("../components/notebook-corner").NotebookCornerProps) {
+    default({
+      label,
+      turnPulse = 0,
+      onTurn,
+      children,
+    }: import("../components/notebook-corner").NotebookCornerProps) {
       const previous = useRef(0);
       useEffect(() => {
-        if (turnPulse && turnPulse !== previous.current) onTurn(turnPulse < 0 ? -1 : 1);
+        if (turnPulse && turnPulse !== previous.current)
+          onTurn(turnPulse < 0 ? -1 : 1);
         previous.current = turnPulse;
       }, [turnPulse, onTurn]);
       return element("notebook-corner", { label }, children);
@@ -253,9 +298,19 @@ async function input(field: string, value: string) {
 }
 async function click(text: string) {
   if (text === "···") text = "更多";
-  if (["帮群友记", "榜单外观"].includes(text) && !container.querySelector(".create-screen") && ![...container.querySelectorAll("button")].some(element => element.textContent?.includes(text))) await click("更多");
-  const matches = [...container.querySelectorAll("button")].filter((element) =>
-    element.textContent?.includes(text) || element.getAttribute("aria-label") === text || (text === "记一笔" && element.textContent === "记第一笔"),
+  if (
+    ["帮群友记", "榜单外观"].includes(text) &&
+    !container.querySelector(".create-screen") &&
+    ![...container.querySelectorAll("button")].some((element) =>
+      element.textContent?.includes(text),
+    )
+  )
+    await click("更多");
+  const matches = [...container.querySelectorAll("button")].filter(
+    (element) =>
+      element.textContent?.includes(text) ||
+      element.getAttribute("aria-label") === text ||
+      (text === "记一笔" && element.textContent === "记第一笔"),
   );
   const button = text === "关闭" ? matches[matches.length - 1] : matches[0];
   expect(button).toBeDefined();
@@ -269,7 +324,9 @@ it("saves lobby rules only after a name is entered and shares an opaque referenc
     (button) => ["取最高", "取最新", "累计"].includes(button.textContent || ""),
   );
   expect(aggregateButtons.map((button) => button.textContent)).toEqual([
-    "取最高", "取最新", "累计",
+    "取最高",
+    "取最新",
+    "累计",
   ]);
   expect(aggregateButtons[0]?.classList.contains("chosen")).toBe(true);
   expect(state.createDraft).not.toHaveBeenCalled();
@@ -494,7 +551,9 @@ async function mountBoard(overrides: Record<string, unknown> = {}) {
   await act(async () => state.show());
 }
 it("shares the current board from the menu and opts in to the current rank only from the rank button", async () => {
-  await mountBoard({ myProfile: { userId: "me", nickname: "榜上昵称", avatarVersion: "v1" } });
+  await mountBoard({
+    myProfile: { userId: "me", nickname: "榜上昵称", avatarVersion: "v1" },
+  });
   expect(state.share({ from: "menu" }).title).toBe("读书页数｜本群榜单");
   await click("分享");
   expect(container.querySelector('[data-share-kind="own-rank"]')).toBeNull();
@@ -509,16 +568,22 @@ it("shares the current board from the menu and opts in to the current rank only 
   await click("保存成绩");
   expect(state.submit).toHaveBeenCalledTimes(1);
   await click("分享");
-  const button = container.querySelector<HTMLButtonElement>('[data-share-kind="own-rank"]')!;
+  const button = container.querySelector<HTMLButtonElement>(
+    '[data-share-kind="own-rank"]',
+  )!;
   expect(button.textContent).toContain("我排第 2 名｜读书页数");
-  expect(state.share({ from: "button", target: { dataset: button.dataset } })).toMatchObject({
+  expect(
+    state.share({ from: "button", target: { dataset: button.dataset } }),
+  ).toMatchObject({
     title: "我排第 2 名｜读书页数",
     path: "/pages/index/index?board=custom-board&result=1",
   });
   expect(state.share({ from: "menu" }).title).toBe("读书页数｜本群榜单");
   await click("右上角分享带我的成绩");
   expect(state.share({ from: "menu" }).title).toContain("520");
-  expect(state.share({ from: "menu" }).path).toBe("/pages/index/index?board=custom-board&result=1");
+  expect(state.share({ from: "menu" }).path).toBe(
+    "/pages/index/index?board=custom-board&result=1",
+  );
   await click("右上角分享带我的成绩");
   expect(state.share({ from: "menu" }).title).toBe("读书页数｜本群榜单");
 });
@@ -805,7 +870,9 @@ it("keeps browsing and deleting existing entries available without identity fiel
       { id: "old", value: "3", revision: 1, createdAt: "2026-10-30T08:00:00Z" },
     ],
   });
-  expect(container.querySelector('button[aria-label="我的成绩记录"]')).not.toBeNull();
+  expect(
+    container.querySelector('button[aria-label="我的成绩记录"]'),
+  ).not.toBeNull();
   expect(container.textContent).not.toContain("先设置头像和昵称");
   state.showModal.mockResolvedValue({ confirm: true });
   state.remove.mockResolvedValue({ deleted: true });
@@ -853,10 +920,18 @@ const completeProfile = {
 };
 
 it("confirms one model at a time, shows the note to group members, and withdraws from the management tab", async () => {
-  const owned: GroupRankRecommendationRow = { id: "g502", model: "G502", rank: 1, recommenders: [completeProfile] };
-  const candidate: GroupRankRecommendationRow = { id: "gpx", model: "GPX 2", rank: 1, recommenders: [
-    { userId: "other", nickname: "小周", avatarVersion: null },
-  ] };
+  const owned: GroupRankRecommendationRow = {
+    id: "g502",
+    model: "G502",
+    rank: 1,
+    recommenders: [completeProfile],
+  };
+  const candidate: GroupRankRecommendationRow = {
+    id: "gpx",
+    model: "GPX 2",
+    rank: 1,
+    recommenders: [{ userId: "other", nickname: "小周", avatarVersion: null }],
+  };
   await mountBoard({
     myProfile: completeProfile,
     template: { name: "群鼠标", kind: "recommendation" },
@@ -870,9 +945,15 @@ it("confirms one model at a time, shows the note to group members, and withdraws
   await click("推荐 GPX 2");
   expect(state.recommend).not.toHaveBeenCalled();
   expect(sheet().querySelector(".recommendation-tabs")).toBeNull();
-  expect(sheet().querySelector('input[placeholder="搜索或输入型号"]')).toBeNull();
-  expect(sheet().querySelector(".recommendation-selected-card")?.textContent).toContain("GPX 2");
-  expect(sheet().querySelector(".profile-sheet-footer .action")?.textContent).toBe("确认推荐");
+  expect(
+    sheet().querySelector('input[placeholder="搜索或输入型号"]'),
+  ).toBeNull();
+  expect(
+    sheet().querySelector(".recommendation-selected-card")?.textContent,
+  ).toContain("GPX 2");
+  expect(
+    sheet().querySelector(".profile-sheet-footer .action")?.textContent,
+  ).toBe("确认推荐");
   expect(sheet().querySelector(".profile-sheet-body .action")).toBeNull();
   expect(state.fields.get("使用感受（选填）")?.showConfirmBar).toBe(false);
   await click("重选");
@@ -880,37 +961,70 @@ it("confirms one model at a time, shows the note to group members, and withdraws
   expect(sheet().textContent).toContain("我的推荐 1/5");
   await click("推荐 GPX 2");
   await input("使用感受（选填）", "  打 FPS 跟手  ");
-  expect(sheet().querySelector(".recommendation-note-count")?.textContent).toBe("8/120");
+  expect(sheet().querySelector(".recommendation-note-count")?.textContent).toBe(
+    "8/120",
+  );
   state.recommend.mockRejectedValueOnce(new Error("审核暂不可用"));
   await click("确认推荐");
   expect(sheet().textContent).toContain("审核暂不可用");
   expect(sheet().querySelector("textarea")?.value).toBe("  打 FPS 跟手  ");
 
   const current = await state.board();
-  const updated = { ...candidate, recommenders: [...candidate.recommenders, { ...completeProfile, note: "打 FPS 跟手" }] };
-  state.board.mockResolvedValue({ ...current, recommendations: { items: [updated, owned], limit: 5 } });
+  const updated = {
+    ...candidate,
+    recommenders: [
+      ...candidate.recommenders,
+      { ...completeProfile, note: "打 FPS 跟手" },
+    ],
+  };
+  state.board.mockResolvedValue({
+    ...current,
+    recommendations: { items: [updated, owned], limit: 5 },
+  });
   await click("确认推荐");
-  expect(state.recommend).toHaveBeenLastCalledWith("custom-board", "GPX 2", "打 FPS 跟手");
+  expect(state.recommend).toHaveBeenLastCalledWith(
+    "custom-board",
+    "GPX 2",
+    "打 FPS 跟手",
+  );
   expect(sheet().textContent).toContain("我的推荐 2/5");
   expect(sheet().querySelector("textarea")).toBeNull();
   await click("我的推荐 2/5");
-  expect(sheet().querySelector('input[placeholder="搜索或输入型号"]')).toBeNull();
+  expect(
+    sheet().querySelector('input[placeholder="搜索或输入型号"]'),
+  ).toBeNull();
   expect(sheet().querySelectorAll(".recommendation-sheet-row")).toHaveLength(2);
-  state.board.mockResolvedValue({ ...current, recommendations: { items: [updated], limit: 5 } });
+  state.board.mockResolvedValue({
+    ...current,
+    recommendations: { items: [updated], limit: 5 },
+  });
   await click("撤回 G502");
-  expect(state.withdrawRecommendation).toHaveBeenCalledWith("custom-board", "g502");
+  expect(state.withdrawRecommendation).toHaveBeenCalledWith(
+    "custom-board",
+    "g502",
+  );
   expect(sheet().textContent).toContain("我的推荐 1/5");
   await click("关闭");
   await click("查看 GPX 2 的推荐人");
   expect(sheet().querySelectorAll(".recommendation-person")).toHaveLength(2);
-  expect(sheet().querySelector(".recommendation-person-note")?.textContent).toBe("打 FPS 跟手");
+  expect(
+    sheet().querySelector(".recommendation-person-note")?.textContent,
+  ).toBe("打 FPS 跟手");
 });
 
 it("uses the same note edit action for old recommendations and existing notes", async () => {
-  const old: GroupRankRecommendationRow = { id: "old", model: "G502", rank: 1, recommenders: [completeProfile] };
-  const written: GroupRankRecommendationRow = { id: "written", model: "GPX 2", rank: 1, recommenders: [
-    { ...completeProfile, note: "握着稳" },
-  ] };
+  const old: GroupRankRecommendationRow = {
+    id: "old",
+    model: "G502",
+    rank: 1,
+    recommenders: [completeProfile],
+  };
+  const written: GroupRankRecommendationRow = {
+    id: "written",
+    model: "GPX 2",
+    rank: 1,
+    recommenders: [{ ...completeProfile, note: "握着稳" }],
+  };
   await mountBoard({
     myProfile: completeProfile,
     template: { name: "群鼠标", kind: "recommendation" },
@@ -919,7 +1033,9 @@ it("uses the same note edit action for old recommendations and existing notes", 
   await click("我的推荐 2/5");
   await click("修改推荐语 G502");
   expect(container.querySelector(".recommendation-tabs")).toBeNull();
-  expect(container.querySelector(".recommendation-selected-card")?.textContent).toContain("G502");
+  expect(
+    container.querySelector(".recommendation-selected-card")?.textContent,
+  ).toContain("G502");
   await click("返回");
   expect(container.querySelector("textarea")).toBeNull();
   await click("修改推荐语 G502");
@@ -928,16 +1044,32 @@ it("uses the same note edit action for old recommendations and existing notes", 
   expect(state.updateRecommendationNote).not.toHaveBeenCalled();
   await input("推荐语", "  侧键好够  ");
   const detail = await state.board();
-  const filled = { ...old, recommenders: [{ ...completeProfile, note: "侧键好够" }] };
-  state.board.mockResolvedValue({ ...detail, recommendations: { items: [filled, written], limit: 5 } });
+  const filled = {
+    ...old,
+    recommenders: [{ ...completeProfile, note: "侧键好够" }],
+  };
+  state.board.mockResolvedValue({
+    ...detail,
+    recommendations: { items: [filled, written], limit: 5 },
+  });
   await click("保存推荐语");
-  expect(state.updateRecommendationNote).toHaveBeenLastCalledWith("custom-board", "old", "侧键好够");
-  expect(container.querySelector(".recommendation-tabs")?.textContent).toContain("我的推荐 2/5");
+  expect(state.updateRecommendationNote).toHaveBeenLastCalledWith(
+    "custom-board",
+    "old",
+    "侧键好够",
+  );
+  expect(
+    container.querySelector(".recommendation-tabs")?.textContent,
+  ).toContain("我的推荐 2/5");
   await click("修改推荐语 GPX 2");
   expect(container.querySelector("textarea")?.value).toBe("握着稳");
   await input("推荐语", "滚轮顺滑");
   await click("保存推荐语");
-  expect(state.updateRecommendationNote).toHaveBeenLastCalledWith("custom-board", "written", "滚轮顺滑");
+  expect(state.updateRecommendationNote).toHaveBeenLastCalledWith(
+    "custom-board",
+    "written",
+    "滚轮顺滑",
+  );
   expect(state.recommend).not.toHaveBeenCalled();
   expect(state.withdrawRecommendation).not.toHaveBeenCalled();
 });
@@ -951,7 +1083,11 @@ it("dismisses the search keyboard and lets a new model be confirmed with the not
   });
   taro.hideKeyboard = hide;
   try {
-    state.windowInfo.mockReturnValue({ windowHeight: 667, windowWidth: 375, statusBarHeight: 20 });
+    state.windowInfo.mockReturnValue({
+      windowHeight: 667,
+      windowWidth: 375,
+      statusBarHeight: 20,
+    });
     await mountBoard({
       myProfile: completeProfile,
       template: { name: "群鼠标", kind: "recommendation" },
@@ -967,11 +1103,19 @@ it("dismisses the search keyboard and lets a new model be confirmed with the not
     await click("新增并推荐 有线鼠标");
     expect(hide).toHaveBeenCalledTimes(1);
     expect(container.querySelector(".profile-keyboard-open")).toBeNull();
-    expect(container.querySelector(".profile-sheet-body")?.getAttribute("data-scroll-target")).toBe("recommendation-draft-new");
+    expect(
+      container
+        .querySelector(".profile-sheet-body")
+        ?.getAttribute("data-scroll-target"),
+    ).toBe("recommendation-draft-new");
     expect(state.recommend).not.toHaveBeenCalled();
     expect(container.querySelector("textarea")).not.toBeNull();
     await click("确认推荐");
-    expect(state.recommend).toHaveBeenCalledWith("custom-board", "有线鼠标", undefined);
+    expect(state.recommend).toHaveBeenCalledWith(
+      "custom-board",
+      "有线鼠标",
+      undefined,
+    );
   } finally {
     taro.hideKeyboard = original;
   }
@@ -983,7 +1127,11 @@ it("resets search keyboard inset and scroll anchor when selecting a model withou
   const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
   taro.hideKeyboard = hide;
   try {
-    state.windowInfo.mockReturnValue({ windowHeight: 667, windowWidth: 375, statusBarHeight: 20 });
+    state.windowInfo.mockReturnValue({
+      windowHeight: 667,
+      windowWidth: 375,
+      statusBarHeight: 20,
+    });
     await mountBoard({
       myProfile: completeProfile,
       template: { name: "群鼠标", kind: "recommendation" },
@@ -995,14 +1143,20 @@ it("resets search keyboard inset and scroll anchor when selecting a model withou
     await input("搜索或输入型号", "有线鼠标");
     const mask = () => container.querySelector(".profile-mask") as HTMLElement;
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
-    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("300px");
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "300px",
+    );
 
     // Neither onBlur nor keyboardChanged({ height: 0 }) fires before search unmounts.
     await click("新增并推荐 有线鼠标");
     expect(hide).toHaveBeenCalledTimes(1);
     expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
     expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
-    expect(container.querySelector(".profile-sheet-body")?.getAttribute("data-scroll-target")).toBe("recommendation-draft-new");
+    expect(
+      container
+        .querySelector(".profile-sheet-body")
+        ?.getAttribute("data-scroll-target"),
+    ).toBe("recommendation-draft-new");
   } finally {
     taro.hideKeyboard = original;
   }
@@ -1024,17 +1178,39 @@ it("counts recommendation notes by normalized Unicode code points and enforces t
   await click("我的推荐 1/5");
   await click("修改推荐语 GPX 2");
   expect(state.fields.get("推荐语")?.maxlength).toBe(-1);
-  expect(container.querySelector(".recommendation-note-count")?.textContent).toBe("70/120");
-  expect((container.querySelector(".profile-sheet-footer .action") as HTMLButtonElement).disabled).toBe(false);
+  expect(
+    container.querySelector(".recommendation-note-count")?.textContent,
+  ).toBe("70/120");
+  expect(
+    (
+      container.querySelector(
+        ".profile-sheet-footer .action",
+      ) as HTMLButtonElement
+    ).disabled,
+  ).toBe(false);
 
   await input("推荐语", "👍");
-  expect(container.querySelector(".recommendation-note-count")?.textContent).toBe("1/120");
+  expect(
+    container.querySelector(".recommendation-note-count")?.textContent,
+  ).toBe("1/120");
 
   await input("推荐语", "👍".repeat(121));
-  expect(container.querySelector(".recommendation-note-count")?.textContent).toBe("121/120");
-  expect(container.querySelector(".recommendation-note-count")?.classList.contains("recommendation-note-count-over")).toBe(true);
+  expect(
+    container.querySelector(".recommendation-note-count")?.textContent,
+  ).toBe("121/120");
+  expect(
+    container
+      .querySelector(".recommendation-note-count")
+      ?.classList.contains("recommendation-note-count-over"),
+  ).toBe(true);
   expect(container.querySelector(".form-error")?.textContent).toContain("120");
-  expect((container.querySelector(".profile-sheet-footer .action") as HTMLButtonElement).disabled).toBe(true);
+  expect(
+    (
+      container.querySelector(
+        ".profile-sheet-footer .action",
+      ) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
   await click("保存推荐语");
   expect(state.updateRecommendationNote).not.toHaveBeenCalled();
 });
@@ -1051,15 +1227,25 @@ it("retains the drafted note when the required profile sheet is dismissed or sav
   await input("使用感受（选填）", "侧键好够");
   await click("确认推荐");
   expect(state.recommend).not.toHaveBeenCalled();
-  expect(container.querySelector(".profile-sheet")?.textContent).toContain("保存并推荐");
+  expect(container.querySelector(".profile-sheet")?.textContent).toContain(
+    "保存并推荐",
+  );
 
   await click("关闭");
   expect(container.querySelector("textarea")?.value).toBe("侧键好够");
   await click("确认推荐");
-  await act(async () => state.avatar({ detail: { avatarUrl: "wxfile://chosen" } }));
+  await act(async () =>
+    state.avatar({ detail: { avatarUrl: "wxfile://chosen" } }),
+  );
   state.saveProfile.mockResolvedValue(completeProfile);
-  await act(async () => state.form({ detail: { value: { nickname: completeProfile.nickname } } }));
-  expect(state.recommend).toHaveBeenCalledExactlyOnceWith("custom-board", "有线鼠标", "侧键好够");
+  await act(async () =>
+    state.form({ detail: { value: { nickname: completeProfile.nickname } } }),
+  );
+  expect(state.recommend).toHaveBeenCalledExactlyOnceWith(
+    "custom-board",
+    "有线鼠标",
+    "侧键好够",
+  );
 });
 
 const proxyPerson = {
@@ -1249,7 +1435,12 @@ it("drops stale proxy-entry history after choosing a different person", async ()
 });
 it("keeps a new multi-record proxy value while past entries are still loading", async () => {
   let finish!: (rows: GroupRankEntryDto[]) => void;
-  state.proxyEntries.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  state.proxyEntries.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   await mountProxy("pending-person");
   expect(state.fields.get("填写代填成绩")!.disabled).toBe(false);
   await input("填写代填成绩", "27");
@@ -1257,7 +1448,10 @@ it("keeps a new multi-record proxy value while past entries are still loading", 
   expect(state.fields.get("填写代填成绩")!.value).toBe("27");
   state.proxySubmit.mockResolvedValue({ participantId: "pending-person" });
   await click("保存成绩");
-  expect(state.proxySubmit).toHaveBeenCalledWith("board", expect.objectContaining({ participantId: "pending-person", value: "27" }));
+  expect(state.proxySubmit).toHaveBeenCalledWith(
+    "board",
+    expect.objectContaining({ participantId: "pending-person", value: "27" }),
+  );
 });
 it("supports creator proxy edit with revision and confirmed deletion", async () => {
   state.proxyEntries.mockResolvedValue([
@@ -1303,14 +1497,21 @@ it("lets ordinary members record for a friend and still requires identity to cla
     ranking: [proxyRow],
   });
   expect(container.textContent).toContain("帮群友记");
-  expect(container.querySelector(".rank-claim-chip")?.textContent).toContain("这是我");
-  expect(container.querySelector(".rank-proxy-badge")?.textContent).toBe("代填");
+  expect(container.querySelector(".rank-claim-chip")?.textContent).toContain(
+    "这是我",
+  );
+  expect(container.querySelector(".rank-proxy-badge")?.textContent).toBe(
+    "代填",
+  );
   await click("帮群友记");
   await input("群友的名字", "小何");
   await input("填写代填成绩", "18");
   state.proxySubmit.mockResolvedValue({ participantId: "new-person" });
   await click("保存成绩");
-  expect(state.proxySubmit).toHaveBeenCalledWith("custom-board", expect.objectContaining({ name: "小何", value: "18" }));
+  expect(state.proxySubmit).toHaveBeenCalledWith(
+    "custom-board",
+    expect.objectContaining({ name: "小何", value: "18" }),
+  );
   expect(state.saveProfile).not.toHaveBeenCalled();
   await click("这是我");
   expect(container.textContent).toContain("保存并继续认领");
@@ -1330,15 +1531,30 @@ it("claims immediately and exposes the transferred score in my records", async (
     ...before,
     proxyParticipants: [],
     ranking: [{ ...podiumRow("me", 1), score: "13" }],
-    myEntries: [{ id: "claimed", value: "13", revision: 1, recordedById: "owner", createdAt: "2026-10-30T08:00:00Z" }],
+    myEntries: [
+      {
+        id: "claimed",
+        value: "13",
+        revision: 1,
+        recordedById: "owner",
+        createdAt: "2026-10-30T08:00:00Z",
+      },
+    ],
   });
   await click("这是我");
-  expect(state.showModal).toHaveBeenCalledWith(expect.objectContaining({ confirmText: "确认认领" }));
+  expect(state.showModal).toHaveBeenCalledWith(
+    expect.objectContaining({ confirmText: "确认认领" }),
+  );
   expect(state.claim).toHaveBeenCalledWith("custom-board", "pending-person");
-  expect(state.showToast).toHaveBeenCalledWith({ title: "已认领", icon: "success" });
+  expect(state.showToast).toHaveBeenCalledWith({
+    title: "已认领",
+    icon: "success",
+  });
   expect(container.querySelector(".rank-claim-chip")).toBeNull();
   await click("我的记录");
-  expect(container.querySelector(".history-sheet")?.textContent).toMatch(/13.*群友代填/);
+  expect(container.querySelector(".history-sheet")?.textContent).toMatch(
+    /13.*群友代填/,
+  );
 });
 it("exposes names without current-period scores so they remain claimable", async () => {
   await mountBoard({
@@ -1348,7 +1564,9 @@ it("exposes names without current-period scores so they remain claimable", async
     ranking: [],
   });
   expect(container.textContent).toContain("待认领名单");
-  expect(container.querySelector(".proxy-names .rank-proxy-badge")?.textContent).toBe("代填");
+  expect(
+    container.querySelector(".proxy-names .rank-proxy-badge")?.textContent,
+  ).toBe("代填");
   expect(container.textContent).toContain("这是我");
 });
 it("explains the single-entry rule without promising a merge", async () => {
@@ -1360,14 +1578,20 @@ it("explains the single-entry rule without promising a merge", async () => {
     template: { entryMode: "single", name: "测试榜", period: "all_time" },
   });
   state.showModal.mockResolvedValue({ confirm: true });
-  state.claim.mockRejectedValue(new Error("同一期只能记一笔，已有成绩与认领记录冲突。"));
+  state.claim.mockRejectedValue(
+    new Error("同一期只能记一笔，已有成绩与认领记录冲突。"),
+  );
   await click("这是我");
-  expect(state.showModal).toHaveBeenCalledWith(expect.objectContaining({
-    content: expect.stringContaining("同一期只能保留一笔"),
-  }));
-  expect(state.showToast).toHaveBeenCalledWith(expect.objectContaining({
-    title: expect.stringContaining("认领记录冲突"),
-  }));
+  expect(state.showModal).toHaveBeenCalledWith(
+    expect.objectContaining({
+      content: expect.stringContaining("同一期只能保留一笔"),
+    }),
+  );
+  expect(state.showToast).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: expect.stringContaining("认领记录冲突"),
+    }),
+  );
   expect(container.querySelector(".rank-claim-chip")).not.toBeNull();
 });
 
@@ -1388,7 +1612,9 @@ it("preserves recorded-by attribution on claimed entries without proxy maintenan
   });
   await click("我的成绩记录");
   expect(container.textContent).toContain("群友代填");
-  expect(container.querySelector(".history-sheet")?.textContent).not.toContain("帮群友记");
+  expect(container.querySelector(".history-sheet")?.textContent).not.toContain(
+    "帮群友记",
+  );
   expect(container.textContent).not.toContain("这是我");
 });
 
@@ -1544,7 +1770,9 @@ it("keeps the first board view focused on real ranking with score/history/manage
   expect(container.querySelector(".score-sheet")).toBeNull();
   expect(container.querySelector(".history-panel")).toBeNull();
   expect(container.querySelector(".manage-panel")).toBeNull();
-  expect(container.querySelector(".notebook-history-link")?.textContent).toContain("我的记录");
+  expect(
+    container.querySelector(".notebook-history-link")?.textContent,
+  ).toContain("我的记录");
   expect(container.querySelectorAll(".rank-line")).toHaveLength(2);
   await click("记一笔");
   expect(container.querySelector(".score-sheet")).not.toBeNull();
@@ -1558,7 +1786,9 @@ it("does not invent a winner or own rank when there are no scores", async () => 
   await mountBoard();
   expect(container.querySelectorAll(".rank-line")).toHaveLength(0);
   expect(container.querySelector(".notebook-history-link")).toBeNull();
-  expect(container.querySelector(".notebook-record")?.textContent).toBe("记第一笔");
+  expect(container.querySelector(".notebook-record")?.textContent).toBe(
+    "记第一笔",
+  );
   expect(container.querySelectorAll(".notebook-rim")).toHaveLength(0);
 });
 
@@ -1566,11 +1796,15 @@ it("keeps empty score validation in the sheet and shows a paused status in the d
   await mountBoard();
   await click("记第一笔");
   await click("保存成绩");
-  expect(container.querySelector(".score-entry .entry-error")?.textContent).toBe("先填写成绩");
+  expect(
+    container.querySelector(".score-entry .entry-error")?.textContent,
+  ).toBe("先填写成绩");
   expect(state.submit).not.toHaveBeenCalled();
   await act(async () => root.render(null));
   await mountBoard({ status: "paused" });
-  expect(container.querySelector(".notebook-record-state")?.textContent).toBe("已暂停提交");
+  expect(container.querySelector(".notebook-record-state")?.textContent).toBe(
+    "已暂停提交",
+  );
   expect(container.querySelector(".notebook-record")).toBeNull();
 });
 it("makes additional joint leaders explicit while preserving every row in the list", async () => {
@@ -1578,7 +1812,11 @@ it("makes additional joint leaders explicit while preserving every row in the li
     ranking: ["a", "b", "c", "d"].map((id) => podiumRow(id, 1)),
   });
   expect(container.querySelectorAll(".rank-line")).toHaveLength(4);
-  expect([...container.querySelectorAll(".rank-number")].map(node => node.textContent)).toEqual(["01", "01", "01", "01"]);
+  expect(
+    [...container.querySelectorAll(".rank-number")].map(
+      (node) => node.textContent,
+    ),
+  ).toEqual(["01", "01", "01", "01"]);
 });
 it("previews a theme locally and changes the board only after a confirmed successful save", async () => {
   await mountBoard({ themeId: "volt" });
@@ -1599,7 +1837,12 @@ it("previews a theme locally and changes the board only after a confirmed succes
   expect(container.textContent).toContain("保存失败，请重试");
   state.setAppearance.mockResolvedValue({ themeId: "midnight" });
   await click("保存外观");
-  expect(state.setAppearance).toHaveBeenCalledWith("custom-board", "midnight", null, null);
+  expect(state.setAppearance).toHaveBeenCalledWith(
+    "custom-board",
+    "midnight",
+    null,
+    null,
+  );
   expect(container.querySelector(".board-screen")?.className).toContain(
     "theme--midnight",
   );
@@ -1638,7 +1881,9 @@ it("starts with a rules summary and saves expanded scoring and appearance choice
   await click("展开计分规则");
   expect(container.querySelector(".theme-choices")).toBeNull();
   expect(container.querySelector(".theme-preview")).toBeNull();
-  expect(container.querySelector(".create-editor .definition-fields")).not.toBeNull();
+  expect(
+    container.querySelector(".create-editor .definition-fields"),
+  ).not.toBeNull();
   await input("榜单名称", "周末积分");
   await input("选填", "分");
   expect(container.querySelector(".invite-preview")).toBeNull();
@@ -1666,7 +1911,10 @@ it("restores light native capsule ink after the pushed creation page becomes rea
   await mountCreate();
   state.setNavigationBarColor.mockClear();
   await act(async () => state.ready());
-  expect(state.setNavigationBarColor).toHaveBeenLastCalledWith({frontColor:"#ffffff",backgroundColor:"#11171b"});
+  expect(state.setNavigationBarColor).toHaveBeenLastCalledWith({
+    frontColor: "#ffffff",
+    backgroundColor: "#11171b",
+  });
 });
 it("synchronizes native navigation chrome with the actual board and create themes", async () => {
   await mountBoard({ themeId: "midnight" });
@@ -1784,7 +2032,10 @@ it("renders an intact long score in leading and regular ranking rows", async () 
       { ...podiumRow("fourth", 4), score: value },
     ],
   });
-  for (const selector of [".rank-lead .rank-score", ".rank-line:last-child .rank-score"]) {
+  for (const selector of [
+    ".rank-lead .rank-score",
+    ".rank-line:last-child .rank-score",
+  ]) {
     expect(container.querySelector(selector)?.textContent).toBe(value);
   }
   expect(container.querySelectorAll(".rank-line-long")).toHaveLength(2);
@@ -1808,12 +2059,12 @@ it("keeps the three featured identities in server order without duplicating them
 it("starts with the actual board identity and keeps explanations behind Rules", async () => {
   await mountBoard({ ranking: [podiumRow("a", 1), podiumRow("b", 2)] });
   expect(container.querySelector(".board-name")?.textContent).toBe("读书页数");
-  expect(
-    container.querySelector(".rank-cover .board-name")?.textContent,
-  ).toBe("读书页数");
-  expect(
-    container.querySelector(".page-frame-header")?.textContent,
-  ).toContain("读书页数");
+  expect(container.querySelector(".rank-cover .board-name")?.textContent).toBe(
+    "读书页数",
+  );
+  expect(container.querySelector(".page-frame-header")?.textContent).toContain(
+    "读书页数",
+  );
   expect(container.querySelector(".street-hero")).toBeNull();
   expect(container.textContent).not.toContain("同一个群");
   expect(container.textContent).not.toContain("同分并列");
@@ -1821,7 +2072,9 @@ it("starts with the actual board identity and keeps explanations behind Rules", 
   const badges = container.querySelectorAll(".rank-avatar");
   expect(badges).toHaveLength(2);
   expect(badges[0].querySelector(".person-avatar")).not.toBeNull();
-  expect([...container.querySelectorAll(".rank-number")].map(n=>n.textContent)).toEqual(["01","02"]);
+  expect(
+    [...container.querySelectorAll(".rank-number")].map((n) => n.textContent),
+  ).toEqual(["01", "02"]);
   expect(container.querySelector(".notebook-rim")).toBeNull();
   await click("规则");
   expect(container.querySelector(".rules-sheet")?.textContent).toContain(
@@ -1898,10 +2151,14 @@ it("rejects an obsolete title style even when its name and PNG match", async () 
     height: 366,
   });
   await act(async () =>
-    root.render(createElement(TitleArtwork, { boardId: "board", name: "尿酸王" }) as any),
+    root.render(
+      createElement(TitleArtwork, { boardId: "board", name: "尿酸王" }) as any,
+    ),
   );
   expect(container.querySelector(".title-artwork-image")).toBeNull();
-  expect(container.querySelector(".title-artwork-fallback")?.textContent).toBe("尿酸王");
+  expect(container.querySelector(".title-artwork-fallback")?.textContent).toBe(
+    "尿酸王",
+  );
 });
 
 it("starts proxy entry with direct name and value fields when no participant is available", async () => {
@@ -2015,11 +2272,28 @@ it("drops edit intent and values when changing the participant before recording 
 });
 
 it("keeps history reachable after the ranking without repeating the score", async () => {
-  await mountBoard({ ranking: [podiumRow("first", 1), podiumRow("second", 2), podiumRow("me", 3), podiumRow("fourth", 4)], myEntries: [{ id: "own", value: "14", revision: 1, createdAt: "2026-10-30T08:00:00Z" }] });
+  await mountBoard({
+    ranking: [
+      podiumRow("first", 1),
+      podiumRow("second", 2),
+      podiumRow("me", 3),
+      podiumRow("fourth", 4),
+    ],
+    myEntries: [
+      {
+        id: "own",
+        value: "14",
+        revision: 1,
+        createdAt: "2026-10-30T08:00:00Z",
+      },
+    ],
+  });
   const mine = container.querySelector(".notebook-history-link")!;
   expect(mine.closest(".notebook-own")).not.toBeNull();
   expect(mine.textContent).toBe("我的记录›");
-  expect(container.querySelector(".notebook-dock .notebook-record")).not.toBeNull();
+  expect(
+    container.querySelector(".notebook-dock .notebook-record"),
+  ).not.toBeNull();
   await act(async () => (mine as HTMLButtonElement).click());
   expect(container.querySelector(".history-panel")).not.toBeNull();
 });
@@ -2042,87 +2316,172 @@ it("keeps Create and Board usable in hosts without native window or capsule APIs
   ).toBe("0px");
 });
 
+it.each([
+  [1, 1, 3],
+  [1, 2, 2],
+  [1, 4, 5],
+])(
+  "uses actual competition ranks in the compact stage: %j",
+  async (...ranks) => {
+    await mountBoard({
+      ranking: ranks.map((rank, i) => podiumRow(String(i), rank as number)),
+    });
+    expect(
+      [...container.querySelectorAll(".rank-number")].map((n) =>
+        Number(n.textContent),
+      ),
+    ).toEqual(ranks);
+  },
+);
 
-it.each([[1,1,3],[1,2,2],[1,4,5]])("uses actual competition ranks in the compact stage: %j",async (...ranks)=>{
-  await mountBoard({ranking:ranks.map((rank,i)=>podiumRow(String(i),rank as number))});
-  expect([...container.querySelectorAll(".rank-number")].map(n=>Number(n.textContent))).toEqual(ranks);
+it.each([0, 1, 2, 3, 4])(
+  "shows the exact row count and empty state for %i participants",
+  async (count) => {
+    await mountBoard({
+      ranking: Array.from({ length: count }, (_, i) =>
+        podiumRow(`person-${i}`, i + 1),
+      ),
+    });
+    expect(container.textContent).not.toContain("全部成绩");
+    expect(container.querySelector(".rank-empty") !== null).toBe(count === 0);
+    expect(container.querySelectorAll(".rank-line")).toHaveLength(count);
+  },
+);
+it("keeps the actual board name in the fixed header while scrolling the ranking", async () => {
+  await mountBoard({
+    ranking: [1, 2, 3, 4].map((i) => podiumRow(String(i), i)),
+  });
+  await act(async () => state.scroll({ scrollTop: 1000 }));
+  expect(
+    container.querySelector(".page-frame-header .page-frame-title")
+      ?.textContent,
+  ).toBe("读书页数");
 });
-
-
-
-it.each([0, 1, 2, 3, 4])("shows the exact row count and empty state for %i participants", async count => {
-  await mountBoard({ranking:Array.from({length:count},(_,i)=>podiumRow(`person-${i}`,i+1))});
-  expect(container.textContent).not.toContain("全部成绩");
-  expect(container.querySelector(".rank-empty")!==null).toBe(count===0);
-  expect(container.querySelectorAll(".rank-line")).toHaveLength(count);
-});
-it("keeps the actual board name in the fixed header while scrolling the ranking",async()=>{
-  await mountBoard({ranking:[1,2,3,4].map(i=>podiumRow(String(i),i))});
-  await act(async()=>state.scroll({scrollTop:1000}));
-  expect(container.querySelector(".page-frame-header .page-frame-title")?.textContent).toBe("读书页数");
-});
-it("locks page scrolling for score, management and theme sheets and releases it on close",async()=>{
-  await mountBoard({ranking:[podiumRow("me",1)]});
-  const locked=()=>container.querySelector("meta[data-page-style]")?.getAttribute("data-page-style");
-  for(const name of ["记一笔","更多","榜单外观"]){
-    await click(name);expect(locked()).toContain("overflow:hidden;");
+it("locks page scrolling for score, management and theme sheets and releases it on close", async () => {
+  await mountBoard({ ranking: [podiumRow("me", 1)] });
+  const locked = () =>
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-page-style");
+  for (const name of ["记一笔", "更多", "榜单外观"]) {
+    await click(name);
+    expect(locked()).toContain("overflow:hidden;");
     expect(container.querySelectorAll(".profile-mask")).toHaveLength(1);
-    expect(container.querySelector(".profile-backdrop")?.getAttribute("data-catch-move")).toBe("true");
-    await click("关闭");expect(locked()).toBe("");
+    expect(
+      container
+        .querySelector(".profile-backdrop")
+        ?.getAttribute("data-catch-move"),
+    ).toBe("true");
+    await click("关闭");
+    expect(locked()).toBe("");
   }
   await click("头像昵称");
   expect(container.querySelectorAll(".profile-mask")).toHaveLength(1);
   expect(container.querySelector(".manage-panel")).toBeNull();
   expect(locked()).toContain("overflow:hidden;");
-  await click("关闭");expect(locked()).toBe("");
+  await click("关闭");
+  expect(locked()).toBe("");
 });
 
-it("opens an explicit proxy-management action above the page with scrolling locked",async()=>{
-  await mountBoard({creatorId:"owner",proxyParticipants:[{...proxyPerson,canManage:true}],ranking:[proxyRow],myProfile:completeProfile});
-  expect(container.querySelector(".rank-person-action")?.textContent).toBe("查看记录 ›");
+it("opens an explicit proxy-management action above the page with scrolling locked", async () => {
+  await mountBoard({
+    creatorId: "owner",
+    proxyParticipants: [{ ...proxyPerson, canManage: true }],
+    ranking: [proxyRow],
+    myProfile: completeProfile,
+  });
+  expect(container.querySelector(".rank-person-action")?.textContent).toBe(
+    "查看记录 ›",
+  );
   await click("查看记录");
-  expect(container.querySelector(".proxy-sheet")?.textContent).toContain("小林");
-  expect(container.querySelector(".proxy-sheet .section-title")?.textContent).toBe("代填记录");
+  expect(container.querySelector(".proxy-sheet")?.textContent).toContain(
+    "小林",
+  );
+  expect(
+    container.querySelector(".proxy-sheet .section-title")?.textContent,
+  ).toBe("代填记录");
   expect(container.querySelectorAll(".profile-mask")).toHaveLength(1);
-  expect(container.querySelector("meta[data-page-style]")?.getAttribute("data-page-style")).toContain("overflow:hidden;");
+  expect(
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-page-style"),
+  ).toContain("overflow:hidden;");
   await click("关闭");
-  expect(container.querySelector("meta[data-page-style]")?.getAttribute("data-page-style")).toBe("");
+  expect(
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-page-style"),
+  ).toBe("");
 });
 
-it("freezes the original offset while a sheet is open and restores it only on close",async()=>{
-  await mountBoard({ranking:[1,2,3,4].map(i=>podiumRow(String(i),i))});
-  await act(async()=>state.scroll({scrollTop:130}));
+it("freezes the original offset while a sheet is open and restores it only on close", async () => {
+  await mountBoard({
+    ranking: [1, 2, 3, 4].map((i) => podiumRow(String(i), i)),
+  });
+  await act(async () => state.scroll({ scrollTop: 130 }));
   await click("记一笔");
-  expect(container.querySelector("meta[data-page-style]")?.getAttribute("data-page-style")).toBe("overflow:hidden;");
-  expect((container.querySelector(".page-frame-locked") as HTMLElement).style.top).toBe("-130px");
-  await act(async()=>state.scroll({scrollTop:0}));
-  expect((container.querySelector(".page-frame-locked") as HTMLElement).style.top).toBe("-130px");
+  expect(
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-page-style"),
+  ).toBe("overflow:hidden;");
+  expect(
+    (container.querySelector(".page-frame-locked") as HTMLElement).style.top,
+  ).toBe("-130px");
+  await act(async () => state.scroll({ scrollTop: 0 }));
+  expect(
+    (container.querySelector(".page-frame-locked") as HTMLElement).style.top,
+  ).toBe("-130px");
   await click("关闭");
-  expect(container.querySelector("meta[data-page-style]")?.getAttribute("data-scroll-top")).toBe("130px");
+  expect(
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-scroll-top"),
+  ).toBe("130px");
   expect(state.pageScrollTo).not.toHaveBeenCalled();
 });
 
-
 it("keeps shared sheet header and save outside the scrolling body while fitting an overlay keyboard", async () => {
-  state.windowInfo.mockReturnValue({ windowHeight: 844, windowWidth: 390, statusBarHeight: 44 });
+  state.windowInfo.mockReturnValue({
+    windowHeight: 844,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
   await mountBoard({ ranking: [podiumRow("me", 1)] });
   await click("记一笔");
-  const field = state.fields.get("填写数值") || [...state.fields.values()].find(item => item.type === "digit");
+  const field =
+    state.fields.get("填写数值") ||
+    [...state.fields.values()].find((item) => item.type === "digit");
   expect(field?.adjustPosition).toBe(false);
   expect(field?.holdKeyboard).toBe(true);
-  expect(container.querySelector(".profile-heading")?.closest(".profile-sheet")?.classList.contains("profile-sheet")).toBe(true);
-  expect(container.querySelector(".profile-sheet-footer .action")?.textContent).toBe("保存成绩");
+  expect(
+    container
+      .querySelector(".profile-heading")
+      ?.closest(".profile-sheet")
+      ?.classList.contains("profile-sheet"),
+  ).toBe(true);
+  expect(
+    container.querySelector(".profile-sheet-footer .action")?.textContent,
+  ).toBe("保存成绩");
   await act(async () => field!.onFocus({ detail: { height: 320 } }));
   const mask = () => container.querySelector(".profile-mask") as HTMLElement;
   expect(mask().style.height).toBe("");
   expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("320px");
   expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
   // An Android host can shrink the window by the same 320px: no second subtraction.
-  state.windowInfo.mockReturnValue({ windowHeight: 524, windowWidth: 390, statusBarHeight: 44 });
-  await act(async () => state.windowResized({ size: { windowHeight: 524, windowWidth: 390 } }));
+  state.windowInfo.mockReturnValue({
+    windowHeight: 524,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
+  await act(async () =>
+    state.windowResized({ size: { windowHeight: 524, windowWidth: 390 } }),
+  );
   expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
   await act(async () => state.keyboardChanged({ height: 0 }));
-  await act(async () => state.windowResized({ size: { windowHeight: 844, windowWidth: 390 } }));
+  await act(async () =>
+    state.windowResized({ size: { windowHeight: 844, windowWidth: 390 } }),
+  );
   expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
   await click("关闭");
   expect(state.offKeyboard).toHaveBeenCalled();
@@ -2130,16 +2489,31 @@ it("keeps shared sheet header and save outside the scrolling body while fitting 
 });
 
 it("keeps proxy save reachable outside long history and preserves draft during keyboard changes", async () => {
-  state.windowInfo.mockReturnValue({ windowHeight: 812, windowWidth: 375, statusBarHeight: 44 });
+  state.windowInfo.mockReturnValue({
+    windowHeight: 812,
+    windowWidth: 375,
+    statusBarHeight: 44,
+  });
   await mountBoard({ ranking: [podiumRow("me", 1)] });
   await click("帮群友记");
   const name = state.fields.get("群友的名字")!;
   const value = state.fields.get("填写代填成绩")!;
-  await act(async () => { name.onInput({ detail: { value: "群友甲" } }); value.onInput({ detail: { value: "123.4" } }); });
+  await act(async () => {
+    name.onInput({ detail: { value: "群友甲" } });
+    value.onInput({ detail: { value: "123.4" } });
+  });
   await act(async () => state.keyboardChanged({ height: 360 }));
-  await act(async () => state.fields.get("填写代填成绩")!.onFocus({ detail: { height: 0 } }));
-  expect((container.querySelector(".profile-mask") as HTMLElement).style.getPropertyValue("--sheet-keyboard-inset")).toBe("360px");
-  expect(container.querySelector(".profile-sheet-footer .action")?.textContent).toBe("保存成绩");
+  await act(async () =>
+    state.fields.get("填写代填成绩")!.onFocus({ detail: { height: 0 } }),
+  );
+  expect(
+    (
+      container.querySelector(".profile-mask") as HTMLElement
+    ).style.getPropertyValue("--sheet-keyboard-inset"),
+  ).toBe("360px");
+  expect(
+    container.querySelector(".profile-sheet-footer .action")?.textContent,
+  ).toBe("保存成绩");
   expect(container.querySelector(".profile-sheet-body .action")).toBeNull();
   expect(state.fields.get("群友的名字")?.value).toBe("群友甲");
   expect(state.fields.get("填写代填成绩")?.value).toBe("123.4");
@@ -2151,11 +2525,27 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
   const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
   taro.hideKeyboard = hide;
   try {
-    state.windowInfo.mockReturnValue({ windowHeight: 844, windowWidth: 390, statusBarHeight: 44 });
+    state.windowInfo.mockReturnValue({
+      windowHeight: 844,
+      windowWidth: 390,
+      statusBarHeight: 44,
+    });
     await mountBoard({
       myProfile: completeProfile,
       template: { name: "群鼠标", kind: "recommendation" },
-      recommendations: { items: [{ id: "gpx", model: "GPX 2", rank: 1, recommenders: [{ userId: "other", nickname: "小周", avatarVersion: null }] }], limit: 5 },
+      recommendations: {
+        items: [
+          {
+            id: "gpx",
+            model: "GPX 2",
+            rank: 1,
+            recommenders: [
+              { userId: "other", nickname: "小周", avatarVersion: null },
+            ],
+          },
+        ],
+        limit: 5,
+      },
     });
     await click("推荐型号");
     await click("推荐 GPX 2");
@@ -2165,7 +2555,9 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
     await act(async () => note.onFocus({ detail: { height: 336 } }));
     const mask = () => container.querySelector(".profile-mask") as HTMLElement;
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
-    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("336px");
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
 
     // Simulate iOS missing keyboardHeight: 0 after textarea blurs, even if duplicate positive heights arrive.
     await act(async () => note.onBlur({ detail: { value: "" } }));
@@ -2173,7 +2565,9 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
       note.onKeyboardHeightChange({ detail: { height: 336 } });
       state.keyboardChanged({ height: 336 });
     });
-    await act(async () => { vi.advanceTimersByTime(150); });
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
     expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
     expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
 
@@ -2183,12 +2577,18 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
     hide.mockResolvedValueOnce({ errMsg: "hideKeyboard:ok" });
     await act(async () => note.onFocus({ detail: { height: 336 } }));
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
-    await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
+    await act(async () =>
+      (container.querySelector(".profile-backdrop") as HTMLElement).click(),
+    );
     expect(hide).toHaveBeenCalledTimes(1);
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
-    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("336px");
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
 
-    await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
+    await act(async () =>
+      (container.querySelector(".profile-backdrop") as HTMLElement).click(),
+    );
     expect(hide).toHaveBeenCalledTimes(2);
     expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
     expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
@@ -2199,7 +2599,9 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
     hide.mockRejectedValueOnce(new Error("hideKeyboard:fail"));
     hide.mockResolvedValueOnce({ errMsg: "hideKeyboard:ok" });
     await act(async () => note.onFocus({ detail: { height: 336 } }));
-    await act(async () => (container.querySelector(".profile-backdrop") as HTMLElement).click());
+    await act(async () =>
+      (container.querySelector(".profile-backdrop") as HTMLElement).click(),
+    );
     expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
     await click("关闭");
     expect(hide).toHaveBeenCalledTimes(2);
@@ -2210,97 +2612,442 @@ it("resets sheet keyboard inset on blur fallback and backdrop tap without flicke
 });
 
 it("keeps keyboard state when focus moves immediately between fields inside a sheet", async () => {
-  state.windowInfo.mockReturnValue({ windowHeight: 812, windowWidth: 375, statusBarHeight: 44 });
+  state.windowInfo.mockReturnValue({
+    windowHeight: 812,
+    windowWidth: 375,
+    statusBarHeight: 44,
+  });
   await mountBoard({ ranking: [podiumRow("me", 1)] });
   await click("帮群友记");
   const name = state.fields.get("群友的名字")!;
   const value = state.fields.get("填写代填成绩")!;
   vi.useFakeTimers();
-  await act(async () => name.onFocus({ detail: { height: 320 } }));
-  await act(async () => name.onBlur({ detail: { value: "" } }));
-  await act(async () => value.onFocus({ detail: { height: 320 } }));
-  await act(async () => { vi.advanceTimersByTime(200); });
-  const mask = container.querySelector(".profile-mask") as HTMLElement;
-  expect(mask.classList.contains("profile-keyboard-open")).toBe(true);
-  expect(mask.style.getPropertyValue("--sheet-keyboard-inset")).toBe("320px");
-  vi.useRealTimers();
+  try {
+    await act(async () => name.onFocus({ detail: { height: 320 } }));
+    await act(async () => name.onBlur({ detail: { value: "" } }));
+    await act(async () => value.onFocus({ detail: { height: 320 } }));
+    // A late zero-height event from the previously focused field must not collapse the new owner.
+    await act(async () =>
+      name.onKeyboardHeightChange({ detail: { height: 0 } }),
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    const mask = container.querySelector(".profile-mask") as HTMLElement;
+    expect(mask.classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask.style.getPropertyValue("--sheet-keyboard-inset")).toBe("320px");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("ignores delayed positive keyboard heights after blur so the sheet cannot float mid-air without a keyboard", async () => {
+  state.windowInfo.mockReturnValue({
+    windowHeight: 852,
+    windowWidth: 393,
+    statusBarHeight: 59,
+  });
+  await mountBoard({
+    myProfile: completeProfile,
+    template: { name: "群补剂", kind: "recommendation" },
+    recommendations: { items: [], limit: 5 },
+  });
+  await click("推荐型号");
+  const search = state.fields.get("搜索或输入型号")!;
+  await input("搜索或输入型号", "✌️");
+  await click("新增并推荐 ✌️");
+  const note = state.fields.get("使用感受（选填）")!;
+  const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+  vi.useFakeTimers();
+  try {
+    // First tap focuses then immediately blurs; blur fallback returns sheet to resting bottom.
+    await act(async () => note.onFocus({ detail: { height: 336 } }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+    // Opaque sheet height includes the keyboard inset so the sheet itself fills the keyboard area.
+    const liftedHeight = parseFloat(
+      mask().style.getPropertyValue("--sheet-height"),
+    );
+    expect(liftedHeight).toBeGreaterThan(336 + 200);
+
+    await act(async () => note.onBlur({ detail: { value: "" } }));
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // Delayed positive heights arriving ~300ms later (plus stale released search events) must NOT reopen an unfocused sheet.
+    await act(async () => {
+      vi.advanceTimersByTime(300);
+    });
+    await act(async () => {
+      note.onKeyboardHeightChange({ detail: { height: 336 } });
+      state.keyboardChanged({ height: 336 });
+      search.onKeyboardHeightChange({ detail: { height: 300 } });
+    });
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // Released search callback must NOT clobber the compatible note pending height within the 500ms window.
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    await act(async () => note.onFocus({ detail: { height: 0 } }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+
+    // Expired provisional heights (>500ms old) for the same compatible field must NOT be consumed by zero-height focus.
+    await act(async () => note.onBlur({ detail: { value: "" } }));
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+    await act(async () =>
+      note.onKeyboardHeightChange({ detail: { height: 336 } }),
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    await act(async () => note.onFocus({ detail: { height: 0 } }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+
+    // A genuine subsequent height-before-focus within the window still lifts cleanly.
+    await act(async () => note.onBlur({ detail: { value: "" } }));
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+    await act(async () => state.keyboardChanged({ height: 336 }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
+    await act(async () => note.onFocus({ detail: { height: 0 } }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("preserves new textarea focus across a late global keyboard-close and caches taller incoming field heights during blur grace", async () => {
+  state.windowInfo.mockReturnValue({
+    windowHeight: 852,
+    windowWidth: 393,
+    statusBarHeight: 59,
+  });
+  await mountBoard({
+    myProfile: completeProfile,
+    template: { name: "群补剂", kind: "recommendation" },
+    recommendations: { items: [], limit: 5 },
+  });
+  await click("推荐型号");
+  await input("搜索或输入型号", "✌️");
+  await click("新增并推荐 ✌️");
+  const note = state.fields.get("使用感受（选填）")!;
+  const mask = () => container.querySelector(".profile-mask") as HTMLElement;
+  vi.useFakeTimers();
+  try {
+    // Textarea focuses with height 0 before the search keyboard's async global height:0 arrives.
+    await act(async () => note.onFocus({ detail: { height: 0 } }));
+    await act(async () => state.keyboardChanged({ height: 0 }));
+    await act(async () =>
+      note.onKeyboardHeightChange({ detail: { height: 336 } }),
+    );
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "336px",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+
+  // Proxy sheet: switching from a 270px digit keyboard to a 340px name keyboard when the new field reports 340px during blur grace.
+  await mountBoard({ ranking: [podiumRow("me", 1)] });
+  await click("帮群友记");
+  const value = state.fields.get("填写代填成绩")!;
+  const name = state.fields.get("群友的名字")!;
+  vi.useFakeTimers();
+  try {
+    await act(async () => value.onFocus({ detail: { height: 270 } }));
+    await act(async () => value.onBlur({ detail: { value: "" } }));
+    await act(async () =>
+      name.onKeyboardHeightChange({ detail: { height: 340 } }),
+    );
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "270px",
+    );
+    await act(async () => name.onFocus({ detail: { height: 0 } }));
+    expect(mask().classList.contains("profile-keyboard-open")).toBe(true);
+    expect(mask().style.getPropertyValue("--sheet-keyboard-inset")).toBe(
+      "340px",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("skips scroll-into-view when the focused textarea is already visible and rejects stale focus measurements after blur", async () => {
+  const taro = (await import("@tarojs/taro")).default as unknown as {
+    createSelectorQuery?: unknown;
+  };
+  const reads: { ids: string[]; callback: (boxes: any[]) => void }[] = [];
+  taro.createSelectorQuery = () => {
+    const ids: string[] = [];
+    const q = {
+      select: (id: string) => {
+        ids.push(id);
+        return q;
+      },
+      boundingClientRect: () => q,
+      exec: (callback: (boxes: any[]) => void) => reads.push({ ids, callback }),
+    };
+    return q;
+  };
+  vi.useFakeTimers();
+  try {
+    state.windowInfo.mockReturnValue({
+      windowHeight: 852,
+      windowWidth: 393,
+      statusBarHeight: 59,
+    });
+    await mountBoard({
+      myProfile: completeProfile,
+      template: { name: "群补剂", kind: "recommendation" },
+      recommendations: { items: [], limit: 5 },
+    });
+    await click("推荐型号");
+    await input("搜索或输入型号", "✌️");
+    await click("新增并推荐 ✌️");
+    const note = state.fields.get("使用感受（选填）")!;
+    const body = () => container.querySelector(".profile-sheet-body");
+    expect(body()?.getAttribute("data-scroll-target")).toBe(
+      "recommendation-draft-new",
+    );
+
+    await act(async () => note.onFocus({ detail: { height: 336 } }));
+    const visibleRead = reads
+      .filter((r) => r.ids[0]?.endsWith("-body"))
+      .at(-1)!;
+    expect(visibleRead).toBeTruthy();
+    await act(async () =>
+      visibleRead.callback([
+        { top: 180, bottom: 440 },
+        { top: 260, bottom: 350 },
+      ]),
+    );
+    // Already inside visible body bounds: keep draft anchor untouched instead of forcing scrollIntoView.
+    expect(body()?.getAttribute("data-scroll-target")).toBe(
+      "recommendation-draft-new",
+    );
+
+    // If a clipped measurement resolves after blur, it must be rejected.
+    await act(async () => note.onBlur({ detail: { value: "" } }));
+    await act(async () =>
+      visibleRead.callback([
+        { top: 180, bottom: 320 },
+        { top: 280, bottom: 370 },
+      ]),
+    );
+    expect(body()?.getAttribute("data-scroll-target")).toBe(
+      "recommendation-draft-new",
+    );
+  } finally {
+    vi.useRealTimers();
+    delete taro.createSelectorQuery;
+  }
+});
+
+it("measures and reveals a clipped field when focus switches across fields with unchanged keyboard height", async () => {
+  const taro = (await import("@tarojs/taro")).default as unknown as {
+    createSelectorQuery?: unknown;
+  };
+  const reads: { ids: string[]; callback: (boxes: any[]) => void }[] = [];
+  taro.createSelectorQuery = () => {
+    const ids: string[] = [];
+    const q = {
+      select: (id: string) => {
+        ids.push(id);
+        return q;
+      },
+      boundingClientRect: () => q,
+      exec: (callback: (boxes: any[]) => void) => reads.push({ ids, callback }),
+    };
+    return q;
+  };
+  vi.useFakeTimers();
+  try {
+    state.windowInfo.mockReturnValue({
+      windowHeight: 812,
+      windowWidth: 375,
+      statusBarHeight: 44,
+    });
+    await mountBoard({ ranking: [podiumRow("me", 1)] });
+    await click("帮群友记");
+    const name = state.fields.get("群友的名字")!;
+    const value = state.fields.get("填写代填成绩")!;
+    await act(async () => name.onFocus({ detail: { height: 320 } }));
+    await act(async () => name.onBlur({ detail: { value: "" } }));
+    reads.length = 0;
+    await act(async () => value.onFocus({ detail: { height: 0 } }));
+    const switchRead = reads.filter((r) => r.ids[0]?.endsWith("-body")).at(-1)!;
+    expect(switchRead).toBeTruthy();
+    await act(async () =>
+      switchRead.callback([
+        { top: 120, bottom: 200 },
+        { top: 170, bottom: 220 },
+      ]),
+    );
+    expect(
+      container
+        .querySelector(".profile-sheet-body")
+        ?.getAttribute("data-scroll-target"),
+    ).toBe(switchRead.ids[1].slice(1));
+  } finally {
+    vi.useRealTimers();
+    delete taro.createSelectorQuery;
+  }
 });
 
 it("keeps the board and artwork mounted while a confirmed score waits for refreshed ranks", async () => {
-  await mountBoard({myProfile:completeProfile,ranking:[podiumRow("me",1)]});
+  await mountBoard({
+    myProfile: completeProfile,
+    ranking: [podiumRow("me", 1)],
+  });
   const initial = await state.board.mock.results[0].value;
   const portrait = container.querySelector(".rank-line");
   const artwork = container.querySelector(".title-artwork");
   const artReads = state.titleArt.mock.calls.length;
   let finish!: (detail: typeof initial) => void;
-  state.board.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  state.board.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
   await input("填写数值", "245");
   await click("保存成绩");
   expect(container.querySelector(".rank-line")).toBe(portrait);
   expect(container.querySelector(".title-artwork")).toBe(artwork);
   expect(container.querySelector(".board-loading")).toBeNull();
-  expect(container.querySelector(".score-sheet button.action")?.hasAttribute("disabled")).toBe(true);
-  await act(async () => finish({...initial,ranking:[{...initial.ranking[0],score:"245"}]}));
+  expect(
+    container
+      .querySelector(".score-sheet button.action")
+      ?.hasAttribute("disabled"),
+  ).toBe(true);
+  await act(async () =>
+    finish({ ...initial, ranking: [{ ...initial.ranking[0], score: "245" }] }),
+  );
   expect(container.querySelector(".score-sheet")).toBeNull();
   expect(container.querySelector(".title-artwork")).toBe(artwork);
   expect(state.titleArt).toHaveBeenCalledTimes(artReads);
-  expect(state.showToast).toHaveBeenCalledWith(expect.objectContaining({title:"记下了"}));
+  expect(state.showToast).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "记下了" }),
+  );
   expect(state.offerReturnHelp).not.toHaveBeenCalled();
 });
 
 it("does not repeatedly scroll the focused sheet field when the keyboard reports the same height", async () => {
-  state.windowInfo.mockReturnValue({windowHeight:812,windowWidth:375,statusBarHeight:44});
-  await mountBoard({myProfile:completeProfile});
+  state.windowInfo.mockReturnValue({
+    windowHeight: 812,
+    windowWidth: 375,
+    statusBarHeight: 44,
+  });
+  await mountBoard({ myProfile: completeProfile });
   await click("记一笔");
-  const field = [...state.fields.values()].find(item=>item.type==="digit")!;
-  await act(async()=>field.onFocus({detail:{height:320}}));
-  const ticks=state.nextTick.mock.calls.length;
-  await act(async()=>{state.keyboardChanged({height:320});state.keyboardChanged({height:320});});
+  const field = [...state.fields.values()].find(
+    (item) => item.type === "digit",
+  )!;
+  await act(async () => field.onFocus({ detail: { height: 320 } }));
+  const ticks = state.nextTick.mock.calls.length;
+  await act(async () => {
+    state.keyboardChanged({ height: 320 });
+    state.keyboardChanged({ height: 320 });
+  });
   expect(state.nextTick).toHaveBeenCalledTimes(ticks);
 });
 
-
 it("returns from an edit to the same history position without unlocking the background", async () => {
-  await mountBoard({myProfile:completeProfile,myEntries:[{id:"old",value:"17",revision:1,createdAt:"2026-10-30T08:00:00Z"}]});
+  await mountBoard({
+    myProfile: completeProfile,
+    myEntries: [
+      {
+        id: "old",
+        value: "17",
+        revision: 1,
+        createdAt: "2026-10-30T08:00:00Z",
+      },
+    ],
+  });
   await click("我的成绩记录");
-  await act(async()=>state.sheetScrolled({detail:{scrollTop:180}}));
+  await act(async () => state.sheetScrolled({ detail: { scrollTop: 180 } }));
   await click("修改");
   expect(container.querySelectorAll(".profile-mask")).toHaveLength(1);
   await click("关闭");
-  expect(container.querySelector(".history-sheet .profile-sheet-body")?.getAttribute("data-scroll-top")).toBe("180");
+  expect(
+    container
+      .querySelector(".history-sheet .profile-sheet-body")
+      ?.getAttribute("data-scroll-top"),
+  ).toBe("180");
   expect(state.pageScrollTo).not.toHaveBeenCalled();
   await click("关闭");
-  expect(container.querySelector("meta[data-page-style]")?.getAttribute("data-scroll-top")).toBe("0px");
+  expect(
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-scroll-top"),
+  ).toBe("0px");
 });
 
 it("clears private ranking when the refresh after a write fails instead of showing it as current", async () => {
-  await mountBoard({myProfile:completeProfile,ranking:[podiumRow("me",1)]});
+  await mountBoard({
+    myProfile: completeProfile,
+    ranking: [podiumRow("me", 1)],
+  });
   state.board.mockRejectedValueOnce(new Error("无法核验当前榜单"));
-  await input("填写数值","123"); await click("保存成绩");
+  await input("填写数值", "123");
+  await click("保存成绩");
   expect(container.querySelector(".rank-line")).toBeNull();
-  expect(container.querySelector(".board-error")?.textContent).toContain("无法核验当前榜单");
+  expect(container.querySelector(".board-error")?.textContent).toContain(
+    "无法核验当前榜单",
+  );
   expect(state.submit).toHaveBeenCalledTimes(1);
 });
 
 it("leaves ranking rows and footer in place through vertical scrolling", async () => {
-  await mountBoard({ ranking: [1,2,3,4].map(i => podiumRow(String(i),i)) });
+  await mountBoard({
+    ranking: [1, 2, 3, 4].map((i) => podiumRow(String(i), i)),
+  });
   const rows = [...container.querySelectorAll(".rank-line")];
   const footer = container.querySelector(".notebook-dock");
   for (const top of [12, 56, 163, 0]) {
-    await act(async () => state.scroll({scrollTop:top}));
+    await act(async () => state.scroll({ scrollTop: top }));
     expect([...container.querySelectorAll(".rank-line")]).toEqual(rows);
     expect(container.querySelector(".notebook-dock")).toBe(footer);
-    expect(container.querySelector(".page-frame-title")?.textContent).toBe("读书页数");
+    expect(container.querySelector(".page-frame-title")?.textContent).toBe(
+      "读书页数",
+    );
   }
 });
 
 it("restores the empty cover and rules when deleting the last ranked score from a scrolled board", async () => {
-  await mountBoard({ ranking:[podiumRow("me",1)], myEntries:[{id:"last",value:"17",revision:1,createdAt:"2026-10-30T08:00:00Z"}] });
+  await mountBoard({
+    ranking: [podiumRow("me", 1)],
+    myEntries: [
+      {
+        id: "last",
+        value: "17",
+        revision: 1,
+        createdAt: "2026-10-30T08:00:00Z",
+      },
+    ],
+  });
   const current = await state.board.mock.results[0].value;
-  await act(async () => state.scroll({scrollTop:500}));
+  await act(async () => state.scroll({ scrollTop: 500 }));
   await click("我的成绩记录");
-  state.board.mockResolvedValue({...current,ranking:[],myEntries:[]});
-  state.showModal.mockResolvedValueOnce({confirm:true});
+  state.board.mockResolvedValue({ ...current, ranking: [], myEntries: [] });
+  state.showModal.mockResolvedValueOnce({ confirm: true });
   await click("删除");
   expect(container.querySelector(".rank-empty")).not.toBeNull();
   expect(container.querySelector(".rank-cover-action")).not.toBeNull();
@@ -2308,7 +3055,12 @@ it("restores the empty cover and rules when deleting the last ranked score from 
 
 it("keeps proxy maintenance reachable on a rank row after the featured three", async () => {
   await mountBoard({
-    ranking: [podiumRow("a", 1), podiumRow("b", 2), podiumRow("c", 3), {...proxyRow, rank: 4}],
+    ranking: [
+      podiumRow("a", 1),
+      podiumRow("b", 2),
+      podiumRow("c", 3),
+      { ...proxyRow, rank: 4 },
+    ],
     proxyParticipants: [{ ...proxyPerson, canManage: true }],
   });
   const row = container.querySelector("button.rank-line");
@@ -2316,87 +3068,147 @@ it("keeps proxy maintenance reachable on a rank row after the featured three", a
   expect(row?.textContent).toContain("查看记录");
   expect(row?.querySelector("button")).toBeNull();
   await act(async () => (row as HTMLButtonElement).click());
-  expect(container.querySelector(".proxy-sheet")?.textContent).toContain("小林");
-  expect(container.querySelector("meta[data-page-style]")?.getAttribute("data-page-style")).toContain("overflow:hidden");
+  expect(container.querySelector(".proxy-sheet")?.textContent).toContain(
+    "小林",
+  );
+  expect(
+    container
+      .querySelector("meta[data-page-style]")
+      ?.getAttribute("data-page-style"),
+  ).toContain("overflow:hidden");
 });
 
 it("dismisses a held native keyboard when its sheet is closed", async () => {
   const taro = (await import("@tarojs/taro")).default;
   const original = taro.hideKeyboard;
-  const hide = vi.fn(async () => ({errMsg:"hideKeyboard:ok"}));
+  const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
   taro.hideKeyboard = hide;
   try {
-    state.windowInfo.mockReturnValue({windowHeight:568,windowWidth:320,statusBarHeight:20});
-    await mountBoard({myProfile:completeProfile});
+    state.windowInfo.mockReturnValue({
+      windowHeight: 568,
+      windowWidth: 320,
+      statusBarHeight: 20,
+    });
+    await mountBoard({ myProfile: completeProfile });
     await click("记一笔");
-    const field = [...state.fields.values()].find(item => item.type === "digit")!;
+    const field = [...state.fields.values()].find(
+      (item) => item.type === "digit",
+    )!;
     expect(field.holdKeyboard).toBe(true);
-    await act(async () => field.onFocus({detail:{height:320}}));
+    await act(async () => field.onFocus({ detail: { height: 320 } }));
     await click("关闭");
     expect(container.querySelector(".profile-mask")).toBeNull();
     expect(hide).toHaveBeenCalledTimes(1);
-  } finally { taro.hideKeyboard = original; }
+  } finally {
+    taro.hideKeyboard = original;
+  }
 });
 
-
 it("keeps the create action above an overlay keyboard and does not double-inset a resized Android window", async () => {
-  state.windowInfo.mockReturnValue({ windowHeight: 844, windowWidth: 390, statusBarHeight: 44 });
+  state.windowInfo.mockReturnValue({
+    windowHeight: 844,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
   await mountCreate();
   await input("榜单名称", "验收临时榜");
   await act(async () => state.keyboardChanged({ height: 320 }));
   const frame = () => container.querySelector(".create-screen") as HTMLElement;
   const page = () => container.querySelector(".create-page") as HTMLElement;
-  expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe("320px");
+  expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+    "320px",
+  );
   expect(frame().classList.contains("create-keyboard-open")).toBe(true);
-  state.windowInfo.mockReturnValue({ windowHeight: 524, windowWidth: 390, statusBarHeight: 44 });
-  await act(async () => state.windowResized({ size: { windowHeight: 524, windowWidth: 390 } }));
+  state.windowInfo.mockReturnValue({
+    windowHeight: 524,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
+  await act(async () =>
+    state.windowResized({ size: { windowHeight: 524, windowWidth: 390 } }),
+  );
   expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe("0px");
   await act(async () => state.keyboardChanged({ height: 0 }));
-  state.windowInfo.mockReturnValue({ windowHeight: 844, windowWidth: 390, statusBarHeight: 44 });
-  await act(async () => state.windowResized({ size: { windowHeight: 844, windowWidth: 390 } }));
+  state.windowInfo.mockReturnValue({
+    windowHeight: 844,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
+  await act(async () =>
+    state.windowResized({ size: { windowHeight: 844, windowWidth: 390 } }),
+  );
   expect(frame().classList.contains("create-keyboard-open")).toBe(false);
   expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe("0px");
-  expect(container.querySelector('input[placeholder="榜单名称"]')?.getAttribute("value")).toBe("验收临时榜");
+  expect(
+    container
+      .querySelector('input[placeholder="榜单名称"]')
+      ?.getAttribute("value"),
+  ).toBe("验收临时榜");
 });
 
 it("holds the create keyboard until save is invoked, then dismisses it and saves once", async () => {
   const taro = (await import("@tarojs/taro")).default;
   const original = taro.hideKeyboard;
-  const hide = vi.fn(async () => ({errMsg:"hideKeyboard:ok"}));
+  const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
   taro.hideKeyboard = hide;
   try {
     await mountCreate();
     await input("榜单名称", "验收临时榜");
     expect(state.fields.get("榜单名称")?.holdKeyboard).toBe(true);
-    await act(async () => state.keyboardChanged({height:280}));
+    await act(async () => state.keyboardChanged({ height: 280 }));
     await click("保存并继续");
     expect(hide).toHaveBeenCalledTimes(1);
     expect(state.createDraft).toHaveBeenCalledTimes(1);
-    expect(container.querySelector(".create-screen")?.classList.contains("create-keyboard-open")).toBe(false);
+    expect(
+      container
+        .querySelector(".create-screen")
+        ?.classList.contains("create-keyboard-open"),
+    ).toBe(false);
     expect(container.textContent).toContain("发到微信群");
-  } finally {taro.hideKeyboard = original;}
+  } finally {
+    taro.hideKeyboard = original;
+  }
 });
 
 it("keeps the resting sheet height when a stale native measurement returns while the keyboard is open", async () => {
-  const taro = (await import("@tarojs/taro")).default as unknown as { createSelectorQuery?: unknown };
+  const taro = (await import("@tarojs/taro")).default as unknown as {
+    createSelectorQuery?: unknown;
+  };
   const callbacks: ((boxes: { height: number }[]) => void)[] = [];
   taro.createSelectorQuery = () => {
-    const query = { select: () => query, boundingClientRect: () => query, exec: (callback: typeof callbacks[number]) => callbacks.push(callback) };
+    const query = {
+      select: () => query,
+      boundingClientRect: () => query,
+      exec: (callback: (typeof callbacks)[number]) => callbacks.push(callback),
+    };
     return query;
   };
   try {
-    state.windowInfo.mockReturnValue({ windowHeight: 844, windowWidth: 390, statusBarHeight: 44 });
+    state.windowInfo.mockReturnValue({
+      windowHeight: 844,
+      windowWidth: 390,
+      statusBarHeight: 44,
+    });
     await mountBoard({ ranking: [podiumRow("me", 1)] });
     await click("记一笔");
     expect(callbacks.length).toBeGreaterThan(0);
-    await act(async () => callbacks.shift()!([{ height: 72 }, { height: 200 }, { height: 100 }]));
-    const resting = () => (container.querySelector(".profile-mask") as HTMLElement).style.getPropertyValue("--sheet-height");
+    await act(async () =>
+      callbacks.shift()!([{ height: 72 }, { height: 200 }, { height: 100 }]),
+    );
+    const resting = () =>
+      (
+        container.querySelector(".profile-mask") as HTMLElement
+      ).style.getPropertyValue("--sheet-height");
     expect(resting()).toBe("373px");
     const stale = callbacks.shift()!;
     expect(stale).toBeTypeOf("function");
-    const field = [...state.fields.values()].find(item => item.type === "digit")!;
+    const field = [...state.fields.values()].find(
+      (item) => item.type === "digit",
+    )!;
     await act(async () => field.onFocus({ detail: { height: 320 } }));
-    await act(async () => stale([{ height: 56 }, { height: 120 }, { height: 56 }]));
+    await act(async () =>
+      stale([{ height: 56 }, { height: 120 }, { height: 56 }]),
+    );
     await act(async () => state.keyboardChanged({ height: 0 }));
     // The first keyboard-closed render uses the measured resting surface, not compact keyboard content.
     expect(resting()).toBe("373px");
@@ -2407,11 +3219,18 @@ it("keeps the resting sheet height when a stale native measurement returns while
 
 it("shows a pending creation action, retains input after failure and retries exactly the same write", async () => {
   await mountCreate();
-  await input("榜单名称","慢网积分");
-  let reject!: (reason:Error) => void;
-  state.createDraft.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+  await input("榜单名称", "慢网积分");
+  let reject!: (reason: Error) => void;
+  state.createDraft.mockImplementationOnce(
+    () =>
+      new Promise((_resolve, fail) => {
+        reject = fail;
+      }),
+  );
   await click("保存并继续");
-  expect(container.querySelector(".action-pending")?.textContent).toBe("正在保存规则…");
+  expect(container.querySelector(".action-pending")?.textContent).toBe(
+    "正在保存规则…",
+  );
   await click("正在保存规则…");
   expect(state.createDraft).toHaveBeenCalledTimes(1);
   await act(async () => reject(new Error("网络中断")));
@@ -2419,31 +3238,56 @@ it("shows a pending creation action, retains input after failure and retries exa
   expect(state.fields.get("榜单名称")?.value).toBe("慢网积分");
   expect(container.textContent).toContain("网络中断");
   await click("保存并继续");
-  expect(state.createDraft.mock.calls[1][1]).toBe(state.createDraft.mock.calls[0][1]);
+  expect(state.createDraft.mock.calls[1][1]).toBe(
+    state.createDraft.mock.calls[0][1],
+  );
 });
 it("keeps board colors unchanged until successful persistence and carries them into root portals", async () => {
-  await mountBoard({accentColor:"#39C5BB",myProfile:completeProfile});
+  await mountBoard({ accentColor: "#39C5BB", myProfile: completeProfile });
   await click("榜单外观");
   await click("玫红配色");
   const frame = () => container.querySelector(".board-screen") as HTMLElement;
   expect(frame().style.getPropertyValue("--accent")).toBe("#39C5BB");
-  let finish!: (value:any) => void;
-  state.setAppearance.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  let finish!: (value: any) => void;
+  state.setAppearance.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   await click("保存外观");
-  expect(container.querySelector(".action-pending")?.textContent).toBe("正在保存外观…");
-  await act(async () => finish({themeId:"volt",accentColor:"#F65D9B",background:null}));
+  expect(container.querySelector(".action-pending")?.textContent).toBe(
+    "正在保存外观…",
+  );
+  await act(async () =>
+    finish({ themeId: "volt", accentColor: "#F65D9B", background: null }),
+  );
   expect(frame().style.getPropertyValue("--accent")).toBe("#F65D9B");
   await click("记一笔");
-  expect((container.querySelector(".profile-mask") as HTMLElement).style.getPropertyValue("--accent")).toBe("#F65D9B");
+  expect(
+    (
+      container.querySelector(".profile-mask") as HTMLElement
+    ).style.getPropertyValue("--accent"),
+  ).toBe("#F65D9B");
 });
 it("keeps the score sheet and ranking mounted while a successful write refreshes", async () => {
-  await mountBoard({myProfile:completeProfile,ranking:[podiumRow("me",1)]});
-  await input("填写数值","17");
+  await mountBoard({
+    myProfile: completeProfile,
+    ranking: [podiumRow("me", 1)],
+  });
+  await input("填写数值", "17");
   const initial = await state.board.mock.results[0].value;
-  let finish!: (board:any) => void;
-  state.board.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  let finish!: (board: any) => void;
+  state.board.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   await click("保存成绩");
-  expect(container.querySelector(".action-pending")?.textContent).toBe("保存中…");
+  expect(container.querySelector(".action-pending")?.textContent).toBe(
+    "保存中…",
+  );
   expect(container.querySelector(".rank-line")).not.toBeNull();
   expect(container.querySelector(".page-skeleton")).toBeNull();
   await act(async () => finish(initial));
@@ -2451,11 +3295,17 @@ it("keeps the score sheet and ranking mounted while a successful write refreshes
 });
 
 it("keeps score failures above the keyboard and retries the same request with the entered value", async () => {
-  await mountBoard({myProfile:completeProfile,ranking:[podiumRow("me",1)]});
-  await input("填写数值","398");
+  await mountBoard({
+    myProfile: completeProfile,
+    ranking: [podiumRow("me", 1)],
+  });
+  await input("填写数值", "398");
   state.submit.mockRejectedValueOnce(new Error("网络中断，请重试"));
   await click("保存成绩");
-  expect(container.querySelector(".score-sheet .score-entry .entry-error")?.textContent).toBe("网络中断，请重试");
+  expect(
+    container.querySelector(".score-sheet .score-entry .entry-error")
+      ?.textContent,
+  ).toBe("网络中断，请重试");
   expect(state.fields.get("填写数值")?.value).toBe("398");
   expect(container.querySelector(".score-sheet")).not.toBeNull();
   await click("保存成绩");
@@ -2464,37 +3314,78 @@ it("keeps score failures above the keyboard and retries the same request with th
 });
 
 it("leaves tall identities in natural flow so a narrow viewport can reach the remaining ranking", async () => {
-  await mountBoard({ranking:[1,2,3,4].map(i=>({...podiumRow(String(i),i),displayName:"超长群友名称用于检查完整姓名的显示效果"}))});
+  await mountBoard({
+    ranking: [1, 2, 3, 4].map((i) => ({
+      ...podiumRow(String(i), i),
+      displayName: "超长群友名称用于检查完整姓名的显示效果",
+    })),
+  });
   const rows = [...container.querySelectorAll(".rank-person-name")];
   expect(rows).toHaveLength(4);
-  expect(rows.every(row => row.textContent === "超长群友名称用于检查完整姓名的显示效果")).toBe(true);
+  expect(
+    rows.every(
+      (row) => row.textContent === "超长群友名称用于检查完整姓名的显示效果",
+    ),
+  ).toBe(true);
 });
 
 it("reveals a clipped focused score again when a keyboard footer grows, without replacing resting measurements", async () => {
-  const taro=(await import("@tarojs/taro")).default as unknown as {createSelectorQuery?:unknown};
-  const reads:{ids:string[];callback:(boxes:any[])=>void}[]=[];
-  taro.createSelectorQuery=()=>{
-    const ids:string[]=[];
-    const q={select:(id:string)=>{ids.push(id);return q;},boundingClientRect:()=>q,exec:(callback:(boxes:any[])=>void)=>reads.push({ids,callback})};
+  const taro = (await import("@tarojs/taro")).default as unknown as {
+    createSelectorQuery?: unknown;
+  };
+  const reads: { ids: string[]; callback: (boxes: any[]) => void }[] = [];
+  taro.createSelectorQuery = () => {
+    const ids: string[] = [];
+    const q = {
+      select: (id: string) => {
+        ids.push(id);
+        return q;
+      },
+      boundingClientRect: () => q,
+      exec: (callback: (boxes: any[]) => void) => reads.push({ ids, callback }),
+    };
     return q;
   };
   try {
-    state.windowInfo.mockReturnValue({windowHeight:568,windowWidth:320,statusBarHeight:44});
-    await mountBoard({myProfile:completeProfile,ranking:[podiumRow("me",1)]});
-    await input("填写数值","398");
-    await act(async()=>state.fields.get("填写数值")!.onFocus({detail:{height:300}}));
-    const resting=()=> (container.querySelector(".profile-mask") as HTMLElement).style.getPropertyValue("--sheet-height");
-    const previous=resting();
+    state.windowInfo.mockReturnValue({
+      windowHeight: 568,
+      windowWidth: 320,
+      statusBarHeight: 44,
+    });
+    await mountBoard({
+      myProfile: completeProfile,
+      ranking: [podiumRow("me", 1)],
+    });
+    await input("填写数值", "398");
+    await act(async () =>
+      state.fields.get("填写数值")!.onFocus({ detail: { height: 300 } }),
+    );
+    const resting = () =>
+      (
+        container.querySelector(".profile-mask") as HTMLElement
+      ).style.getPropertyValue("--sheet-height");
+    const previous = resting();
     state.submit.mockRejectedValueOnce(new Error("网络中断，请重试"));
     await click("保存成绩");
-    const read=reads.filter(r=>r.ids[0]?.endsWith("-body")).at(-1)!;
+    const read = reads.filter((r) => r.ids[0]?.endsWith("-body")).at(-1)!;
     expect(read.ids[1]).toMatch(/^#sheet-field-/);
-    const ticks=state.nextTick.mock.calls.length;
-    await act(async()=>read.callback([{top:109,bottom:185},{top:156,bottom:196}]));
+    const ticks = state.nextTick.mock.calls.length;
+    await act(async () =>
+      read.callback([
+        { top: 109, bottom: 185 },
+        { top: 156, bottom: 196 },
+      ]),
+    );
     expect(state.nextTick.mock.calls.length).toBeGreaterThan(ticks);
-    expect(container.querySelector(".profile-sheet-body")?.getAttribute("data-scroll-target")).toBe(read.ids[1].slice(1));
+    expect(
+      container
+        .querySelector(".profile-sheet-body")
+        ?.getAttribute("data-scroll-target"),
+    ).toBe(read.ids[1].slice(1));
     expect(resting()).toBe(previous);
-  } finally {delete taro.createSelectorQuery;}
+  } finally {
+    delete taro.createSelectorQuery;
+  }
 });
 
 it("preserves multi-record aggregation when switching modes and saves single as latest", async () => {
@@ -2511,7 +3402,7 @@ it("preserves multi-record aggregation when switching modes and saves single as 
   expect(container.textContent).not.toContain("取最高");
   await click("允许多笔");
   const sumButton = [...container.querySelectorAll("button")].find(
-    button => button.textContent === "累计",
+    (button) => button.textContent === "累计",
   );
   expect(sumButton?.classList.contains("chosen")).toBe(true);
   await click("每人一笔");
@@ -2520,7 +3411,9 @@ it("preserves multi-record aggregation when switching modes and saves single as 
     expect.objectContaining({ entryMode: "single", aggregate: "latest" }),
     expect.any(String),
   );
-  expect(container.querySelector(".share-ready-title")?.textContent).toBe("规则存好了");
+  expect(container.querySelector(".share-ready-title")?.textContent).toBe(
+    "规则存好了",
+  );
 });
 
 it("does not activate a single-record board when the server omits the requested rule", async () => {
@@ -2536,62 +3429,129 @@ it("does not activate a single-record board when the server omits the requested 
 });
 
 it("clears and edits a singleton score down to zero without appending another record", async () => {
-  await mountBoard({myProfile:completeProfile,template:{name:"单次成绩",metric:"填写数值",unit:"分",entryMode:"single",period:"all_time"},myEntries:[{id:"original",value:"32",revision:4,createdAt:"2026-11-17T00:00:00Z"}]});
+  await mountBoard({
+    myProfile: completeProfile,
+    template: {
+      name: "单次成绩",
+      metric: "填写数值",
+      unit: "分",
+      entryMode: "single",
+      period: "all_time",
+    },
+    myEntries: [
+      {
+        id: "original",
+        value: "32",
+        revision: 4,
+        createdAt: "2026-11-17T00:00:00Z",
+      },
+    ],
+  });
   await click("修改成绩");
   expect(state.fields.get("填写数值")!.value).toBe("32");
   await click("清空成绩");
   expect(state.fields.get("填写数值")!.value).toBe("");
   await input("填写数值", "0");
-  state.edit.mockResolvedValue({updated:true});
+  state.edit.mockResolvedValue({ updated: true });
   await click("保存成绩");
-  expect(state.edit).toHaveBeenCalledWith("custom-board","original","0",4);
+  expect(state.edit).toHaveBeenCalledWith("custom-board", "original", "0", 4);
   expect(state.submit).not.toHaveBeenCalled();
 });
 
 it("automatically edits a pending participant singleton and never appends on save", async () => {
-  state.proxyEntries.mockResolvedValue([{id:"proxy-original",value:"12",revision:3,createdAt:"2026-11-17T00:00:00Z"}]);
+  state.proxyEntries.mockResolvedValue([
+    {
+      id: "proxy-original",
+      value: "12",
+      revision: 3,
+      createdAt: "2026-11-17T00:00:00Z",
+    },
+  ]);
   const changed = vi.fn();
-  await act(async () => root.render(createElement(ProxySheet, {
-    boardId:"board", participants:[proxyPerson], initialId:proxyPerson.id,
-    template:{entryMode:"single",period:"all_time",unit:"分"} as any,
-    writable:true,onClose:vi.fn(),onClaim:vi.fn(),onChanged:changed,
-  }) as any));
+  await act(async () =>
+    root.render(
+      createElement(ProxySheet, {
+        boardId: "board",
+        participants: [proxyPerson],
+        initialId: proxyPerson.id,
+        template: {
+          entryMode: "single",
+          period: "all_time",
+          unit: "分",
+        } as any,
+        writable: true,
+        onClose: vi.fn(),
+        onClaim: vi.fn(),
+        onChanged: changed,
+      }) as any,
+    ),
+  );
   expect(state.fields.get("填写代填成绩")!.value).toBe("12");
   await click("清空成绩");
   expect(state.fields.get("填写代填成绩")!.value).toBe("");
   await input("填写代填成绩", "8");
-  state.proxyEdit.mockResolvedValue({updated:true});
+  state.proxyEdit.mockResolvedValue({ updated: true });
   await click("保存修改");
-  expect(state.proxyEdit).toHaveBeenCalledWith("board","proxy-original","8",3);
+  expect(state.proxyEdit).toHaveBeenCalledWith(
+    "board",
+    "proxy-original",
+    "8",
+    3,
+  );
   expect(state.proxySubmit).not.toHaveBeenCalled();
 });
-
 
 it("loads one verified neighboring page, holds the current one while waiting, and shares the new page", async () => {
   await mountBoard({ ranking: [podiumRow("first", 1)] });
   const first = await state.board.mock.results[0].value;
-  state.currentGroup.mockResolvedValue({ boards: [{ id: first.id }, { id: "other-board" }] });
+  state.currentGroup.mockResolvedValue({
+    boards: [{ id: first.id }, { id: "other-board" }],
+  });
   await act(async () => state.hide());
   await act(async () => state.show());
   const second = {
-    ...first, id: "other-board", draftId: "second-rules",
-    template: { ...first.template, name: "夜跑里程" }, ranking: [], myEntries: [],
+    ...first,
+    id: "other-board",
+    draftId: "second-rules",
+    template: { ...first.template, name: "夜跑里程" },
+    ranking: [],
+    myEntries: [],
   };
   let finish!: (value: typeof second) => void;
-  state.board.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  state.board.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   await click("下一页");
-  expect(container.querySelector(".page-frame-title")?.textContent).toBe("读书页数");
+  expect(container.querySelector(".page-frame-title")?.textContent).toBe(
+    "读书页数",
+  );
   expect(container.textContent).toContain("正在翻页");
-  expect(container.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')?.disabled).toBe(true);
+  expect(
+    container.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')
+      ?.disabled,
+  ).toBe(true);
   expect(state.board).toHaveBeenLastCalledWith("other-board");
   const oldFrame = container.querySelector(".page-frame");
   await act(async () => finish(second));
-  expect(container.querySelector(".page-frame-title")?.textContent).toBe("夜跑里程");
+  expect(container.querySelector(".page-frame-title")?.textContent).toBe(
+    "夜跑里程",
+  );
   expect(container.querySelector(".page-frame")).toBe(oldFrame);
   expect(container.querySelector(".rank-empty")).not.toBeNull();
-  expect(state.pageScrollTo).toHaveBeenCalledWith({ scrollTop: 0, duration: 0 });
-  expect(state.share().path).toBe("/pages/index/index?draft=second-rules&board=other-board");
-  expect(container.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')?.disabled).toBe(true);
+  expect(state.pageScrollTo).toHaveBeenCalledWith({
+    scrollTop: 0,
+    duration: 0,
+  });
+  expect(state.share().path).toBe(
+    "/pages/index/index?draft=second-rules&board=other-board",
+  );
+  expect(
+    container.querySelector<HTMLButtonElement>('button[aria-label="下一页"]')
+      ?.disabled,
+  ).toBe(true);
   await click("第 2 页，共 2 页，返回目录");
   expect(state.reLaunch).toHaveBeenCalledWith({ url: "/pages/index/index" });
 });
@@ -2599,15 +3559,27 @@ it("loads one verified neighboring page, holds the current one while waiting, an
 it("keeps the present page when an adjacent read fails and does not apply a late turn after hiding", async () => {
   await mountBoard();
   const original = await state.board.mock.results[0].value;
-  state.currentGroup.mockResolvedValue({ boards: [{ id: original.id }, { id: "other-board" }] });
+  state.currentGroup.mockResolvedValue({
+    boards: [{ id: original.id }, { id: "other-board" }],
+  });
   await act(async () => state.hide());
   await act(async () => state.show());
   state.board.mockRejectedValueOnce(new Error("没有网络"));
   await click("下一页");
-  expect(state.showToast).toHaveBeenCalledWith({ title: "没有网络", icon: "none" });
-  expect(container.querySelector(".page-frame-title")?.textContent).toBe("读书页数");
+  expect(state.showToast).toHaveBeenCalledWith({
+    title: "没有网络",
+    icon: "none",
+  });
+  expect(container.querySelector(".page-frame-title")?.textContent).toBe(
+    "读书页数",
+  );
   let finish!: (value: typeof original) => void;
-  state.board.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  state.board.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   await click("下一页");
   await act(async () => state.hide());
   state.generation += 1;
@@ -2616,10 +3588,11 @@ it("keeps the present page when an adjacent read fails and does not apply a late
   expect(state.pageScrollTo).not.toHaveBeenCalled();
 });
 
-
 it("turns a one-board notebook backward from its first page to the directory", async () => {
   await mountBoard();
-  expect(container.querySelector("notebook-corner")?.getAttribute("label")).toBe("");
+  expect(
+    container.querySelector("notebook-corner")?.getAttribute("label"),
+  ).toBe("");
   await click("上一页，目录");
   expect(state.reLaunch).toHaveBeenCalledWith({ url: "/pages/index/index" });
 });
