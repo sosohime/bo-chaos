@@ -154,7 +154,11 @@ export default function ProfileSheet({
     }
   }
   return (
-    <BottomSheet onSubmit={(event) => void save(event.detail.value?.nickname)} header={
+    <BottomSheet
+      placement="top"
+      scrollable={false}
+      onSubmit={(event) => void save(event.detail.value?.nickname)}
+      header={
         <View className="profile-heading">
           <Text className="section-title">
             {continuing ? "先设置头像和昵称" : "修改资料"}
@@ -170,7 +174,9 @@ export default function ProfileSheet({
             关闭
           </Button>
         </View>
-      } footer={<>
+      }
+      footer={
+        <>
           {error && <Text className="profile-error">{error}</Text>}
           <ActionButton
             className="action"
@@ -185,91 +191,84 @@ export default function ProfileSheet({
                 ? submitLabel || "保存并提交成绩"
                 : "保存资料"}
           </ActionButton>
-
-      </>}>
-
-        <Text className="description">
-          头像和昵称会显示在你参与的榜单中。
-        </Text>
-        <View className="profile-avatar-row">
-          <Button
-            className="avatar-picker"
-            openType="chooseAvatar"
-            disabled={busy}
-            onClick={() => {
-              avatarSelection.current?.();
-              avatarSelection.current = beginNativeAvatarSelection();
-            }}
-            onError={() => avatarSelection.current?.()}
-            onChooseAvatar={(event) => {
-              avatarSelection.current?.();
-              if (lock.current) return;
-              setAvatar(event.detail.avatarUrl);
-              setError("");
-            }}
-          >
-            {avatar ? (
-              <Image
-                className="person-avatar-image"
-                src={avatar}
-                mode="aspectFill"
-              />
-            ) : (
-              <Avatar
-                userId={profile.userId}
-                version={profile.avatarVersion}
-                name={profile.nickname || "群友"}
-              />
-            )}
-            <Text>选择头像</Text>
-          </Button>
-          {(avatar || profile.avatarVersion) && (
-            <Button
-              className="text-action"
-              disabled={busy}
-              onClick={removeAvatar}
-            >
-              {avatar ? "取消新头像" : "移除头像"}
-            </Button>
+        </>
+      }
+    >
+      <Text className="description">头像和昵称会显示在你参与的榜单中。</Text>
+      <View className="profile-avatar-row">
+        <Button
+          className="avatar-picker"
+          openType="chooseAvatar"
+          disabled={busy}
+          onClick={() => {
+            avatarSelection.current?.();
+            avatarSelection.current = beginNativeAvatarSelection();
+          }}
+          onError={() => avatarSelection.current?.()}
+          onChooseAvatar={(event) => {
+            avatarSelection.current?.();
+            if (lock.current) return;
+            setAvatar(event.detail.avatarUrl);
+            setError("");
+          }}
+        >
+          {avatar ? (
+            <Image
+              className="person-avatar-image"
+              src={avatar}
+              mode="aspectFill"
+            />
+          ) : (
+            <Avatar
+              userId={profile.userId}
+              version={profile.avatarVersion}
+              name={profile.nickname || "群友"}
+            />
           )}
-        </View>
-
-          <Text className="entry-label">昵称</Text>
-          <SheetInput
-            className="entry-control"
-            type="nickname"
-            name="nickname"
-            value={nickname}
-            maxlength={24}
-            placeholder="你在群里用的名字"
+          <Text>选择头像</Text>
+        </Button>
+        {(avatar || profile.avatarVersion) && (
+          <Button
+            className="text-action"
             disabled={busy}
-            onInput={(event) => {
-              if (lock.current) return;
-              setNickname(event.detail.value);
-              review.current = event.detail.value.trim()
-                ? "pending"
-                : "unchanged";
-              setError("");
-            }}
-            onNickNameReview={(event) => {
-              const result = event.detail as {
-                pass?: boolean;
-                timeout?: boolean;
-              };
-              if (!active.current) return;
-              supportsReview.current = true;
-              review.current = result.pass ? "passed" : "failed";
-              const message = result.timeout
-                ? "昵称检查超时，请重新输入后再试。"
-                : "这个昵称没有通过检查，请换一个。";
-              if (waiter.current)
-                waiter.current.finish(
-                  result.pass ? undefined : new Error(message),
-                );
-              else if (!result.pass) setError(message);
-            }}
-          />
+            onClick={removeAvatar}
+          >
+            {avatar ? "取消新头像" : "移除头像"}
+          </Button>
+        )}
+      </View>
 
+      <Text className="entry-label">昵称</Text>
+      <SheetInput
+        className="entry-control"
+        type="nickname"
+        name="nickname"
+        value={nickname}
+        maxlength={24}
+        placeholder="你在群里用的名字"
+        disabled={busy}
+        onInput={(event) => {
+          if (lock.current) return;
+          setNickname(event.detail.value);
+          review.current = event.detail.value.trim() ? "pending" : "unchanged";
+          setError("");
+        }}
+        onNickNameReview={(event) => {
+          const result = event.detail as {
+            pass?: boolean;
+            timeout?: boolean;
+          };
+          if (!active.current) return;
+          supportsReview.current = true;
+          review.current = result.pass ? "passed" : "failed";
+          const message = result.timeout
+            ? "昵称检查超时，请重新输入后再试。"
+            : "这个昵称没有通过检查，请换一个。";
+          if (waiter.current)
+            waiter.current.finish(result.pass ? undefined : new Error(message));
+          else if (!result.pass) setError(message);
+        }}
+      />
     </BottomSheet>
   );
 }

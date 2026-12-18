@@ -116,11 +116,27 @@ it("gives root-portal sheets their own theme and an opaque surface above page ch
   expect(sheet.nodes.find((item: any) => item.prop === "height")?.value).toBe(
     "var(--sheet-height)",
   );
+  const topMask = rules.find(
+    (node: any) => node.selector === ".profile-mask-top",
+  );
   expect(
-    sheet.nodes.find(
-      (item: any) => item.prop === "padding" || item.prop === "padding-bottom",
-    )?.value,
-  ).toContain("var(--sheet-keyboard-inset");
+    topMask.nodes.find((item: any) => item.prop === "align-items")?.value,
+  ).toBe("flex-start");
+  const topSheet = rules.find(
+    (node: any) => node.selector === ".profile-sheet-top",
+  );
+  expect(
+    topSheet.nodes.find((item: any) => item.prop === "max-height")?.value,
+  ).toBe("var(--sheet-max-height)");
+  const staticBody = rules.find(
+    (node: any) => node.selector === ".profile-sheet-static-body",
+  );
+  expect(
+    staticBody.nodes.find((item: any) => item.prop === "overflow-y")?.value,
+  ).toBe("auto");
+  expect(
+    staticBody.nodes.find((item: any) => item.prop === "min-height")?.value,
+  ).toBe("0");
   const body = rules.find(
     (node: any) => node.selector === ".profile-sheet-body",
   );

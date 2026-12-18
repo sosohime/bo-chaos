@@ -3,7 +3,11 @@ import BottomSheet, { SheetInput } from "./bottom-sheet";
 import { useEffect, useRef, useState } from "react";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide } from "@tarojs/taro";
-import type { GroupRankEntryDto, GroupRankProxyParticipantDto, GroupRankTemplate } from "@mono/types";
+import type {
+  GroupRankEntryDto,
+  GroupRankProxyParticipantDto,
+  GroupRankTemplate,
+} from "@mono/types";
 import { currentGroupGeneration, groupApi, newRequestId } from "../lib/api";
 import { singleRecord } from "../lib/record-policy";
 import { formatSubmittedAt } from "../lib/format";
@@ -48,7 +52,10 @@ export default function ProxySheet({
   const lock = useRef(false);
   const pending = useRef<{ key: string; requestId: string } | null>(null);
   const selected = participants.find((person) => person.id === selectedId);
-  const waitingForOriginal = template.entryMode === "single" && !!selectedId && historyReadyFor !== selectedId;
+  const waitingForOriginal =
+    template.entryMode === "single" &&
+    !!selectedId &&
+    historyReadyFor !== selectedId;
   useEffect(() => {
     active.current = true;
     return () => {
@@ -185,143 +192,233 @@ export default function ProxySheet({
       void run(() => groupApi.proxyRemove(boardId, entry.id), "正在删除…");
   }
   return (
-    <BottomSheet className="proxy-sheet" header={
+    <BottomSheet
+      className="proxy-sheet"
+      placement="top"
+      header={
         <View className="profile-heading">
-          <Text className="section-title">{selectedId ? "代填记录" : "帮群友记"}</Text>
+          <Text className="section-title">
+            {selectedId ? "代填记录" : "帮群友记"}
+          </Text>
           <Button className="text-action" disabled={busy} onClick={onClose}>
             关闭
           </Button>
         </View>
-      } footer={<>
-        {!writable && <Text className="entry-note">榜单已暂停或结束，暂时不能代填或修改成绩。</Text>}
-        <ActionButton className="action" disabled={busy || !writable || waitingForOriginal} loading={busy} pendingLabel={workingLabel} onClick={save}>
-          {busy ? "保存中…" : editing ? "保存修改" : "保存成绩"}
-        </ActionButton>
-        {editing && <Button className="text-action" disabled={busy} onClick={() => { if (template.entryMode === "single") onClose(); else { setEditing(null); setValue(""); setError(""); } }}>取消修改</Button>}
-      </>}>
-        {selectedId ? (<>
+      }
+      footer={
+        <>
+          {!writable && (
+            <Text className="entry-note">
+              榜单已暂停或结束，暂时不能代填或修改成绩。
+            </Text>
+          )}
+          <ActionButton
+            className="action"
+            disabled={busy || !writable || waitingForOriginal}
+            loading={busy}
+            pendingLabel={workingLabel}
+            onClick={save}
+          >
+            {busy ? "保存中…" : editing ? "保存修改" : "保存成绩"}
+          </ActionButton>
+          {editing && (
+            <Button
+              className="text-action"
+              disabled={busy}
+              onClick={() => {
+                if (template.entryMode === "single") onClose();
+                else {
+                  setEditing(null);
+                  setValue("");
+                  setError("");
+                }
+              }}
+            >
+              取消修改
+            </Button>
+          )}
+        </>
+      }
+    >
+      {selectedId ? (
+        <>
           <Text className="entry-label">记给谁</Text>
           <View className="entry-person proxy-person">
-            <Avatar userId={`proxy:${selectedId}`} name={selected?.displayName || "群友"} />
-            <Text className="entry-person-name">{selected?.displayName || "这个名字已不可代填"}</Text>
-            <Button className="text-action" disabled={busy} onClick={() => choose("")}>换个人</Button>
-          </View></>
-        ) : (
-          <View className="entry-field">
-            <Text className="entry-label">记给谁</Text>
-            <SheetInput
-              className="entry-control"
-              type="text"
-              value={name}
-              maxlength={24}
+            <Avatar
+              userId={`proxy:${selectedId}`}
+              name={selected?.displayName || "群友"}
+            />
+            <Text className="entry-person-name">
+              {selected?.displayName || "这个名字已不可代填"}
+            </Text>
+            <Button
+              className="text-action"
               disabled={busy}
-              placeholder="群友的名字"
-              onInput={(event) => {
-                if (!lock.current) { setName(event.detail.value); setNameError(""); }
-              }}
-            />
-            {nameError && <Text className="entry-error">{nameError}</Text>}
+              onClick={() => choose("")}
+            >
+              换个人
+            </Button>
           </View>
-        )}
-        {!selectedId && participants.length > 0 && (
-          <View className="entry-choose">
-            {participants.length === 1 ? (
-              <Button className="text-action" disabled={busy} onClick={() => choose(participants[0].id)}>
-                继续给{participants[0].displayName}记
+        </>
+      ) : (
+        <View className="entry-field">
+          <Text className="entry-label">记给谁</Text>
+          <SheetInput
+            className="entry-control"
+            type="text"
+            value={name}
+            maxlength={24}
+            disabled={busy}
+            placeholder="群友的名字"
+            onInput={(event) => {
+              if (!lock.current) {
+                setName(event.detail.value);
+                setNameError("");
+              }
+            }}
+          />
+          {nameError && <Text className="entry-error">{nameError}</Text>}
+        </View>
+      )}
+      {!selectedId && participants.length > 0 && (
+        <View className="entry-choose">
+          {participants.length === 1 ? (
+            <Button
+              className="text-action"
+              disabled={busy}
+              onClick={() => choose(participants[0].id)}
+            >
+              继续给{participants[0].displayName}记
+            </Button>
+          ) : (
+            <Picker
+              mode="selector"
+              range={participants.map((person) => person.displayName)}
+              disabled={busy}
+              onChange={(event) => {
+                const person = participants[Number(event.detail.value)];
+                if (person) choose(person.id);
+              }}
+            >
+              <Button className="text-action" disabled={busy}>
+                从已登记名字选择
               </Button>
-            ) : (
-              <Picker
-                mode="selector"
-                range={participants.map((person) => person.displayName)}
-                disabled={busy}
-                onChange={(event) => {
-                  const person = participants[Number(event.detail.value)];
-                  if (person) choose(person.id);
-                }}
-              >
-                <Button className="text-action" disabled={busy}>从已登记名字选择</Button>
-              </Picker>
-            )}
-          </View>
-        )}
-        <View className="entry-field score-entry">
-          <Text className="entry-label">{editing ? "修改成绩" : "成绩"}</Text>
-          <View className={`entry-value ${value.trim().length > 9 ? "entry-value-long" : ""}`}>
-            <SheetInput
-              type="digit"
-              value={value}
-              maxlength={13}
-              disabled={busy || !writable || waitingForOriginal}
-              placeholder="填写代填成绩"
-              placeholderClass="entry-placeholder"
-              onInput={(event) => {
-                if (!lock.current) { setValue(event.detail.value); setError(""); }
-              }}
-            />
-            {template.unit && <Text className="entry-unit">{template.unit}</Text>}
-          </View>
-          {editing && (
-            <View className="entry-edit-tools">
-              {template.aggregate === "max" && template.entryMode !== "single" && (
+            </Picker>
+          )}
+        </View>
+      )}
+      <View className="entry-field score-entry">
+        <Text className="entry-label">{editing ? "修改成绩" : "成绩"}</Text>
+        <View
+          className={`entry-value ${value.trim().length > 9 ? "entry-value-long" : ""}`}
+        >
+          <SheetInput
+            type="digit"
+            value={value}
+            maxlength={13}
+            disabled={busy || !writable || waitingForOriginal}
+            placeholder="填写代填成绩"
+            placeholderClass="entry-placeholder"
+            onInput={(event) => {
+              if (!lock.current) {
+                setValue(event.detail.value);
+                setError("");
+              }
+            }}
+          />
+          {template.unit && <Text className="entry-unit">{template.unit}</Text>}
+        </View>
+        {editing && (
+          <View className="entry-edit-tools">
+            {template.aggregate === "max" &&
+              template.entryMode !== "single" && (
                 <Text>本榜取最高一笔。其他更高的成绩仍会显示在榜上。</Text>
               )}
-              <Button className="text-action" ariaLabel="清空成绩" disabled={busy || !writable || !value}
-                onClick={() => { setValue(""); setError(""); }}>清空</Button>
-            </View>
-          )}
-          {error && <Text className="entry-error">{error}</Text>}
-        </View>
-        {selectedId && (
-          <View className="proxy-history">
-            <Button className="proxy-history-toggle" ariaLabel={historyOpen ? "收起代填历史" : "展开代填历史"} onClick={() => setHistoryOpen(!historyOpen)}><Text>代填历史</Text><Text>{historyOpen ? "⌄" : "›"}</Text></Button>
-            {(historyOpen || waitingForOriginal) && <>
-            {loading && <LoadStatus label="正在加载记录" compact />}
-            {historyError && (
-              <View>
-                <Text className="profile-error">{historyError}</Text>
-                <Button className="text-action" onClick={loadEntries}>
-                  重新加载
-                </Button>
-              </View>
-            )}
-            {historyOpen && !loading && !historyError && !entries.length && (
-              <Text className="description">你还没给这个名字记过成绩。</Text>
-            )}
-            {historyOpen && entries.map((entry) => (
-              <View className="proxy-history-row" key={entry.id}>
-                <View>
-                  <Text className="proxy-value">
-                    {entry.value} {template.unit}
-                  </Text>
-                  <Text className="note">
-                    {formatSubmittedAt(entry.createdAt)} · 我代填
-                  </Text>
-                </View>
-                <View className="proxy-history-actions">
-                  <Button
-                    className="text-action"
-                    disabled={busy || !writable}
-                    onClick={() => {
-                      setEditing(entry);
-                      setValue(entry.value);
-                      setError("");
-                    }}
-                  >
-                    修改
-                  </Button>
-                  <Button
-                    className="text-action"
-                    disabled={busy}
-                    onClick={() => remove(entry)}
-                  >
-                    删除
-                  </Button>
-                </View>
-              </View>
-            ))}</>}
-            {initialId === selectedId && selected && <Button className="text-action" disabled={busy} onClick={() => onClaim(selectedId)}>这是我</Button>}
+            <Button
+              className="text-action"
+              ariaLabel="清空成绩"
+              disabled={busy || !writable || !value}
+              onClick={() => {
+                setValue("");
+                setError("");
+              }}
+            >
+              清空
+            </Button>
           </View>
         )}
+        {error && <Text className="entry-error">{error}</Text>}
+      </View>
+      {selectedId && (
+        <View className="proxy-history">
+          <Button
+            className="proxy-history-toggle"
+            ariaLabel={historyOpen ? "收起代填历史" : "展开代填历史"}
+            onClick={() => setHistoryOpen(!historyOpen)}
+          >
+            <Text>代填历史</Text>
+            <Text>{historyOpen ? "⌄" : "›"}</Text>
+          </Button>
+          {(historyOpen || waitingForOriginal) && (
+            <>
+              {loading && <LoadStatus label="正在加载记录" compact />}
+              {historyError && (
+                <View>
+                  <Text className="profile-error">{historyError}</Text>
+                  <Button className="text-action" onClick={loadEntries}>
+                    重新加载
+                  </Button>
+                </View>
+              )}
+              {historyOpen && !loading && !historyError && !entries.length && (
+                <Text className="description">你还没给这个名字记过成绩。</Text>
+              )}
+              {historyOpen &&
+                entries.map((entry) => (
+                  <View className="proxy-history-row" key={entry.id}>
+                    <View>
+                      <Text className="proxy-value">
+                        {entry.value} {template.unit}
+                      </Text>
+                      <Text className="note">
+                        {formatSubmittedAt(entry.createdAt)} · 我代填
+                      </Text>
+                    </View>
+                    <View className="proxy-history-actions">
+                      <Button
+                        className="text-action"
+                        disabled={busy || !writable}
+                        onClick={() => {
+                          setEditing(entry);
+                          setValue(entry.value);
+                          setError("");
+                        }}
+                      >
+                        修改
+                      </Button>
+                      <Button
+                        className="text-action"
+                        disabled={busy}
+                        onClick={() => remove(entry)}
+                      >
+                        删除
+                      </Button>
+                    </View>
+                  </View>
+                ))}
+            </>
+          )}
+          {initialId === selectedId && selected && (
+            <Button
+              className="text-action"
+              disabled={busy}
+              onClick={() => onClaim(selectedId)}
+            >
+              这是我
+            </Button>
+          )}
+        </View>
+      )}
     </BottomSheet>
   );
 }

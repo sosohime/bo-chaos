@@ -122,7 +122,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 10px 0 12px;
+  margin: 10px 20px 6px;
   padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
@@ -138,7 +138,7 @@
 }
 .recommendation-search-clear { flex: none; padding: 0 4px; font-size: 12px; color: var(--text-secondary); }
 .recommendation-selected { flex: none; color: var(--text-secondary); font-size: 13px; }
-.recommendation-compose-step { padding-top: 8px; }
+.recommendation-compose-step { padding-top: 2px; }
 .recommendation-selected-card {
   display: flex;
   align-items: center;
@@ -157,7 +157,7 @@
   line-height: 1.4;
 }
 .recommendation-selected-card .text-action { flex: none; color: var(--accent-readable, var(--accent)); }
-.recommendation-composer { padding: 14px 0 4px; }
+.recommendation-composer { padding: 10px 0 2px; }
 .recommendation-note-heading {
   display: flex;
   align-items: baseline;
@@ -184,5 +184,3 @@
   resize: none;
 }
 .recommendation-note-field:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
-.profile-keyboard-open .recommendation-compose-step { padding-top: 4px; }
-.profile-keyboard-open .recommendation-composer { padding: 10px 0 2px; }
