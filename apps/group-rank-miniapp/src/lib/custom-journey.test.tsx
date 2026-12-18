@@ -3112,6 +3112,9 @@ it("keeps the create action above an overlay keyboard and does not double-inset 
   });
   await mountCreate();
   await input("榜单名称", "验收临时榜");
+  await act(async () =>
+    state.fields.get("榜单名称")!.onFocus({ detail: { height: 0 } }),
+  );
   await act(async () => state.keyboardChanged({ height: 320 }));
   const frame = () => container.querySelector(".create-screen") as HTMLElement;
   const page = () => container.querySelector(".create-page") as HTMLElement;
@@ -3155,6 +3158,9 @@ it("holds the create keyboard until save is invoked, then dismisses it and saves
     await mountCreate();
     await input("榜单名称", "验收临时榜");
     expect(state.fields.get("榜单名称")?.holdKeyboard).toBe(true);
+    await act(async () =>
+      state.fields.get("榜单名称")!.onFocus({ detail: { height: 280 } }),
+    );
     await act(async () => state.keyboardChanged({ height: 280 }));
     await click("保存并继续");
     expect(hide).toHaveBeenCalledTimes(1);
@@ -3165,6 +3171,134 @@ it("holds the create keyboard until save is invoked, then dismisses it and saves
         ?.classList.contains("create-keyboard-open"),
     ).toBe(false);
     expect(container.textContent).toContain("发到微信群");
+  } finally {
+    taro.hideKeyboard = original;
+  }
+});
+
+it("falls back on create input blur, ignores delayed positive heights, and keeps rapid field switches smooth", async () => {
+  state.windowInfo.mockReturnValue({
+    windowHeight: 844,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
+  await mountCreate();
+  const name = state.fields.get("榜单名称")!;
+  const unit = state.fields.get("选填")!;
+  const frame = () => container.querySelector(".create-screen") as HTMLElement;
+  const page = () => container.querySelector(".create-page") as HTMLElement;
+  vi.useFakeTimers();
+  try {
+    // Switching directly between fields keeps the dock lifted and ignores stale zero-height from the prior field.
+    await act(async () => name.onFocus({ detail: { height: 320 } }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(true);
+    await act(async () => name.onBlur({ detail: { value: "" } }));
+    await act(async () => unit.onFocus({ detail: { height: 0 } }));
+    await act(async () =>
+      name.onKeyboardHeightChange({ detail: { height: 0 } }),
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(frame().classList.contains("create-keyboard-open")).toBe(true);
+    expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+      "320px",
+    );
+
+    // Blurring without a host zero-height event falls back cleanly and ignores delayed positive heights.
+    await act(async () => unit.onBlur({ detail: { value: "" } }));
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+    expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+      "0px",
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+      unit.onKeyboardHeightChange({ detail: { height: 320 } });
+      state.keyboardChanged({ height: 320 });
+    });
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+    expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+      "0px",
+    );
+
+    // Expired cached heights (>500ms) are not consumed by a later zero-height focus.
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    await act(async () => name.onFocus({ detail: { height: 0 } }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+
+    // Genuine height-before-focus within the 500ms window still lifts the dock.
+    await act(async () => name.onBlur({ detail: { value: "" } }));
+    await act(async () => {
+      vi.advanceTimersByTime(150);
+    });
+    await act(async () => state.keyboardChanged({ height: 310 }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+    await act(async () => name.onFocus({ detail: { height: 0 } }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(true);
+    expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+      "310px",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("dismisses create keyboard on board kind switch and ignores late heights after save failure", async () => {
+  const taro = (await import("@tarojs/taro")).default;
+  const original = taro.hideKeyboard;
+  const hide = vi.fn(async () => ({ errMsg: "hideKeyboard:ok" }));
+  taro.hideKeyboard = hide;
+  state.windowInfo.mockReturnValue({
+    windowHeight: 844,
+    windowWidth: 390,
+    statusBarHeight: 44,
+  });
+  state.entry = { kind: "group-tool" };
+  try {
+    await mountCreate();
+    const unit = state.fields.get("选填")!;
+    const frame = () =>
+      container.querySelector(".create-screen") as HTMLElement;
+    const page = () => container.querySelector(".create-page") as HTMLElement;
+
+    await act(async () => unit.onFocus({ detail: { height: 300 } }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(true);
+
+    await click("好物推荐榜");
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+    expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+      "0px",
+    );
+
+    // Late positive height from the unmounted unit field or global event must not re-float the dock.
+    await act(async () => {
+      unit.onKeyboardHeightChange({ detail: { height: 300 } });
+      state.keyboardChanged({ height: 300 });
+    });
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+
+    // Late positive height after save() fails also cannot re-float the dock.
+    await click("成绩榜");
+    await input("榜单名称", "群补剂");
+    const name = state.fields.get("榜单名称")!;
+    await act(async () => name.onFocus({ detail: { height: 300 } }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(true);
+    state.createDraft.mockRejectedValueOnce(new Error("网络波动"));
+    await click("创建榜单");
+    expect(hide).toHaveBeenCalledTimes(3);
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+    await act(async () => state.keyboardChanged({ height: 300 }));
+    expect(frame().classList.contains("create-keyboard-open")).toBe(false);
+    expect(page().style.getPropertyValue("--create-keyboard-inset")).toBe(
+      "0px",
+    );
   } finally {
     taro.hideKeyboard = original;
   }
