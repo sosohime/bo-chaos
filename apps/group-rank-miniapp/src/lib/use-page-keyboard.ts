@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Taro from "@tarojs/taro";
 import { sheetViewportHeight } from "./sheet-viewport";
-
-const PENDING_HEIGHT_TTL_MS = 500;
-const BLUR_FALLBACK_MS = 120;
+import { useKeyboardOwner } from "./keyboard-owner";
 
 function windowHeight() {
   try {
@@ -20,128 +18,23 @@ export function usePageKeyboard() {
     keyboard: 0,
   }));
   const resting = useRef(viewport.window);
-  const keyboardRef = useRef(0);
-  const focusedField = useRef("");
-  const awaitingHeight = useRef(false);
-  const blurGraceField = useRef("");
-  const pendingHeights = useRef(
-    new Map<string, { height: number; at: number }>(),
-  );
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const alive = useRef(true);
-
-  const clearBlurTimer = () => {
-    if (!blurTimer.current) return;
-    clearTimeout(blurTimer.current);
-    blurTimer.current = null;
-  };
-
-  const applyKeyboard = (nextHeight: number) => {
-    const current = windowHeight();
-    resting.current = Math.max(resting.current, current);
-    keyboardRef.current = nextHeight;
-    setViewport({ window: current, keyboard: nextHeight });
-  };
+  const owner = useKeyboardOwner({
+    applyHeight: (nextHeight) => {
+      const current = windowHeight();
+      resting.current = Math.max(resting.current, current);
+      setViewport({ window: current, keyboard: nextHeight });
+    },
+  });
 
   const reset = () => {
-    clearBlurTimer();
-    blurGraceField.current = "";
-    focusedField.current = "";
-    pendingHeights.current.clear();
-    keyboardRef.current = 0;
     resting.current = windowHeight();
-    setViewport({ window: resting.current, keyboard: 0 });
-  };
-
-  const reportFocus = (height?: number, fieldId?: string) => {
-    clearBlurTimer();
-    blurGraceField.current = "";
-    if (fieldId) focusedField.current = fieldId;
-    const positiveFocusHeight =
-      height !== undefined && Number.isFinite(height) && height > 0
-        ? Math.round(height)
-        : 0;
-    let nextHeight = positiveFocusHeight;
-    if (!nextHeight) {
-      const now = Date.now();
-      const fieldPending = fieldId
-        ? pendingHeights.current.get(fieldId)
-        : undefined;
-      const globalPending = pendingHeights.current.get("");
-      const chosen =
-        fieldPending && now - fieldPending.at <= PENDING_HEIGHT_TTL_MS
-          ? fieldPending
-          : globalPending && now - globalPending.at <= PENDING_HEIGHT_TTL_MS
-            ? globalPending
-            : undefined;
-      nextHeight = chosen?.height ?? 0;
-    }
-    // Borrow the previous height for layout only, until this field reports one.
-    awaitingHeight.current = !nextHeight;
-    pendingHeights.current.clear();
-    applyKeyboard(nextHeight || keyboardRef.current);
-  };
-
-  const reportHeight = (height?: number, fieldId?: string) => {
-    if (height === undefined) return;
-    const nextHeight = Number.isFinite(height)
-      ? Math.max(0, Math.round(height))
-      : 0;
-    if (!nextHeight) {
-      if (fieldId && focusedField.current && focusedField.current !== fieldId)
-        return;
-      clearBlurTimer();
-      blurGraceField.current = "";
-      // A global close can still belong to the previous keyboard.
-      if (fieldId || !awaitingHeight.current) focusedField.current = "";
-      pendingHeights.current.clear();
-      applyKeyboard(0);
-      return;
-    }
-    if (!focusedField.current) {
-      if (
-        !blurGraceField.current ||
-        (fieldId && fieldId !== blurGraceField.current)
-      ) {
-        pendingHeights.current.set(fieldId || "", {
-          height: nextHeight,
-          at: Date.now(),
-        });
-      }
-      return;
-    }
-    if (fieldId && fieldId !== focusedField.current) {
-      pendingHeights.current.set(fieldId, {
-        height: nextHeight,
-        at: Date.now(),
-      });
-      return;
-    }
-    awaitingHeight.current = false;
-    pendingHeights.current.clear();
-    applyKeyboard(nextHeight);
-  };
-
-  const reportBlur = (fieldId: string) => {
-    if (focusedField.current !== fieldId) return;
-    focusedField.current = "";
-    blurGraceField.current = fieldId;
-    pendingHeights.current.delete(fieldId);
-    pendingHeights.current.delete("");
-    clearBlurTimer();
-    blurTimer.current = setTimeout(() => {
-      blurTimer.current = null;
-      if (!alive.current || focusedField.current) return;
-      blurGraceField.current = "";
-      pendingHeights.current.clear();
-      applyKeyboard(0);
-    }, BLUR_FALLBACK_MS);
+    owner.reset();
   };
 
   useEffect(() => {
-    alive.current = true;
+    owner.mount();
     const keyboardChanged = ({ height }: { height: number }) =>
-      reportHeight(height);
+      owner.reportHeight(height);
     const resized = ({
       size,
     }: {
@@ -153,26 +46,36 @@ export function usePageKeyboard() {
     Taro.onKeyboardHeightChange?.(keyboardChanged);
     Taro.onWindowResize?.(resized);
     return () => {
-      alive.current = false;
-      clearBlurTimer();
-      pendingHeights.current.clear();
+      owner.dispose();
       Taro.offKeyboardHeightChange?.(keyboardChanged);
       Taro.offWindowResize?.(
         resized as unknown as Parameters<typeof Taro.offWindowResize>[0],
       );
     };
-  }, []);
+  }, [owner]);
 
-  const fieldProps = (fieldId: string) => ({
+  const fieldProps = (fieldId: string, disabled = false) => ({
+    onClick: () => {
+      if (!disabled) owner.reportIntent(fieldId);
+    },
     onFocus: (event: { detail?: { height?: number } }) => {
       const height = event?.detail?.height;
-      reportFocus(height && height > 0 ? height : undefined, fieldId);
+      owner.reportFocus(height && height > 0 ? height : undefined, fieldId);
     },
     onBlur: () => {
-      reportBlur(fieldId);
+      owner.reportBlur(fieldId);
     },
     onKeyboardHeightChange: (event: { detail?: { height?: number } }) => {
-      reportHeight(event?.detail?.height, fieldId);
+      owner.reportHeight(event?.detail?.height, fieldId);
+    },
+  });
+
+  const fieldContainerProps = (fieldId: string, disabled = false) => ({
+    onTouchStart: () => {
+      if (!disabled) owner.reportIntent(fieldId);
+    },
+    onTouchCancel: () => {
+      owner.cancelIntent(fieldId);
     },
   });
 
@@ -188,6 +91,8 @@ export function usePageKeyboard() {
     ),
     open: viewport.keyboard > 0,
     reset,
+    confirmInput: owner.confirmInput,
     fieldProps,
+    fieldContainerProps,
   };
 }

@@ -336,7 +336,10 @@ export default function Create() {
             </View>
           )}
           <View className="definition-fields">
-            <View className="entry-field name-field">
+            <View
+              className="entry-field name-field"
+              {...keyboard.fieldContainerProps("name", busy || prefillLoading)}
+            >
               <Text className="entry-label">榜单名称</Text>
               <Input
                 className="entry-control name-input"
@@ -346,13 +349,20 @@ export default function Create() {
                 maxlength={24}
                 placeholder={recommendation ? "例如：鼠标推荐榜" : "榜单名称"}
                 disabled={busy || prefillLoading}
-                {...keyboard.fieldProps("name")}
-                onInput={(event) => change("name", event.detail.value)}
+                {...keyboard.fieldProps("name", busy || prefillLoading)}
+                onInput={(event) => {
+                  keyboard.confirmInput("name");
+                  change("name", event.detail.value);
+                }}
               />
               {nameError && <Text className="entry-error">{nameError}</Text>}
             </View>
             {recommendation ? (
-              <View key="description" className="unit-field entry-field">
+              <View
+                key="description"
+                className="unit-field entry-field"
+                {...keyboard.fieldContainerProps("description", busy)}
+              >
                 <Text className="entry-label">简介</Text>
                 <Input
                   className="entry-control"
@@ -362,15 +372,23 @@ export default function Create() {
                   maxlength={120}
                   placeholder="选填"
                   disabled={busy}
-                  {...keyboard.fieldProps("description")}
+                  {...keyboard.fieldProps("description", busy)}
                   onInput={(event) => {
+                    keyboard.confirmInput("description");
                     setDescription(event.detail.value);
                     setError("");
                   }}
                 />
               </View>
             ) : (
-              <View key="unit" className="unit-field entry-field">
+              <View
+                key="unit"
+                className="unit-field entry-field"
+                {...keyboard.fieldContainerProps(
+                  "unit",
+                  busy || prefillLoading,
+                )}
+              >
                 <Text className="entry-label">单位</Text>
                 <Input
                   className="entry-control"
@@ -380,8 +398,11 @@ export default function Create() {
                   maxlength={12}
                   placeholder="选填"
                   disabled={busy || prefillLoading}
-                  {...keyboard.fieldProps("unit")}
-                  onInput={(event) => change("unit", event.detail.value)}
+                  {...keyboard.fieldProps("unit", busy || prefillLoading)}
+                  onInput={(event) => {
+                    keyboard.confirmInput("unit");
+                    change("unit", event.detail.value);
+                  }}
                 />
               </View>
             )}

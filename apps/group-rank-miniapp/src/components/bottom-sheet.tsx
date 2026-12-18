@@ -26,104 +26,111 @@ import {
 import { paletteStyle } from "../lib/palette";
 import { FrameAccent, FrameTheme } from "./page-frame";
 import { useViewport, viewportStyle } from "../lib/viewport";
+import { useKeyboardOwner } from "../lib/keyboard-owner";
 
+const noop = () => {};
 const KeyboardContext = createContext<{
+  reportIntent: (fieldId: string) => void;
+  cancelIntent: (fieldId: string) => void;
   reportFocus: (height?: number, fieldId?: string) => void;
+  confirmInput: (fieldId: string) => void;
   reportHeight: (height?: number, fieldId?: string) => void;
   reportBlur: (fieldId: string) => void;
   releaseField: (fieldId: string) => void;
 }>({
-  reportFocus: () => {},
-  reportHeight: () => {},
-  reportBlur: () => {},
-  releaseField: () => {},
+  reportIntent: noop,
+  cancelIntent: noop,
+  reportFocus: noop,
+  confirmInput: noop,
+  reportHeight: noop,
+  reportBlur: noop,
+  releaseField: noop,
 });
 let fieldSequence = 0;
-const SheetMeasureContext = createContext<() => void>(() => {});
+const SheetMeasureContext = createContext<() => void>(noop);
 export const useSheetLayout = () => useContext(SheetMeasureContext);
 
-function useSheetKeyboardField() {
-  const { reportFocus, reportHeight, reportBlur, releaseField } =
-    useContext(KeyboardContext);
+function useSheetFieldBindings<
+  E extends {
+    disabled?: boolean;
+    onFocus?: (event: any) => void;
+    onBlur?: (event: any) => void;
+    onInput?: (event: any) => void;
+    onClick?: (event: any) => void;
+    onKeyboardHeightChange?: (event: any) => void;
+  },
+>(props: E) {
+  const ctx = useContext(KeyboardContext);
   const [id] = useState(() => `sheet-field-${++fieldSequence}`);
-  const releaseRef = useRef(releaseField);
-  releaseRef.current = releaseField;
+  const releaseRef = useRef(ctx.releaseField);
+  releaseRef.current = ctx.releaseField;
   useEffect(() => () => releaseRef.current(id), [id]);
   return {
-    id,
-    reportFocus: (height?: number) => reportFocus(height, id),
-    reportHeight: (height?: number) => reportHeight(height, id),
-    reportBlur: () => reportBlur(id),
+    wrapper: {
+      id,
+      onTouchStart: () => {
+        if (!props.disabled) ctx.reportIntent(id);
+      },
+      onTouchCancel: () => ctx.cancelIntent(id),
+    },
+    field: {
+      ...props,
+      onClick: (event: any) => {
+        if (!props.disabled) ctx.reportIntent(id);
+        if (props.onClick) props.onClick(event);
+      },
+      onFocus: (event: any) => {
+        ctx.reportFocus(
+          event.detail.height > 0 ? event.detail.height : undefined,
+          id,
+        );
+        if (props.onFocus) props.onFocus(event);
+      },
+      onInput: (event: any) => {
+        ctx.confirmInput(id);
+        if (props.onInput) props.onInput(event);
+      },
+      onBlur: (event: any) => {
+        ctx.reportBlur(id);
+        if (props.onBlur) props.onBlur(event);
+      },
+      onKeyboardHeightChange: (event: any) => {
+        ctx.reportHeight(event.detail.height, id);
+        if (props.onKeyboardHeightChange) props.onKeyboardHeightChange(event);
+      },
+    },
   };
 }
 
 /** Sheet inputs leave all keyboard movement to their shared viewport owner. */
-export function SheetInput({
-  onFocus,
-  onBlur,
-  onKeyboardHeightChange,
-  ...props
-}: ComponentProps<typeof Input>) {
-  const { id, reportFocus, reportHeight, reportBlur } = useSheetKeyboardField();
+export function SheetInput(props: ComponentProps<typeof Input>) {
+  const { wrapper, field } = useSheetFieldBindings(props);
   return (
-    <View className="sheet-input" id={id}>
+    <View className="sheet-input" {...wrapper}>
       <Input
-        {...props}
+        {...field}
         className={`sheet-native-input ${props.className || ""}`}
         adjustPosition={false}
         holdKeyboard
         cursorSpacing={16}
         confirmType="done"
-        onFocus={(event) => {
-          reportFocus(
-            event.detail.height > 0 ? event.detail.height : undefined,
-          );
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          reportBlur();
-          onBlur?.(event);
-        }}
-        onKeyboardHeightChange={(event) => {
-          reportHeight(event.detail.height);
-          onKeyboardHeightChange?.(event);
-        }}
       />
     </View>
   );
 }
 
-export function SheetTextarea({
-  onFocus,
-  onBlur,
-  onKeyboardHeightChange,
-  ...props
-}: ComponentProps<typeof Textarea>) {
-  const { id, reportFocus, reportHeight, reportBlur } = useSheetKeyboardField();
+export function SheetTextarea(props: ComponentProps<typeof Textarea>) {
+  const { wrapper, field } = useSheetFieldBindings(props);
   return (
-    <View id={id}>
+    <View {...wrapper}>
       <Textarea
-        {...props}
+        {...field}
         adjustPosition={false}
         holdKeyboard
         fixed
         showConfirmBar={false}
         cursorSpacing={16}
         disableDefaultPadding
-        onFocus={(event) => {
-          reportFocus(
-            event.detail.height > 0 ? event.detail.height : undefined,
-          );
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          reportBlur();
-          onBlur?.(event);
-        }}
-        onKeyboardHeightChange={(event) => {
-          reportHeight(event.detail.height);
-          onKeyboardHeightChange?.(event);
-        }}
       />
     </View>
   );
@@ -142,9 +149,6 @@ function windowMetrics() {
     return { windowHeight: 0, windowWidth: 0, statusBarHeight: 0 };
   }
 }
-
-const PENDING_HEIGHT_TTL_MS = 500;
-const BLUR_FALLBACK_MS = 120;
 
 /** PageFrame freezes the background; this owner fits controls above the keyboard. */
 export default function BottomSheet({
@@ -184,55 +188,66 @@ export default function BottomSheet({
   const resting = useRef(metrics);
   const metricsRef = useRef(metrics);
   const [keyboard, setKeyboard] = useState(0);
-  const keyboardRef = useRef(0);
   const [focusAnchor, setFocusAnchor] = useState("");
-  const focusedField = useRef("");
-  const awaitingHeight = useRef(false);
-  const blurGraceField = useRef("");
-  const releasedFields = useRef(new Set<string>());
-  const pendingHeights = useRef(
-    new Map<string, { height: number; at: number }>(),
-  );
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const alive = useRef(true);
   const scrollIntent = useRef(0);
-  const keyboardEpoch = useRef(0);
-  const clearBlurTimer = () => {
-    if (blurTimer.current !== null) {
-      clearTimeout(blurTimer.current);
-      blurTimer.current = null;
-    }
-  };
-  const revealFocus = (fieldId: string, epoch: number) => {
-    const intent = ++scrollIntent.current;
-    setFocusAnchor("");
-    const reveal = () => {
-      if (
-        alive.current &&
-        intent === scrollIntent.current &&
-        focusedField.current === fieldId &&
-        keyboardEpoch.current === epoch &&
-        keyboardRef.current > 0
-      )
-        setFocusAnchor(fieldId);
-    };
-    if (typeof Taro.nextTick === "function") Taro.nextTick(reveal);
-    else void Promise.resolve().then(reveal);
-  };
+  const scheduleFocusCheckRef = useRef(() => {});
+  const owner = useKeyboardOwner({
+    applyHeight: (nextHeight) => {
+      const heightChanged = nextHeight !== owner.keyboard;
+      const next = windowMetrics();
+      const windowChanged =
+        next.windowHeight !== metricsRef.current.windowHeight ||
+        next.windowWidth !== metricsRef.current.windowWidth ||
+        next.statusBarHeight !== metricsRef.current.statusBarHeight;
+      if (heightChanged) setKeyboard(nextHeight);
+      if (windowChanged) {
+        metricsRef.current = next;
+        setMetrics(next);
+      }
+      return { heightChanged, windowChanged };
+    },
+    onReset: () => {
+      ++scrollIntent.current;
+      setFocusAnchor("");
+    },
+    onBlurStart: () => {
+      ++scrollIntent.current;
+    },
+    onFocusStable: () => scheduleFocusCheckRef.current(),
+  });
+  const revealFocus = useCallback(
+    (fieldId: string, epoch: number) => {
+      const intent = ++scrollIntent.current;
+      setFocusAnchor("");
+      const reveal = () => {
+        if (
+          owner.alive &&
+          intent === scrollIntent.current &&
+          owner.focused === fieldId &&
+          owner.epoch === epoch &&
+          owner.keyboard > 0
+        )
+          setFocusAnchor(fieldId);
+      };
+      if (typeof Taro.nextTick === "function") Taro.nextTick(reveal);
+      else void Promise.resolve().then(reveal);
+    },
+    [owner],
+  );
   const checkFocusVisibility = useCallback(() => {
     if (typeof Taro.createSelectorQuery !== "function") return;
-    const fieldId = focusedField.current;
-    const epoch = keyboardEpoch.current;
-    if (!alive.current || keyboardRef.current <= 0 || !fieldId) return;
+    const fieldId = owner.focused;
+    const epoch = owner.epoch;
+    if (!owner.alive || owner.keyboard <= 0 || !fieldId) return;
     const query = Taro.createSelectorQuery();
     query.select(`#${sheetId}-body`).boundingClientRect();
     query.select(`#${fieldId}`).boundingClientRect();
     query.exec((boxes) => {
       if (
-        !alive.current ||
-        keyboardRef.current <= 0 ||
-        focusedField.current !== fieldId ||
-        keyboardEpoch.current !== epoch
+        !owner.alive ||
+        owner.keyboard <= 0 ||
+        owner.focused !== fieldId ||
+        owner.epoch !== epoch
       )
         return;
       const [body, field] = boxes as ({ top: number; bottom: number } | null)[];
@@ -247,26 +262,27 @@ export default function BottomSheet({
       )
         revealFocus(fieldId, epoch);
     });
-  }, [sheetId]);
+  }, [owner, revealFocus, sheetId]);
   const scheduleFocusCheck = useCallback(() => {
     if (typeof Taro.createSelectorQuery !== "function") return;
     const run = () => {
-      if (alive.current) checkFocusVisibility();
+      if (owner.alive) checkFocusVisibility();
     };
     if (typeof Taro.nextTick === "function") Taro.nextTick(run);
     else void Promise.resolve().then(run);
-  }, [checkFocusVisibility]);
+  }, [checkFocusVisibility, owner]);
+  scheduleFocusCheckRef.current = scheduleFocusCheck;
   const measure = useCallback(() => {
     if (typeof Taro.createSelectorQuery !== "function") {
       setNaturalHeight(0);
       return;
     }
     Taro.nextTick(() => {
-      if (!alive.current) return;
+      if (!owner.alive) return;
       // A footer error/spinner or focus change can clip the active field while
       // the keyboard stays open. Reveal only if the field is actually clipped;
       // never overwrite the measured resting height with compact keyboard sizes.
-      if (keyboardRef.current > 0) {
+      if (owner.keyboard > 0) {
         checkFocusVisibility();
         return;
       }
@@ -274,7 +290,7 @@ export default function BottomSheet({
       for (const part of ["header", "content", "footer"])
         query.select(`#${sheetId}-${part}`).boundingClientRect();
       query.exec((boxes) => {
-        if (!alive.current || keyboardRef.current > 0) return;
+        if (!owner.alive || owner.keyboard > 0) return;
         const total = boxes.reduce(
           (sum: number, box: { height?: number } | null) =>
             sum + (box?.height || 0),
@@ -286,148 +302,20 @@ export default function BottomSheet({
           );
       });
     });
-  }, [checkFocusVisibility, sheetId]);
+  }, [checkFocusVisibility, owner, sheetId]);
   useLayoutEffect(measure);
 
-  const applyKeyboard = (nextHeight: number) => {
-    const heightChanged = nextHeight !== keyboardRef.current;
-    const next = windowMetrics();
-    const windowChanged =
-      next.windowHeight !== metricsRef.current.windowHeight ||
-      next.windowWidth !== metricsRef.current.windowWidth ||
-      next.statusBarHeight !== metricsRef.current.statusBarHeight;
-    if (heightChanged) {
-      keyboardRef.current = nextHeight;
-      setKeyboard(nextHeight);
-    }
-    if (windowChanged) {
-      metricsRef.current = next;
-      setMetrics(next);
-    }
-    return { heightChanged, windowChanged };
-  };
-  const resetKeyboard = (keepFocus = false) => {
-    clearBlurTimer();
-    blurGraceField.current = "";
-    if (!keepFocus) focusedField.current = "";
-    pendingHeights.current.clear();
-    ++keyboardEpoch.current;
-    ++scrollIntent.current;
-    setFocusAnchor("");
-    applyKeyboard(0);
-  };
-  const reportFocus = (height?: number, fieldId?: string) => {
-    if (fieldId && releasedFields.current.has(fieldId)) return;
-    clearBlurTimer();
-    blurGraceField.current = "";
-    ++keyboardEpoch.current;
-    const focusChanged = !!fieldId && fieldId !== focusedField.current;
-    if (fieldId) focusedField.current = fieldId;
-    const positiveFocusHeight =
-      height !== undefined && Number.isFinite(height) && height > 0
-        ? Math.round(height)
-        : 0;
-    let nextHeight = positiveFocusHeight;
-    if (!nextHeight) {
-      const now = Date.now();
-      const fieldPending = fieldId
-        ? pendingHeights.current.get(fieldId)
-        : undefined;
-      const globalPending = pendingHeights.current.get("");
-      const chosen =
-        fieldPending && now - fieldPending.at <= PENDING_HEIGHT_TTL_MS
-          ? fieldPending
-          : globalPending && now - globalPending.at <= PENDING_HEIGHT_TTL_MS
-            ? globalPending
-            : undefined;
-      nextHeight = chosen?.height ?? 0;
-    }
-    // Borrow the previous height for layout only, until this field reports one.
-    awaitingHeight.current = !nextHeight;
-    nextHeight ||= keyboardRef.current;
-    pendingHeights.current.clear();
-    const { heightChanged, windowChanged } = applyKeyboard(nextHeight);
-    if (nextHeight > 0 && focusChanged && !heightChanged && !windowChanged)
-      scheduleFocusCheck();
-  };
-  const reportHeight = (height?: number, fieldId?: string) => {
-    if (fieldId && releasedFields.current.has(fieldId)) return;
-    if (height === undefined) return;
-    const nextHeight = Number.isFinite(height)
-      ? Math.max(0, Math.round(height))
-      : 0;
-    if (!nextHeight) {
-      if (fieldId && focusedField.current && focusedField.current !== fieldId)
-        return;
-      // A global close can still belong to the previous keyboard.
-      resetKeyboard(!fieldId && awaitingHeight.current);
-      return;
-    }
-    if (!focusedField.current) {
-      // Positive height without an active owner cannot lift or reopen the sheet;
-      // cache briefly for height-before-focus hosts, ignoring duplicate heights
-      // from a field currently in its blur grace window.
-      if (
-        !blurGraceField.current ||
-        (fieldId && fieldId !== blurGraceField.current)
-      ) {
-        pendingHeights.current.set(fieldId || "", {
-          height: nextHeight,
-          at: Date.now(),
-        });
-      }
-      return;
-    }
-    if (fieldId && fieldId !== focusedField.current) {
-      pendingHeights.current.set(fieldId, {
-        height: nextHeight,
-        at: Date.now(),
-      });
-      return;
-    }
-    awaitingHeight.current = false;
-    pendingHeights.current.clear();
-    applyKeyboard(nextHeight);
-  };
-  const reportBlur = (fieldId: string) => {
-    if (releasedFields.current.has(fieldId) || focusedField.current !== fieldId)
-      return;
-    focusedField.current = "";
-    blurGraceField.current = fieldId;
-    pendingHeights.current.delete(fieldId);
-    pendingHeights.current.delete("");
-    ++keyboardEpoch.current;
-    ++scrollIntent.current;
-    clearBlurTimer();
-    blurTimer.current = setTimeout(() => {
-      blurTimer.current = null;
-      if (!alive.current || focusedField.current) return;
-      blurGraceField.current = "";
-      pendingHeights.current.clear();
-      ++keyboardEpoch.current;
-      ++scrollIntent.current;
-      setFocusAnchor("");
-      applyKeyboard(0);
-    }, BLUR_FALLBACK_MS);
-  };
-  const releaseField = (fieldId: string) => {
-    releasedFields.current.add(fieldId);
-    pendingHeights.current.delete(fieldId);
-    if (
-      !alive.current ||
-      (focusedField.current !== fieldId && blurGraceField.current !== fieldId)
-    )
-      return;
-    resetKeyboard();
-  };
   const dismissKeyboard = () => {
-    if (keyboardRef.current <= 0) return;
+    if (owner.keyboard <= 0) {
+      owner.clearIntent();
+      return;
+    }
     const hide = Taro.hideKeyboard;
     if (typeof hide !== "function") {
-      resetKeyboard();
+      owner.reset();
       return;
     }
-    const epoch = keyboardEpoch.current;
+    const epoch = owner.epoch;
     let result: unknown;
     try {
       result = hide();
@@ -436,15 +324,15 @@ export default function BottomSheet({
     }
     void Promise.resolve(result)
       .then(() => {
-        if (!alive.current || keyboardEpoch.current !== epoch) return;
-        if (keyboardRef.current > 0) resetKeyboard();
+        if (!owner.alive || owner.epoch !== epoch) return;
+        if (owner.keyboard > 0) owner.reset();
       })
       .catch(() => {});
   };
   useEffect(() => {
-    alive.current = true;
+    owner.mount();
     const keyboardChanged = ({ height }: { height: number }) =>
-      reportHeight(height);
+      owner.reportHeight(height);
     const resized = ({
       size,
     }: {
@@ -466,12 +354,10 @@ export default function BottomSheet({
     Taro.onKeyboardHeightChange?.(keyboardChanged);
     Taro.onWindowResize?.(resized);
     return () => {
-      alive.current = false;
-      clearBlurTimer();
-      pendingHeights.current.clear();
+      owner.dispose();
       ++scrollIntent.current;
       // A held keyboard must close with its sheet, rather than survive a dismissed portal.
-      if (keyboardRef.current > 0)
+      if (owner.keyboard > 0)
         void Promise.resolve(Taro.hideKeyboard?.()).catch(() => {});
       Taro.offKeyboardHeightChange?.(keyboardChanged);
       // Taro 4 types offWindowResize with a generic callback, unlike its paired on API.
@@ -479,7 +365,7 @@ export default function BottomSheet({
         resized as unknown as Parameters<typeof Taro.offWindowResize>[0],
       );
     };
-  }, []);
+  }, [owner]);
   const height = sheetViewportHeight(
     resting.current.windowHeight,
     metrics.windowHeight,
@@ -558,9 +444,7 @@ export default function BottomSheet({
           catchMove
           onClick={dismissKeyboard}
         />
-        <KeyboardContext.Provider
-          value={{ reportFocus, reportHeight, reportBlur, releaseField }}
-        >
+        <KeyboardContext.Provider value={owner}>
           <SheetMeasureContext.Provider value={measure}>
             {onSubmit ? (
               <Form className="profile-sheet-form" onSubmit={onSubmit}>
