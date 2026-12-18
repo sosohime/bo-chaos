@@ -32,6 +32,10 @@
   display: flex;
   align-items: flex-end;
 }
+.profile-mask-top {
+  align-items: flex-start;
+  padding: var(--sheet-top-offset, 16px) 10px 12px;
+}
 .profile-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; background: rgba(0, 0, 0, 0.68); animation: sheet-backdrop-in 160ms ease-out; }
 .profile-sheet {
   position: relative;
@@ -46,13 +50,32 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 0 0 var(--sheet-keyboard-inset, 0px);
   border-radius: 18px 18px 0 0;
   background: #191f26;
   visibility: hidden;
 }
+.profile-sheet-top {
+  height: auto;
+  max-height: var(--sheet-max-height);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.profile-sheet-top.profile-sheet-scroll { height: var(--sheet-height); }
+.profile-sheet-static-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.profile-sheet-top .profile-heading { padding: 12px 20px 8px; padding-right: calc(20px + var(--sheet-capsule-clearance, 0px)); }
+.profile-sheet-top .profile-sheet-content { padding: 2px 20px 12px; }
+.profile-sheet-top .profile-avatar-row { margin: 12px 0; }
+.profile-sheet-top .profile-sheet-footer { padding: 10px 20px 12px; }
 @keyframes sheet-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-surface-in { from { transform: translateY(14px); } to { transform: translateY(0); } }
+@keyframes sheet-top-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 .profile-sheet-body {
   flex: 1;
   height: 0;
@@ -77,22 +100,6 @@
   background: #191f26;
 }
 .profile-sheet-footer .action { margin-top: 0; }
-
-.profile-keyboard-open .profile-sheet-footer { padding-bottom: 12px; }
-
-.profile-keyboard-open .profile-sheet-body { flex: 1; height: 0; }
-.profile-keyboard-open .profile-sheet-content { padding-top: 0; padding-bottom: 8px; }
-.profile-keyboard-open .profile-heading { padding-top: 6px; padding-bottom: 6px; padding-right: calc(20px + var(--sheet-capsule-clearance, 0px)); }
-.profile-keyboard-open .profile-heading .section-title { font-size: 18px; }
-.profile-keyboard-open .profile-heading .text-action { min-height: 44Px; min-width: 44Px; line-height: 44Px; padding-top: 0; padding-bottom: 0; }
-.profile-keyboard-open .profile-sheet-footer { padding-top: 6px; padding-bottom: 6px; }
-.profile-keyboard-open .profile-sheet-footer .action { min-height: 44Px; height: 44Px; line-height: 44Px; padding-top: 0; padding-bottom: 0; }
-.profile-keyboard-open .entry-person { margin-top: 4px; margin-bottom: 12px; }
-.profile-keyboard-open .entry-field { margin-bottom: 12px; }
-.profile-keyboard-open .entry-label { margin-bottom: 4px; }
-.profile-keyboard-open .entry-value { min-height: 48px; }
-.profile-keyboard-open .entry-value .sheet-native-input { height: 48px; padding: 0; font-size: 28px; line-height: 48px; }
-.profile-keyboard-open .entry-value-long .sheet-native-input { font-size: 20px; }
 .profile-heading {
   position: relative;
   flex: none;
@@ -159,6 +166,7 @@
 .profile-mask .action { background: var(--accent); color: var(--accent-ink); border-radius: 7px; }
 
 .profile-sheet-ready {visibility:visible;animation:sheet-surface-in 180ms cubic-bezier(.2,.7,.2,1);}
+.profile-sheet-top.profile-sheet-ready {animation:sheet-top-in 150ms cubic-bezier(.2,.7,.2,1);}
 .profile-sheet-header {flex:none;}
 
 /* Native form is only the submit boundary; the View inside owns flex layout. */
