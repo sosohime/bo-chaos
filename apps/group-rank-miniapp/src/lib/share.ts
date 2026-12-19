@@ -1,4 +1,4 @@
-import { prepareShareArt } from "./share-art";
+import { prepareShareArt, type ShareArt } from "./share-art";
 import { formatScore } from "./format-score";
 import type { GroupRankBoardDetail, GroupRankDraftDto, GroupRankTemplate } from "@mono/types";
 
@@ -37,7 +37,9 @@ export function rulesShareCard(key: "draft" | "template", id: string) {
 
 export const RANK_SHARE_KIND = "own-rank";
 export const SCORE_SHARE_KIND = "own-score";
-type PersonalShare = typeof RANK_SHARE_KIND | typeof SCORE_SHARE_KIND;
+export const GROUP_SHARE_KIND = "group";
+export const COPY_SHARE_KIND = "copy";
+type ShareKind = typeof RANK_SHARE_KIND | typeof SCORE_SHARE_KIND | typeof GROUP_SHARE_KIND | typeof COPY_SHARE_KIND;
 
 function ownShareRow(board?: GroupRankBoardDetail | null) {
   return board?.ranking.find((row) => row.userId === board.myUserId && !row.pendingClaim && Number.isSafeInteger(row.rank) && row.rank > 0);
@@ -48,30 +50,38 @@ export function ownRankShareTitle(board?: GroupRankBoardDetail | null) {
   if (row && board) return `我排第 ${row.rank} 名｜${board.template.name}`;
 }
 
-export function shareSelection(event?: { from?: string; target?: object }, menuScore = false): PersonalShare | undefined {
+export function shareSelection(event?: { from?: string; target?: object }, menuScore = false): ShareKind | undefined {
   if (event?.from === "menu" && menuScore) return SCORE_SHARE_KIND;
   if (event?.from !== "button") return;
   const kind = (event.target as { dataset?: { shareKind?: string } } | undefined)?.dataset?.shareKind;
-  if (kind === RANK_SHARE_KIND || kind === SCORE_SHARE_KIND) return kind;
+  if (kind === RANK_SHARE_KIND || kind === SCORE_SHARE_KIND || kind === GROUP_SHARE_KIND || kind === COPY_SHARE_KIND) return kind;
+}
+
+function sharedResult(board: GroupRankBoardDetail, selection?: ShareKind) {
+  return selection === RANK_SHARE_KIND || selection === SCORE_SHARE_KIND ? ownShareRow(board) : undefined;
 }
 
 // The score and rank are a snapshot on the card, never in the entry URL.
-export function boardShareCard(board?: GroupRankBoardDetail | null, selection?: PersonalShare) {
+export function boardShareCard(board?: GroupRankBoardDetail | null, selection?: ShareKind) {
   if (!board) return notebookShareCard();
-  const row = selection ? ownShareRow(board) : undefined;
+  const row = sharedResult(board, selection);
   const base = board.draftId ? rulePath("draft", board.draftId) : rulePath("template", board.template.id);
-  const path = row ? `${HOME_PATH}?board=${encodeURIComponent(board.id)}&result=1` : `${base}&board=${encodeURIComponent(board.id)}`;
+  const locator = `board=${encodeURIComponent(board.id)}`;
+  const path = row || selection === GROUP_SHARE_KIND
+    ? `${HOME_PATH}?${locator}${row ? "&result=1" : ""}`
+    : `${base}&${locator}`;
   const card = shareCard("board", path);
   const name = board.template.name?.trim();
-  return { ...card, title: row ? `我排第 ${row.rank} 名｜${name}` : name ? `${name}｜本群榜单` : card.title };
+  const label = selection === COPY_SHARE_KIND ? "在群里开同款" : "本群榜单";
+  return { ...card, title: row ? `我排第 ${row.rank} 名｜${name}` : name ? `${name}｜${label}` : card.title };
 }
 
 type ShareCard = ReturnType<typeof shareCard>;
 type ShareCardWithArt = ShareCard & { promise?: Promise<ShareCard> };
 
-function withShareArt(fallback: ShareCard, name: string, rank?: number, score?: string): ShareCardWithArt {
+function withShareArt(fallback: ShareCard, art: ShareArt): ShareCardWithArt {
   try {
-    const image = prepareShareArt(name, rank, score);
+    const image = prepareShareArt(art);
     const withImage = (imageUrl: string) => ({ ...fallback, imageUrl });
     return typeof image === "string"
       ? withImage(image)
@@ -84,19 +94,22 @@ function withShareArt(fallback: ShareCard, name: string, rank?: number, score?: 
 export function draftShareWithArt(draft: GroupRankDraftDto): ShareCardWithArt {
   const card = rulesShareCard("draft", draft.id);
   const name = draft.template.name?.trim();
-  return name ? withShareArt({ ...card, title: `${name}｜在群里建榜` }, name) : card;
+  return name ? withShareArt({ ...card, title: `${name}｜在群里建榜` }, { title: name, heading: "在群里建榜" }) : card;
 }
 
-export function boardShareWithArt(board?: GroupRankBoardDetail | null, selection?: PersonalShare) {
+export function boardShareWithArt(board?: GroupRankBoardDetail | null, selection?: ShareKind) {
   const card = boardShareCard(board, selection);
   const name = board?.template.name?.trim();
   if (!name || !board) return card;
-  const row = selection ? ownShareRow(board) : undefined;
+  const row = sharedResult(board, selection);
   const score = selection === SCORE_SHARE_KIND && row ? [formatScore(row.score), board.template.unit].filter(Boolean).join(" ") : undefined;
   const fallback = {
     ...card,
     title: score ? `${card.title} · ${score}` : card.title,
     imageUrl: row ? "/assets/arena/pixel-card-v4.jpg" : "/assets/arena/crystal-card-v3.jpg",
   };
-  return withShareArt(fallback, name, row?.rank, score);
+  return withShareArt(fallback, {
+    title: name, rank: row?.rank, score,
+    heading: selection === COPY_SHARE_KIND ? "开同款榜单" : undefined,
+  });
 }

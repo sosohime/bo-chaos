@@ -1,5 +1,6 @@
 import { ActionButton, LoadStatus } from "./async-feedback";
 import BottomSheet, { SheetInput } from "./bottom-sheet";
+import { useBlockPageBack } from "./page-frame";
 import { useEffect, useRef, useState } from "react";
 import { Button, Picker, Text, View } from "@tarojs/components";
 import Taro, { useDidHide } from "@tarojs/taro";
@@ -40,6 +41,7 @@ export default function ProxySheet({
   const [editing, setEditing] = useState<GroupRankEntryDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  useBlockPageBack(busy);
   const [workingLabel, setWorkingLabel] = useState("保存中…");
   const [error, setError] = useState("");
   const [nameError, setNameError] = useState("");

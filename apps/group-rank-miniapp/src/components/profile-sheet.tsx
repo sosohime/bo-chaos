@@ -1,5 +1,6 @@
 import { ActionButton } from "./async-feedback";
 import BottomSheet, { SheetInput } from "./bottom-sheet";
+import { useBlockPageBack } from "./page-frame";
 import { useEffect, useRef, useState } from "react";
 import { Button, Image, Text, View } from "@tarojs/components";
 import Taro, { useDidHide } from "@tarojs/taro";
@@ -28,6 +29,8 @@ export default function ProfileSheet({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
+  const saving = busy && !checking;
+  useBlockPageBack(saving);
   const supportsReview = useRef(
     typeof Taro.canIUse === "function" &&
       Taro.canIUse("input.bindnicknamereview"),
@@ -165,7 +168,7 @@ export default function ProfileSheet({
           </Text>
           <Button
             className="text-action"
-            disabled={busy && !checking}
+            disabled={saving}
             onClick={() => {
               cancelPending();
               onClose();

@@ -145,6 +145,10 @@ vi.mock("./api", () => ({
   },
 }));
 vi.mock("@tarojs/components", () => ({
+  PageContainer: ({ show, onAfterLeave }: any) =>
+    show
+      ? createElement("button", { "aria-label": "系统返回", onClick: onAfterLeave })
+      : null,
   Picker: ({ onChange, children, range }: Record<string, any>) => {
     state.picker = onChange;
     return createElement(
@@ -249,6 +253,7 @@ import Board from "../pages/board/index";
 import Create from "../pages/create/index";
 import ProxySheet from "../components/proxy-sheet";
 import ProfileSheet from "../components/profile-sheet";
+import { rememberCreateOrigin } from "./notebook";
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
@@ -397,6 +402,39 @@ it("re-enters through the home resolver when an old form resumes under a new ent
   expect(state.reLaunch).toHaveBeenCalledWith({ url: "/pages/index/index" });
   expect(state.createDraft).not.toHaveBeenCalled();
   expect(state.createDraftBoard).not.toHaveBeenCalled();
+});
+it("keeps an unfinished group form through a retry and only restores it to the same group and user", async () => {
+  const origin = { id: "first", myUserId: "user" };
+  rememberCreateOrigin(origin);
+  state.entry.kind = "group-tool";
+  await mountCreate();
+  await input("榜单名称", "周末里程");
+  await act(async () => state.hide());
+  state.currentGroup.mockRejectedValueOnce(new Error("unavailable")).mockResolvedValue(origin);
+  await act(async () => state.show());
+  expect(container.querySelector("input")).toBeNull();
+  await click("重新识别本群");
+  expect(state.fields.get("榜单名称")?.value).toBe("周末里程");
+  expect(state.reLaunch).not.toHaveBeenCalled();
+  await act(async () => state.hide());
+  state.currentGroup.mockResolvedValue({ ...origin, myUserId: "other" });
+  await act(async () => state.show());
+  expect(state.reLaunch).toHaveBeenCalledWith({ url: "/pages/index/index" });
+  expect(container.querySelector("input")).toBeNull();
+  expect(state.createDraft).not.toHaveBeenCalled();
+});
+
+it("preserves a public rules draft when the WeChat share panel closes", async () => {
+  await mountCreate();
+  await input("榜单名称", "读书页数");
+  await click("保存并继续");
+  await act(async () => state.hide());
+  await act(async () => state.show());
+  expect(state.share().path).toBe("/pages/index/index?draft=opaque");
+  expect(container.textContent).toContain("发到微信群");
+  expect(state.currentGroup).not.toHaveBeenCalled();
+  expect(state.reLaunch).not.toHaveBeenCalled();
+  expect(state.createDraft).toHaveBeenCalledTimes(1);
 });
 it("does not create in a newly entered group after a public draft response finishes late", async () => {
   state.entry = { kind: "group-tool" };
@@ -550,14 +588,24 @@ async function mountBoard(overrides: Record<string, unknown> = {}) {
   await act(async () => root.render(createElement(Board) as any));
   await act(async () => state.show());
 }
+it.each(["group-card", "lobby"])("preselects a recommended-products form only for a group entry (%s)", async kind => {
+  state.entry.kind = kind;
+  state.params.kind = "recommendation";
+  await mountCreate();
+  expect(container.querySelector('input[placeholder="例如：鼠标推荐榜"]') !== null).toBe(kind === "group-card");
+  expect(state.createDraft).not.toHaveBeenCalled();
+  expect(state.createDraftBoard).not.toHaveBeenCalled();
+});
+
 it("shares the current board from the menu and opts in to the current rank only from the rank button", async () => {
   await mountBoard({
     myProfile: { userId: "me", nickname: "榜上昵称", avatarVersion: "v1" },
   });
   expect(state.share({ from: "menu" }).title).toBe("读书页数｜本群榜单");
-  await click("分享");
+  expect(container.querySelector('[data-share-kind="group"]')).not.toBeNull();
+  expect(container.querySelector('[data-share-kind="copy"]')).not.toBeNull();
   expect(container.querySelector('[data-share-kind="own-rank"]')).toBeNull();
-  await click("关闭");
+  expect(container.textContent).not.toContain("晒战绩");
   const updated = await state.board();
   state.board.mockResolvedValue({
     ...updated,
@@ -567,7 +615,7 @@ it("shares the current board from the menu and opts in to the current rank only 
   await input("填写数值", "520");
   await click("保存成绩");
   expect(state.submit).toHaveBeenCalledTimes(1);
-  await click("分享");
+  await click("晒战绩");
   const button = container.querySelector<HTMLButtonElement>(
     '[data-share-kind="own-rank"]',
   )!;
@@ -1261,6 +1309,30 @@ it("lets a creator without personal identity open proxy entry directly", async (
   expect(container.textContent).not.toContain("保存并继续代填");
   expect(state.fields.has("nickname")).toBe(false);
   expect(state.saveProfile).not.toHaveBeenCalled();
+});
+it.each(["代填", "资料"])("keeps the %s sheet open on native back during a save, then unlocks on failure", async (kind) => {
+  await mountBoard({ myProfile: completeProfile });
+  const proxy = kind === "代填";
+  const sheet = () => container.querySelector(proxy ? ".proxy-sheet" : ".profile-heading");
+  let reject!: (reason: Error) => void;
+  const save = proxy ? state.proxySubmit : state.saveProfile;
+  save.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+  if (proxy) {
+    await click("帮群友记");
+    await input("群友的名字", "小林");
+    await input("填写代填成绩", "30");
+    await click("保存成绩");
+  } else {
+    await click("头像昵称");
+    await act(async () => state.form({ detail: { value: { nickname: "小林" } } }));
+  }
+  expect(save).toHaveBeenCalledTimes(1);
+  await click("系统返回");
+  expect(sheet()).not.toBeNull();
+  await act(async () => reject(new Error("网络中断")));
+  expect(container.textContent).toContain("网络中断");
+  await click("系统返回");
+  expect(sheet()).toBeNull();
 });
 it("records another person's name only through proxySubmit and preserves the creator's nickname", async () => {
   const original = {
@@ -3289,4 +3361,34 @@ it("turns a one-board notebook backward from its first page to the directory", a
   ).toBe("");
   await click("上一页，目录");
   expect(state.reLaunch).toHaveBeenCalledWith({ url: "/pages/index/index" });
+});
+
+it("leaves a resumed standalone board if the verified space changed before the detail request", async () => {
+  await mountBoard();
+  await act(async () => state.hide());
+  state.board.mockClear();
+  state.currentGroup.mockResolvedValue({ id: "other", myUserId: "me", boards: [{ id: "new-board" }] });
+  await act(async () => state.show());
+  expect(state.board).not.toHaveBeenCalled();
+  expect(state.reLaunch).toHaveBeenCalledWith({ url: "/pages/index/index" });
+  expect(state.share().path).toBe("/pages/index/index");
+});
+
+it("restores the standalone reader on the turned page after hiding, not the original creation route", async () => {
+  await mountBoard();
+  const first = await state.board.mock.results[0].value;
+  const other = { ...first, id: "other-board", template: { ...first.template, name: "另一张榜" } };
+  state.currentGroup.mockResolvedValue({ boards: [first, other] });
+  state.board.mockImplementation(async id => id === other.id ? other : first);
+  await act(async () => state.hide());
+  await act(async () => state.show());
+  await click("下一页");
+  state.scroll({ scrollTop: 176 });
+  await act(async () => state.hide());
+  state.generation++;
+  await act(async () => state.show());
+  expect(state.board).toHaveBeenLastCalledWith("other-board");
+  expect(container.querySelector(".page-frame-title")?.textContent).toBe("另一张榜");
+  expect(state.pageScrollTo).toHaveBeenLastCalledWith({ scrollTop: 176, duration: 0 });
+  expect(state.reLaunch).not.toHaveBeenCalled();
 });

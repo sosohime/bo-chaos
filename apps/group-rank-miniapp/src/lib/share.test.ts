@@ -20,6 +20,19 @@ function query(path: string) {
 }
 
 describe("share cards", () => {
+  it.each([null, "rules"])("distinguishes a direct group link from an invitation to play independently (draft %s)", (draftId) => {
+    const active = { ...board, draftId };
+    const send = (shareKind: string) => boardShareWithArt(active,
+      shareSelection({ from: "button", target: { dataset: { shareKind } } }, true));
+    const direct = send("group");
+    const copy = send("copy");
+    expect(query(direct.path)).toEqual({ board: active.id });
+    expect(query(copy.path)).toEqual({ board: active.id, ...(draftId ? { draft: draftId } : { template: template.id }) });
+    expect(direct.title).toContain("本群");
+    expect(copy.title).toContain("同款");
+    expect(JSON.stringify([direct, copy])).not.toMatch(/668|520|其他群友|我的昵称|result=1/);
+  });
+
   it("uses the verified board name only in the normal board title", () => {
     const cards = [notebookShareCard(), rulesShareCard("template", template.id), boardShareCard(board)];
     expect(new Set(cards.map((card) => card.title)).size).toBe(3);
@@ -86,6 +99,10 @@ it("keeps two different boards' share images separate when they are exported bac
     expect(Buffer.from(files.get(first.imageUrl)!, "base64").toString()).toContain("尿酸王");
     expect(Buffer.from(files.get(next.imageUrl)!, "base64").toString()).toContain("清微股东排行榜");
     expect(query(next.path).board).toBe("other-group-board");
+    const forwarded = boardShareWithArt(board, shareSelection({ from: "button", target: { dataset: { shareKind: "copy" } } }));
+    const text = Buffer.from(files.get(forwarded.imageUrl)!, "base64").toString();
+    expect(text).toContain("同款");
+    expect(text).not.toMatch(/本群榜单|520|668/);
     expect(files.get(unrelated)).toBe("keep");
     expect(files.has(oldest)).toBe(false);
     expect(files.size).toBe(25);

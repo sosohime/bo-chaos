@@ -3,11 +3,16 @@ import { createElement, act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupRankBoardDto } from "@mono/types";
+import type { EntryOptions } from "./entry";
 
 const wx = vi.hoisted(() => ({
-  show: () => {},
-  share: () => ({}),
-  hide: () => {},
+  showHooks: new Set<(options?: EntryOptions) => void>(),
+  hideHooks: new Set<() => void>(),
+  scrollHooks: new Set<(event: { scrollTop: number }) => void>(),
+  show(options?: EntryOptions) { this.showHooks.forEach(fn => fn(options)); },
+  hide() { this.hideHooks.forEach(fn => fn()); },
+  scroll(scrollTop: number) { this.scrollHooks.forEach(fn => fn({ scrollTop })); },
+  share: (_event?: { from: string; target?: object }) => ({} as { path: string; title: string }),
   getEnterOptionsSync: vi.fn(),
   login: vi.fn(),
   getGroupEnterInfo: vi.fn(),
@@ -18,6 +23,7 @@ const wx = vi.hoisted(() => ({
   reLaunch: vi.fn(),
   setNavigationBarTitle: vi.fn(),
   showModal: vi.fn(),
+  showToast: vi.fn(),
   getWindowInfo: vi.fn(),
   getMenuButtonBoundingClientRect: vi.fn(),
   exitMiniProgram: vi.fn(),
@@ -26,21 +32,35 @@ const wx = vi.hoisted(() => ({
   setStorageSync(key: string, value: unknown) { this.storage.set(key, value); },
   removeStorageSync(key: string) { this.storage.delete(key); },
 }));
-vi.mock("@tarojs/taro", () => ({
-  default: wx,
-  usePageScroll: () => {},
-  useDidShow: (callback: () => void) => {
-    wx.show = callback;
-  },
-  useDidHide: (callback: () => void) => {
-    wx.hide = callback;
-  },
-  useShareAppMessage: (callback: typeof wx.share) => { wx.share = callback; },
-  useRouter: () => ({ params: { id: "A" } }),
-}));
+vi.mock("@tarojs/taro", async () => {
+  const { useEffect, useRef } = await import("react");
+  // A page and its mounted reader can both subscribe to the same lifecycle.
+  function hook<T extends unknown[]>(handlers: Set<(...args: T) => void>) {
+    return function useHook(callback: (...args: T) => void) {
+      const latest = useRef(callback);
+      latest.current = callback;
+      useEffect(() => {
+        const listener = (...args: T) => latest.current(...args);
+        handlers.add(listener);
+        return () => { handlers.delete(listener); };
+      }, []);
+    };
+  }
+  return {
+    default: wx,
+    usePageScroll: hook(wx.scrollHooks),
+    useDidShow: hook(wx.showHooks),
+    useDidHide: hook(wx.hideHooks),
+    useShareAppMessage: (callback: typeof wx.share) => { wx.share = callback; },
+    useRouter: () => ({ params: { id: "A" } }),
+  };
+});
 vi.mock("@tarojs/components", () => ({
   View: ({ catchMove, ...props }: any) => createElement("div", { ...props, "data-catch-move": catchMove ? "true" : undefined }),
   PageMeta: ({ pageStyle }: any) => createElement("meta", { "data-page-style": pageStyle }),
+  PageContainer: ({ show, onAfterLeave }: any) => show
+    ? createElement("button", { "aria-label": "系统返回", onClick: onAfterLeave }) : null,
+  ScrollView: ({ children }: any) => createElement("div", null, children),
   RootPortal: ({ children }: any) => createElement("div", { "data-root-portal": true }, children),
   Text: "span",
   Slot: () => null,
@@ -60,7 +80,10 @@ vi.mock("@tarojs/components", () => ({
     ariaLabel,
     ...props
   }: Record<string, unknown>) => createElement("button", { ...props, "aria-label": ariaLabel, "data-hover-class": hoverClass, "data-open-type": openType }),
-  Input: "input",
+  Input: ({ value, onInput, disabled }: any) => createElement("input", {
+    value, disabled, onChange: () => {},
+    onInput: (event: { currentTarget: HTMLInputElement }) => onInput({ detail: { value: event.currentTarget.value } }),
+  }),
 }));
 vi.mock("../components/notebook-corner", async () => {
   const { useEffect, useRef } = await import("react");
@@ -76,6 +99,7 @@ vi.mock("../components/notebook-corner", async () => {
   };
 });
 import Home from "../pages/index/index";
+import App from "../app";
 import Board from "../pages/board/index";
 import { resetEntryNavigation, resolveEntry } from "./entry";
 import { invalidateGroupSession } from "./api";
@@ -94,6 +118,7 @@ const board = (id: string, status: "open" | "closed" = "open") =>
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let boards: GroupRankBoardDto[];
+let spaceId: string;
 beforeEach(() => {
   vi.clearAllMocks();
   wx.getWindowInfo.mockReset();
@@ -111,6 +136,7 @@ beforeEach(() => {
   wx.storage.clear();
   setUpdateReturnBoard();
   boards = [];
+  spaceId = "B";
   wx.request.mockImplementation(({ url }) => {
     const selected = boards.find(({ id }) => url.endsWith(`/boards/${id}`));
     return Promise.resolve({
@@ -124,7 +150,7 @@ beforeEach(() => {
                 expiresIn: 900,
                 displayOpenGid: "verified-test-group",
               }
-            : selected ? { ...selected, ranking: [], myEntries: [], myUserId: "me" } : { id: "B", memberCount: 2, boards },
+            : selected ? { ...selected, ranking: [], myEntries: [], myUserId: "me" } : { id: spaceId, myUserId: "me", memberCount: 2, boards },
       },
     });
   });
@@ -138,12 +164,17 @@ afterEach(async () => {
   invalidateGroupSession();
   vi.unstubAllGlobals();
 });
+async function render(element: ReturnType<typeof createElement>) {
+  await act(async () => root.render(element as unknown as Parameters<typeof root.render>[0]));
+}
 async function mount(component = Home) {
-  await act(async () =>
-    root.render(
-      createElement(component) as unknown as Parameters<typeof root.render>[0],
-    ),
-  );
+  await render(createElement(component));
+  await act(async () => wx.show());
+}
+async function launch() {
+  // Register App before the page, matching WeChat's foreground event order.
+  await render(createElement(App));
+  await render(createElement(App, {}, createElement(Home)));
   await act(async () => wx.show());
 }
 async function clickButton(text: string) {
@@ -155,6 +186,222 @@ async function clickButton(text: string) {
 }
 
 describe("rendered entry journey with mocked WeChat/server", () => {
+  it("consumes system back at the share panel and inline board before leaving the directory", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1158 });
+    boards = [board("B")];
+    const request = wx.request.getMockImplementation()!;
+    wx.request.mockImplementation(async (options) => {
+      const response = await request(options);
+      if (options.url.endsWith("/boards/B"))
+        response.data.data.ranking = [{ userId: "me", displayName: "小博", score: "26", rank: 1 }];
+      return response;
+    });
+    await mount();
+    await clickButton("跑步里程");
+    await clickButton("晒战绩");
+    expect(container.querySelector(".share-panel")).not.toBeNull();
+    await clickButton("系统返回");
+    expect(container.querySelector(".share-panel")).toBeNull();
+    expect(container.querySelector(".notebook-leaf")).not.toBeNull();
+    await clickButton("系统返回");
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(container.querySelector('[aria-label="系统返回"]')).toBeNull();
+    expect(wx.exitMiniProgram).not.toHaveBeenCalled();
+    expect(wx.reLaunch).not.toHaveBeenCalled();
+  });
+
+  it("shares the current page directly to this group or as a separate copy", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1008, query: { board: "A" } });
+    boards = [board("A"), board("B")];
+    await mount();
+    await clickButton("下一页");
+    const share = (kind: string) => {
+      const target = container.querySelector<HTMLButtonElement>(`[data-open-type="share"][data-share-kind="${kind}"]`);
+      expect(target).toBeTruthy();
+      return wx.share({ from: "button", target: target! });
+    };
+    expect(share("group").path).toBe("/pages/index/index?board=B");
+    expect(container.querySelector(".share-panel")).toBeNull();
+    expect(container.querySelector(".rank-shortcuts")?.textContent).toContain("跨群开同款");
+    expect(container.querySelector(".rank-shortcuts")?.textContent).not.toContain("晒战绩");
+    expect(share("copy").path).toBe("/pages/index/index?template=running-distance&board=B");
+  });
+
+  it("restores the last turned board and scroll after a share return, using a new proof and fresh order", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, shareTicket: "entry", query: { board: "A" } });
+    boards = [board("A"), board("B")];
+    await launch();
+    await clickButton("下一页");
+    wx.scroll(276);
+    wx.share({ from: "menu" });
+    await act(async () => wx.hide());
+    boards.reverse();
+    wx.request.mockClear();
+    await act(async () => wx.show());
+    expect(wx.getGroupEnterInfo).toHaveBeenCalledTimes(2);
+    expect(wx.share().path).toContain("board=B");
+    expect(container.querySelector(".notebook-page-number")?.textContent).toBe("01 / 02");
+    expect(wx.pageScrollTo).toHaveBeenLastCalledWith({ scrollTop: 276, duration: 0 });
+    expect(wx.request.mock.calls.some(([o]) => o.url.endsWith("/boards/A"))).toBe(false);
+    expect(wx.reLaunch).not.toHaveBeenCalled();
+  });
+
+  it("does not replay a consumed card after returning to the directory and switching apps", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A" } });
+    boards = [board("A"), board("B")];
+    await launch();
+    await clickButton("返回目录");
+    wx.scroll(124);
+    await act(async () => wx.hide());
+    await act(async () => wx.show());
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(wx.pageScrollTo).toHaveBeenLastCalledWith({ scrollTop: 124, duration: 0 });
+  });
+
+  it("resumes an unsent score only on the verified board without storing it or submitting it", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1158 });
+    boards = [board("A"), board("B")];
+    await launch();
+    await clickButton("跑步里程");
+    await clickButton("下一页");
+    wx.scroll(142);
+    await clickButton("记第一笔");
+    const input = container.querySelector<HTMLInputElement>(".score-sheet input")!;
+    await act(async () => {
+      input.value = "37.2";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    wx.scroll(0);
+    await act(async () => wx.hide());
+    expect(container.querySelector(".score-sheet")).toBeNull();
+    expect(wx.storage.size).toBe(0);
+    boards.reverse();
+    await act(async () => wx.show());
+    expect(container.querySelector<HTMLInputElement>(".score-sheet input")?.value).toBe("37.2");
+    expect(container.querySelector<HTMLElement>(".page-frame-locked")?.style.top).toBe("-142px");
+    expect(wx.share().path).toContain("board=B");
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/entries"))).toBe(false);
+    await act(async () => wx.hide());
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A" } });
+    await act(async () => wx.show());
+    expect(container.querySelector(".score-sheet")).toBeNull();
+    await clickButton("记第一笔");
+    expect(container.querySelector<HTMLInputElement>(".score-sheet input")?.value).toBe("");
+  });
+
+  it("does not reopen the created copy after going back from a backgrounded standalone reader", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", template: template.id } });
+    const request = wx.request.getMockImplementation()!;
+    wx.request.mockImplementation((o) => {
+      if (o.url.endsWith("/boards") && o.method === "POST") {
+        boards = [{ ...board("B"), sourceBoardId: "A" }];
+        return Promise.resolve({ statusCode: 200, data: { data: boards[0] } });
+      }
+      return request(o);
+    });
+    await launch();
+    await clickButton("在本群创建");
+    expect(wx.navigateTo).toHaveBeenCalledWith({ url: "/pages/board/index?id=B" });
+    await act(async () => wx.hide());
+    await act(async () => wx.show());
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(container.querySelector(".notebook-leaf, .shared-rules")).toBeNull();
+  });
+
+  it("gives a new card priority over a previous position and never reuses a prior group in the lobby", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1158 });
+    boards = [board("A"), board("B")];
+    await launch();
+    await clickButton("跑步里程");
+    wx.scroll(192);
+    await act(async () => wx.hide());
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1008, query: { board: "B" } });
+    await act(async () => wx.show());
+    expect(wx.share().path).toContain("board=B");
+    expect(wx.pageScrollTo).toHaveBeenLastCalledWith({ scrollTop: 0, duration: 0 });
+    await act(async () => wx.hide());
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1001 });
+    wx.request.mockClear();
+    await act(async () => wx.show());
+    expect(container.textContent).toContain("每群一小本");
+    expect(wx.share().path).toBe("/pages/index/index");
+    expect(wx.request.mock.calls.every(([o]) => o.url.endsWith("/templates"))).toBe(true);
+  });
+
+  it("does not restore a board or offset across different verified groups with identical tool options", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1158 });
+    boards = [board("A")];
+    await launch();
+    await clickButton("跑步里程");
+    wx.scroll(192);
+    await act(async () => wx.hide());
+    spaceId = "other";
+    boards = [board("C")];
+    wx.request.mockClear();
+    await act(async () => wx.show());
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/boards/A"))).toBe(false);
+    expect(wx.pageScrollTo).not.toHaveBeenCalledWith({ scrollTop: 192, duration: 0 });
+  });
+  it("honors a new foreground event when the synchronous API still points to the previous card", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A" } });
+    boards = [board("A"), board("B")];
+    await launch();
+    await act(async () => wx.hide());
+    await act(async () => wx.show({ scene: 1044, query: { board: "B" } }));
+    expect(wx.share().path).toContain("board=B");
+    await act(async () => wx.hide());
+    wx.request.mockClear();
+    await act(async () => wx.show({ scene: 1044, chatType: 1, query: { board: "B" } }));
+    expect(container.textContent).toContain("每群一小本");
+    expect(wx.request.mock.calls.every(([o]) => o.url.endsWith("/templates"))).toBe(true);
+  });
+
+  it("keeps the return point while verification fails and while a board reload is interrupted", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1158 });
+    boards = [board("A")];
+    await launch();
+    wx.scroll(60);
+    await clickButton("跑步里程");
+    wx.scroll(210);
+    await act(async () => wx.hide());
+    wx.getGroupEnterInfo.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => wx.show());
+    expect(container.textContent).not.toContain("跑步里程");
+    expect(wx.share().path).toBe("/pages/index/index");
+    const request = wx.request.getMockImplementation()!;
+    let release!: () => void;
+    wx.request.mockImplementation((o) => o.url.endsWith("/boards/A")
+      ? new Promise(resolve => { release = () => resolve(request(o)); }) : request(o));
+    await clickButton("重新识别本群");
+    expect(container.querySelector(".page-skeleton-board")).not.toBeNull();
+    await act(async () => wx.hide());
+    wx.request.mockImplementation(request);
+    await act(async () => wx.show());
+    await act(async () => release());
+    expect(wx.share().path).toContain("board=A");
+    expect(wx.pageScrollTo).toHaveBeenLastCalledWith({ scrollTop: 210, duration: 0 });
+    await clickButton("返回目录");
+    expect(wx.pageScrollTo).toHaveBeenLastCalledWith({ scrollTop: 60, duration: 0 });
+  });
+
+  it("drops the page and its offset when the verified user changes under the same route", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1158 });
+    boards = [board("A")];
+    await launch();
+    await clickButton("跑步里程");
+    wx.scroll(180);
+    await act(async () => wx.hide());
+    const request = wx.request.getMockImplementation()!;
+    wx.request.mockImplementation(async (o) => {
+      const result = await request(o);
+      if (o.url.endsWith("/current-group")) result.data.data.myUserId = "other";
+      return result;
+    });
+    await act(async () => wx.show());
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(wx.pageScrollTo).not.toHaveBeenCalledWith({ scrollTop: 180, duration: 0 });
+  });
   it("offers a generic group card and a return path without reading group data", async () => {
     await mount();
     expect(container.textContent).toContain("博哥的小本儿");
@@ -346,6 +593,9 @@ describe("rendered entry journey with mocked WeChat/server", () => {
     expect(container.textContent).not.toContain("这张榜单不在本群。");
     expect(container.textContent).toContain("本群已有同规则的榜单。");
     expect(container.textContent).toContain("群友分享的规则");
+    expect(container.querySelector(".group-board-list, .home-directory-heading, .home-content-turnable")).toBeNull();
+    expect(container.querySelector(".existing-board")?.textContent).toContain("进行中");
+    expect(container.textContent).toContain("另建一个榜单");
     expect(wx.navigateTo).not.toHaveBeenCalled();
     expect(
       wx.request.mock.calls.some(([options]) =>
@@ -359,6 +609,67 @@ describe("rendered entry journey with mocked WeChat/server", () => {
       ),
     ).toBe(false);
   });
+  it("does not reshare a template hint when the receiving group cannot be verified", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", template: template.id } });
+    wx.getGroupEnterInfo.mockRejectedValueOnce(new Error("offline"));
+    await launch();
+    expect(container.textContent).toContain("重新识别本群");
+    expect(wx.share({ from: "menu" }).path).toBe("/pages/index/index");
+  });
+
+  it("does not switch to a different copy if the one chosen before hiding is removed", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", draft: "rules" } });
+    boards = [{ ...board("B"), draftId: "rules" }, { ...board("second"), draftId: "rules" }];
+    await launch();
+    await clickButton("打开");
+    expect(wx.share().path).toContain("board=B");
+    await act(async () => wx.hide());
+    boards = boards.slice(1);
+    await act(async () => wx.show());
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(container.querySelector(".notebook-page-number, .shared-rules")).toBeNull();
+    expect(wx.share().path).toBe("/pages/index/index");
+  });
+  it("keeps the group-only card local even if a linked copy exists here", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A" } });
+    boards = [{ ...board("B"), sourceBoardId: "A" }];
+    await mount();
+    expect(container.querySelector(".notebook-page-number")).toBeNull();
+    expect(container.textContent).toContain("跨群开同款");
+    expect(container.querySelector(".group-board-list")).not.toBeNull();
+    expect(wx.request.mock.calls.some(([o]) => o.url.endsWith("/boards/A"))).toBe(false);
+  });
+
+  it("opens recommendation setup in the destination without copying products or requesting the source", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", template: "recommendation" } });
+    boards = [board("B")];
+    await mount();
+    expect(container.textContent).toContain("好物推荐榜");
+    expect(container.textContent).not.toContain("跑步里程");
+    await clickButton("给推荐榜取名");
+    expect(wx.navigateTo).toHaveBeenCalledWith({ url: "/pages/create/index?kind=recommendation" });
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/boards/") || o.url.endsWith("/boards"))).toBe(false);
+  });
+
+  it("allows a failed rules request to retry or leave via system back, without replaying the card", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { board: "A", template: template.id } });
+    const request = wx.request.getMockImplementation()!;
+    wx.request.mockImplementation((options) => options.url.endsWith("/templates")
+      ? Promise.reject(new Error("offline")) : request(options));
+    await launch();
+    expect(container.textContent).not.toContain("新建第一张榜");
+    wx.request.mockImplementation(request);
+    await clickButton("重新加载规则");
+    expect(container.textContent).toContain("在本群创建");
+    expect(container.textContent).toContain("累计");
+    await clickButton("系统返回");
+    expect(container.textContent).toContain("新建第一张榜");
+    expect(wx.share().path).toBe("/pages/index/index");
+    await act(async () => wx.hide());
+    await act(async () => wx.show());
+    expect(container.textContent).not.toContain("在本群创建");
+  });
+
   it.each(["official", "custom"])("reopens the same forwarded %s card on the new local copy", async (kind) => {
     const isDraft = kind === "custom";
     const draftId = "rules";
@@ -397,6 +708,36 @@ describe("rendered entry journey with mocked WeChat/server", () => {
     await mount();
     expect(container.querySelector(".notebook-page-number")?.textContent).toBe("01 / 01");
     expect(wx.request.mock.calls.some(([o]) => o.url.includes("/boards/A") || o.url.includes("/drafts/"))).toBe(false);
+  });
+
+  it("offers the local board for a rules-only card even after its original draft expires", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { draft: "approved" } });
+    boards = [board("unrelated"), { ...board("local"), draftId: "approved", sourceBoardId: "other" }];
+    const request = wx.request.getMockImplementation()!;
+    wx.request.mockImplementation((o) => o.url.includes("/drafts/")
+      ? Promise.reject(new Error("expired")) : request(o));
+    await mount();
+    expect(container.querySelectorAll(".existing-board")).toHaveLength(1);
+    expect(container.textContent).not.toContain("在本群创建");
+    expect(wx.request.mock.calls.some(([o]) => o.url.includes("/drafts/"))).toBe(false);
+    await clickButton("进行中");
+    expect(wx.share().path).toContain("board=local");
+  });
+
+  it("lets a failed shared-draft load retry without creating an extra board", async () => {
+    wx.getEnterOptionsSync.mockReturnValue({ scene: 1044, query: { draft: "rules" } });
+    const request = wx.request.getMockImplementation()!;
+    let attempts = 0;
+    wx.request.mockImplementation((o) => {
+      if (!o.url.includes("/drafts/")) return request(o);
+      if (!attempts++) return Promise.reject(new Error("offline"));
+      return Promise.resolve({ statusCode: 200, data: { data: { id: "rules", template } } });
+    });
+    await mount();
+    expect(container.querySelector(".play-list")).toBeNull();
+    await clickButton("重新加载规则");
+    expect(container.textContent).toContain("在本群创建");
+    expect(wx.request.mock.calls.some(([o]) => o.url.endsWith("/boards"))).toBe(false);
   });
 
   it("offers a choice if several older custom boards match the shared draft", async () => {
@@ -547,6 +888,8 @@ it.each([false, true])("shows forwarded rules before new-board entry (existing b
   await mount();
   expect(container.textContent).toContain("自定义积分");
   expect(container.textContent).toContain("在本群创建");
+  expect(container.textContent).toContain("只带入规则");
+  expect(container.querySelector(".group-board-list, .home-directory-heading, .play-list, .home-content-turnable")).toBeNull();
   expect(container.textContent).not.toContain("新建第一张榜");
   expect(wx.navigateTo).not.toHaveBeenCalled();
   expect(
@@ -558,6 +901,10 @@ it.each([false, true])("shows forwarded rules before new-board entry (existing b
         options.url.endsWith("/boards") && options.method === "POST",
     ),
   ).toBe(false);
+  await clickButton("查看本群");
+  expect(container.querySelector(".shared-rules")).toBeNull();
+  expect(container.textContent).toContain(hasBoard ? "新建榜单" : "新建第一张榜");
+  expect(wx.share().path).toBe("/pages/index/index");
 });
 
 it("uses a verified same-group board before loading shared draft rules", async () => {

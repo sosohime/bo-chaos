@@ -30,12 +30,12 @@ function gesture() {
     callMethod: accept,
     requestAnimationFrame: (callback: () => void) => frames.push(callback),
   };
-  function send(name: string, x: number, y: number, locked = false, direction = 1) {
+  function send(name: string, x: number, y: number, locked = false, direction = 1, fingers = 1) {
     data.locked = locked;
     const point = { clientX: x, clientY: y };
     return module.exports[name]({
       currentTarget: { dataset: { direction } },
-      touches: name === "end" ? [] : [point],
+      touches: name === "end" ? [] : Array(fingers).fill(point),
       changedTouches: [point],
     }, owner);
   }
@@ -45,8 +45,40 @@ function gesture() {
       frames.shift()!();
     }
   }
-  return { send, styles, accept, animate, fold: module.exports.fold, request: (pulse: number) => module.exports.request(pulse, 0, owner) };
+  return { data, send, styles, accept, animate, fold: module.exports.fold, request: (pulse: number) => module.exports.request(pulse, 0, owner) };
 }
+
+it("turns once on a short fast left swipe from the middle even without a move frame", () => {
+  const { send, animate, accept } = gesture();
+  send("start", 215, 330, false, 0);
+  send("end", 148, 327, false, 0);
+  animate();
+  expect(accept).toHaveBeenCalledExactlyOnceWith("finishGesture", { turn: true, direction: 1 });
+});
+
+it("cancels a horizontal start that becomes vertical or receives a second finger", () => {
+  for (const fingers of [1, 2]) {
+    const { send, animate, accept, styles } = gesture();
+    send("start", 220, 440, false, 0);
+    send("move", 200, 440, false, 0);
+    if (fingers === 2) send("start", 198, 440, false, 0, fingers);
+    send("end", 145, fingers === 2 ? 440 : 275, false, 0);
+    animate();
+    expect(accept).not.toHaveBeenCalledWith("finishGesture", expect.objectContaining({ turn: true }));
+    expect(styles.get(".sheet-front")?.["clip-path"]).toBe("none");
+  }
+});
+
+it("stays on the last board when swiping left or tapping the next arrow", () => {
+  const { send, animate, accept, request, data } = gesture();
+  data.cannext = false;
+  send("start", 260, 440, false, 0);
+  send("move", 198, 440, false, 0);
+  send("end", 140, 440, false, 0);
+  request(1);
+  animate();
+  expect(accept).not.toHaveBeenCalled();
+});
 
 it("clips the actual front in two different directions before release and restores it after a short pull", () => {
   const { send, styles, accept, animate } = gesture();

@@ -41,12 +41,16 @@ export function resolveEntry(options: EntryOptions): EntryIntent {
   };
 }
 
+let foreground: EntryIntent | undefined;
+let pendingNavigation = true;
 export function currentEntry() {
-  return resolveEntry(Taro.getEnterOptionsSync());
+  return foreground ?? resolveEntry(Taro.getEnterOptionsSync());
 }
 
-let pendingNavigation = true;
-export function resetEntryNavigation() {
+export function resetEntryNavigation(options?: EntryOptions) {
+  // On a warm launch the synchronous API may still describe the previous chat.
+  // Keep only routing hints from App.onShow, never the proof.
+  foreground = options?.scene !== undefined ? resolveEntry(options) : undefined;
   pendingNavigation = true;
 }
 export function needsEntryNavigation() {

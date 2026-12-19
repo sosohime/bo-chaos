@@ -39,7 +39,7 @@ import { themeId, themes } from "../../lib/theme";
 import Avatar from "../../components/avatar";
 import BoardPaper, { rankRowState } from "../../components/board-paper";
 import { useViewport } from "../../lib/viewport";
-import { folio, type PageDirection } from "../../lib/notebook";
+import { folio, notebookKey, type PageDirection } from "../../lib/notebook";
 import NotebookSheet from "../../components/page-corner";
 import DirectoryPaperPreview from "../../components/directory-paper-preview";
 import { createBoardWarmup } from "../../lib/board-warmup";
@@ -61,6 +61,8 @@ export type ReaderPage = {
   detail: GroupRankBoardDetail;
 };
 
+export type ReaderPosition = { top: number; draft?: string };
+
 function openDirectory() {
   return Taro.reLaunch({ url: "/pages/index/index" });
 }
@@ -76,6 +78,7 @@ function returnToDirectory() {
 export function NotebookReader({
   initialPage,
   directoryPaper,
+  readerPosition,
   startId = "",
   onDirectory = returnToDirectory,
   onBoardChange,
@@ -83,6 +86,7 @@ export function NotebookReader({
 }: {
   initialPage?: ReaderPage;
   directoryPaper?: ReactNode;
+  readerPosition?: ReaderPosition;
   startId?: string;
   onDirectory?: () => void | Promise<unknown>;
   onBoardChange: (board: GroupRankBoardDetail | null) => void;
@@ -101,6 +105,10 @@ export function NotebookReader({
   const [entryError, setEntryError] = useState("");
   const revision = useRef(0);
   const pending = useRef(false);
+  const currentBoard = useRef(startId);
+  const standaloneNotebook = useRef<string>();
+  const standalonePosition = useRef<ReaderPosition>({ top: 0 });
+  const position = readerPosition ?? standalonePosition.current;
 
   async function read(
     directory?: GroupRankBoardDto[],
@@ -116,9 +124,19 @@ export function NotebookReader({
     setEntryError("");
     setTurning(!!direction);
     try {
-      const boards = directory ?? (await groupApi.currentGroup()).boards;
-      if (!current()) return;
-      const target = index ?? boards.findIndex((board) => board.id === startId);
+      let boards = directory;
+      if (!boards) {
+        const space = await groupApi.currentGroup();
+        if (!current()) return;
+        const key = notebookKey(space);
+        if (standaloneNotebook.current && standaloneNotebook.current !== key) {
+          await openDirectory();
+          return;
+        }
+        standaloneNotebook.current = key;
+        boards = space.boards;
+      }
+      const target = index ?? boards.findIndex((board) => board.id === currentBoard.current);
       const board = boards[target];
       if (!board) throw new Error("本群目录里找不到这张榜单");
       const detail = await (direction
@@ -129,11 +147,17 @@ export function NotebookReader({
       if (page?.index === target - 1) setPreviousDetail(page.detail);
       if (page?.index === target + 1) setNextDetail(page.detail);
       if (page?.detail.id !== detail.id) onMenuScoreChange?.();
+      currentBoard.current = detail.id;
       onBoardChange(detail);
       setPage({ directory: boards, index: target, detail });
-      if (direction)
+      if (direction) {
+        position.top = 0;
+        position.draft = undefined;
+      }
+      const scrollTop = position.top;
+      if (direction || scrollTop)
         Taro.nextTick(() => {
-          if (current()) void Taro.pageScrollTo({ scrollTop: 0, duration: 0 });
+          if (current()) void Taro.pageScrollTo({ scrollTop, duration: 0 });
         });
     } catch (reason) {
       if (!current()) return;
@@ -155,6 +179,8 @@ export function NotebookReader({
     onMenuScoreChange?.();
     onBoardChange(null);
     setPage(null);
+    setPreviousDetail(null);
+    setNextDetail(null);
     setTurning(false);
     warmup.clear();
   }
@@ -233,6 +259,7 @@ export function NotebookReader({
   return (
     <BoardLeaf
       page={page}
+      position={position}
       nextDetail={nextDetail}
       previousDetail={previousDetail}
       directoryPaper={directoryPaper}
@@ -253,6 +280,7 @@ export function NotebookReader({
 
 function BoardLeaf({
   page,
+  position,
   nextDetail,
   previousDetail,
   directoryPaper,
@@ -264,6 +292,7 @@ function BoardLeaf({
   onTurn,
 }: {
   page: ReaderPage;
+  position: ReaderPosition;
   nextDetail: GroupRankBoardDetail | null;
   previousDetail: GroupRankBoardDetail | null;
   directoryPaper?: ReactNode;
@@ -299,21 +328,22 @@ function BoardLeaf({
     });
   }
   const rankShareTitle = ownRankShareTitle(detail);
-  const scrollOffset = useRef(0);
   const sheetShowing = useRef(false);
   const { height, status, header } = useViewport();
   usePageScroll(({ scrollTop }) => {
-    if (!sheetShowing.current) scrollOffset.current = scrollTop;
+    if (!sheetShowing.current) position.top = Math.max(0, scrollTop);
   });
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [value, setValue] = useState("");
+  const draft = page.detail.status === "open" && !page.detail.recommendations &&
+    !singleRecord(page.detail.template, page.detail.myEntries) ? position.draft : undefined;
+  const [value, setValue] = useState(draft ?? "");
   const [editing, setEditing] = useState<GroupRankEntryDto | null>(null);
   const [busy, setBusy] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [continueSubmit, setContinueSubmit] = useState(false);
-  const [scoreOpen, setScoreOpen] = useState(false);
+  const [scoreOpen, setScoreOpen] = useState(!!draft);
   const [scoreError, setScoreError] = useState("");
   const [recommendationMode, setRecommendationMode] =
     useState<RecommendationMode | null>(null);
@@ -394,7 +424,7 @@ function BoardLeaf({
   }
   useEffect(() => {
     setError("");
-    setValue("");
+    setValue(draft ?? "");
     setEditing(null);
     setScoreError("");
     setRecommendationMode(null);
@@ -409,6 +439,13 @@ function BoardLeaf({
       profileContinuation.current = null;
     };
   }, [boardId]);
+
+  // Preserve only a new, unsent number. Never replay a write, a historical
+  // edit or a pending profile/claim action after a foreground change.
+  useEffect(() => {
+    position.draft = scoreOpen && !editing && !busy && !profileOpen && !submission.current
+      ? value : undefined;
+  }, [position, value, scoreOpen, editing, busy, profileOpen]);
 
   async function act(
     operation: () => Promise<unknown>,
@@ -806,14 +843,49 @@ function BoardLeaf({
     !!detail.recommendations &&
     myRecommendations(detail).length < detail.recommendations.limit;
 
+  function closeScore() {
+    if (editing) {
+      setEditing(null);
+      setValue("");
+    }
+    setScoreOpen(false);
+  }
+
+  function closeProfile() {
+    setProfileOpen(false);
+    setContinueSubmit(false);
+    profileContinuation.current = null;
+  }
+
+  // The inline reader shares the native page with the directory. Give it one
+  // back step, consumed by the top sheet first. The directory itself has none.
+  function nativeBack() {
+    if (!sheetShowing.current) {
+      void onDirectory();
+      return;
+    }
+    if (busy || themeBusy) return;
+    if (profileOpen) closeProfile();
+    else if (scoreOpen) closeScore();
+    else if (shareOpen) setShareOpen(false);
+    else if (historyOpen) setHistoryOpen(false);
+    else if (proxyOpen) setProxyOpen(false);
+    else if (recommendationMode) setRecommendationMode(null);
+    else if (peopleItem) setPeopleItemId("");
+    else if (rulesOpen) setRulesOpen(false);
+    else if (manageOpen) setManageOpen(false);
+    else if (themeOpen) setThemeOpen(false);
+  }
+
   return (
     <PageFrame
       accentColor={detail?.accentColor}
       nativeTitle={detail?.template.name}
+      onBack={directoryPaper || sheetShowing.current ? nativeBack : undefined}
       className={`board-screen notebook-board theme--${activeTheme}`}
       title={detail?.template.name || page.detail.template.name}
       scrollLocked={sheetShowing.current}
-      scrollOffset={scrollOffset.current}
+      scrollOffset={position.top}
       header={
         <View className="board-header">
           <Button
@@ -880,7 +952,7 @@ function BoardLeaf({
             >
               <BoardPaper
                 detail={detail}
-                busy={busy || turning}
+                busy={busy || turning || refreshing}
                 actions={{
                   onRankAction: rankAction,
                   onRules: () => {
@@ -1089,12 +1161,12 @@ function BoardLeaf({
                 </View>
               </BottomSheet>
             )}
-            {shareOpen && (
+            {shareOpen && mine && rankShareTitle && (
               <BottomSheet
                 className="manage-panel share-panel"
                 header={
                   <View className="profile-heading">
-                    <Text className="section-title">分享</Text>
+                    <Text className="section-title">晒战绩</Text>
                     <Button
                       className="text-action"
                       onClick={() => setShareOpen(false)}
@@ -1108,67 +1180,51 @@ function BoardLeaf({
                   <Button
                     className="manage-row"
                     openType="share"
+                    data-share-kind={RANK_SHARE_KIND}
                     disabled={busy || refreshing}
                   >
-                    <Text>分享榜单</Text>
+                    <View className="manage-row-copy">
+                      <Text>分享我的排名</Text>
+                      <Text className="manage-row-note">
+                        {rankShareTitle}
+                      </Text>
+                    </View>
                     <Text className="manage-chevron">›</Text>
                   </Button>
-                  {mine && rankShareTitle && (
-                    <>
-                      <Button
-                        className="manage-row"
-                        openType="share"
-                        data-share-kind={RANK_SHARE_KIND}
-                        disabled={busy || refreshing}
-                      >
-                        <View className="manage-row-copy">
-                          <Text>分享我的排名</Text>
-                          <Text className="manage-row-note">
-                            {rankShareTitle}
-                          </Text>
-                        </View>
-                        <Text className="manage-chevron">›</Text>
-                      </Button>
-                      <Button
-                        className="manage-row"
-                        openType="share"
-                        data-share-kind={SCORE_SHARE_KIND}
-                        disabled={busy || refreshing}
-                      >
-                        <View className="manage-row-copy">
-                          <Text>分享我的成绩</Text>
-                          <Text className="manage-row-note">
-                            {formatScore(mine.score)} {detail.template.unit} ·
-                            第 {mine.rank} 名
-                          </Text>
-                        </View>
-                        <Text className="manage-chevron">›</Text>
-                      </Button>
-                    </>
-                  )}
-                </View>
-                {rankShareTitle && (
-                  <>
-                    <Text className="share-scope-note">
-                      转发后，收到卡片的人能看到卡片上的内容。名次和成绩只属于原群。
-                    </Text>
-                    <Button
-                      className="manage-row share-menu-option"
-                      aria-pressed={menuScore === boardId}
-                      onClick={() => {
-                        const next =
-                          menuScore === boardId ? undefined : boardId;
-                        setMenuScore(next);
-                        onMenuScoreChange?.(next);
-                      }}
-                    >
-                      <Text>右上角分享带我的成绩</Text>
-                      <Text className="manage-state">
-                        {menuScore === boardId ? "已开启" : "未开启"}
+                  <Button
+                    className="manage-row"
+                    openType="share"
+                    data-share-kind={SCORE_SHARE_KIND}
+                    disabled={busy || refreshing}
+                  >
+                    <View className="manage-row-copy">
+                      <Text>分享我的成绩</Text>
+                      <Text className="manage-row-note">
+                        {formatScore(mine.score)} {detail.template.unit} ·
+                        第 {mine.rank} 名
                       </Text>
-                    </Button>
-                  </>
-                )}
+                    </View>
+                    <Text className="manage-chevron">›</Text>
+                  </Button>
+                </View>
+                <Text className="share-scope-note">
+                  收到卡片的人都能看到你选的名次或成绩。
+                </Text>
+                <Button
+                  className="manage-row share-menu-option"
+                  aria-pressed={menuScore === boardId}
+                  onClick={() => {
+                    const next =
+                      menuScore === boardId ? undefined : boardId;
+                    setMenuScore(next);
+                    onMenuScoreChange?.(next);
+                  }}
+                >
+                  <Text>右上角分享带我的成绩</Text>
+                  <Text className="manage-state">
+                    {menuScore === boardId ? "已开启" : "未开启"}
+                  </Text>
+                </Button>
               </BottomSheet>
             )}
             {manageOpen && (
@@ -1377,13 +1433,7 @@ function BoardLeaf({
                   <Button
                     className="text-action"
                     disabled={busy}
-                    onClick={() => {
-                      if (editing) {
-                        setEditing(null);
-                        setValue("");
-                      }
-                      setScoreOpen(false);
-                    }}
+                    onClick={closeScore}
                   >
                     关闭
                   </Button>
@@ -1408,11 +1458,7 @@ function BoardLeaf({
                     <Button
                       className="text-action"
                       disabled={busy}
-                      onClick={() => {
-                        setEditing(null);
-                        setValue("");
-                        setScoreOpen(false);
-                      }}
+                      onClick={closeScore}
                     >
                       取消修改
                     </Button>
@@ -1564,11 +1610,7 @@ function BoardLeaf({
               }
               continuing={continueSubmit}
               submitLabel={profileSubmitLabel}
-              onClose={() => {
-                setProfileOpen(false);
-                setContinueSubmit(false);
-                profileContinuation.current = null;
-              }}
+              onClose={closeProfile}
               onUpdated={updateProfile}
               onSaved={(profile) => {
                 updateProfile(profile);

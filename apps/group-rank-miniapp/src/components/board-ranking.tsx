@@ -6,6 +6,7 @@ import TitleArtwork from "./title-artwork";
 import ArenaBackground from "./arena-background";
 import GroupName from "./group-name";
 import { formatScore } from "../lib/format-score";
+import { COPY_SHARE_KIND, GROUP_SHARE_KIND, ownRankShareTitle } from "../lib/share";
 import { crownForRank } from "../lib/theme";
 import { arenaLayout } from "../lib/arena-layout";
 import "./board-ranking.scss";
@@ -69,7 +70,9 @@ export default function BoardRanking({
         </View>
       </View>
       {onShare && <View className="rank-shortcuts">
-        <Button className="rank-cover-action rank-share-action" onClick={onShare} disabled={busy}>分享</Button>
+        <Button className="rank-cover-action rank-share-action" openType="share" data-share-kind={GROUP_SHARE_KIND} disabled={busy}>发到本群</Button>
+        <Button className="rank-cover-action" openType="share" data-share-kind={COPY_SHARE_KIND} disabled={busy}>跨群开同款</Button>
+        {ownRankShareTitle(detail) && <Button className="rank-cover-action" onClick={onShare} disabled={busy}>晒战绩</Button>}
         {onProxy && <Button className="rank-cover-action" onClick={onProxy} disabled={busy}>{detail.status === "open" ? "帮群友记" : "查看代填历史"}</Button>}
       </View>}
       {recommendations && detail.template.description && <Text className="recommendation-description">{detail.template.description}</Text>}

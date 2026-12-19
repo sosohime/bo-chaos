@@ -3,6 +3,18 @@ import {createPortal} from 'react-dom';
 import {emitPreviewKeyboardHeight,previewShare} from './taro';
 export const View=({children,catchMove,onTouchStart,onTouchMove,onTouchEnd,...props}:any)=>(React.createElement("view",{...props,onTouchStart,onTouchMove:(e:any)=>{if(catchMove){e.preventDefault();e.stopPropagation();}onTouchMove?.(e);},onTouchEnd,...(onTouchStart?{onMouseDown:(e:any)=>onTouchStart({touches:[{clientX:e.clientX,clientY:e.clientY}]}),onMouseMove:(e:any)=>{if(e.buttons===1)onTouchMove?.({touches:[{clientX:e.clientX,clientY:e.clientY}]});},onMouseUp:(e:any)=>onTouchEnd?.({touches:[],changedTouches:[{clientX:e.clientX,clientY:e.clientY}]})}:{})},children));
 export const RootPortal=({children}:any)=>createPortal(children,document.body);
+// Escape exercises the same back callback as the native page container.
+export function PageContainer({show, onAfterLeave}: {show: boolean; onAfterLeave: () => void}) {
+  useEffect(() => {
+    if (!show) return;
+    const back = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) onAfterLeave();
+    };
+    window.addEventListener("keydown", back);
+    return () => window.removeEventListener("keydown", back);
+  }, [show, onAfterLeave]);
+  return null;
+}
 export const PageMeta=({pageStyle,scrollTop}:any)=>{useLayoutEffect(()=>{const body=document.body.style.cssText;const html=document.documentElement.style.overflow;if(pageStyle){document.body.style.cssText+=';'+pageStyle;document.documentElement.style.overflow="hidden";}if(scrollTop&&!pageStyle)window.scrollTo(0,parseFloat(scrollTop));return()=>{document.body.style.cssText=body;document.documentElement.style.overflow=html}},[pageStyle,scrollTop]);return null};
 export const Text=({children,...props}:any)=>(React.createElement("text",props,children));
 export const Button=({children,onClick,openType,formType,loading,disabled,hoverClass,hoverStartTime,hoverStayTime,ariaLabel,...props}:any)=><button {...props} aria-label={ariaLabel} type={formType==='submit'?'submit':'button'} disabled={disabled} onMouseDown={e=>{if(document.activeElement?.getAttribute('data-hold-keyboard')==='true')e.preventDefault();}} onClick={openType === "share" ? previewShare : onClick}>{children}</button>;

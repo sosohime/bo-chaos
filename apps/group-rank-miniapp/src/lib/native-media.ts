@@ -6,6 +6,9 @@ let originPage: string | null = null;
 let hiddenDuringSelection = false;
 let returnedFromSelection = false;
 let foregroundEntry: string | null = null;
+let hiddenEntry: string | null = null;
+let hiddenPage: string | null = null;
+let sameEntryReturn = false;
 const nativeAvatarSelections = new Set<() => void>();
 
 type MediaEntry = {
@@ -31,15 +34,17 @@ function entryKey(options?: MediaEntry) {
 
 // DevTools may report the already-open internal page as the resume path/query.
 // Capture that exact route before opening the picker; proof/scene stay part of the key.
-function pageReturnKey(currentEntry = entryKey()) {
+function pageReturnKey(currentEntry = entryKey(), internalOnly = false) {
   try {
     const pages = Taro.getCurrentPages?.();
     const page = pages?.[pages.length - 1];
     if (!page?.route) return null;
+    const route = page.route.replace(/^\//, "");
+    if (internalOnly && route !== "pages/board/index" && route !== "pages/create/index") return null;
     const entry = JSON.parse(currentEntry || "null");
     if (!entry) return null;
     const query = page.options || {};
-    entry[1] = page.route.replace(/^\//, "");
+    entry[1] = route;
     entry[4] = Object.keys(query).sort().map((key) => [key, query[key]]);
     return JSON.stringify(entry);
   } catch { return null; }
@@ -91,6 +96,8 @@ export function nativeMediaInProgress() {
 }
 
 export function nativeMediaAppHidden() {
+  hiddenEntry = foregroundEntry;
+  hiddenPage = pageReturnKey(foregroundEntry, true);
   returnedFromSelection = false;
   hiddenDuringSelection = nativeMediaInProgress();
   if (!hiddenDuringSelection) origin = null;
@@ -98,6 +105,11 @@ export function nativeMediaAppHidden() {
 
 export function nativeMediaAppShown(options?: MediaEntry) {
   const incoming = entryKey(options);
+  // A system picker, chat selector or background switch can resume an internal
+  // route. A card on the home route must still match its original query.
+  sameEntryReturn = !!incoming && !!hiddenEntry && (incoming === hiddenEntry ||
+    (incoming === hiddenPage && incoming === pageReturnKey(incoming)));
+  hiddenEntry = hiddenPage = null;
   returnedFromSelection = (nativeMediaInProgress() || hiddenDuringSelection)
     && origin !== null && (origin === incoming
       || isSamePageResume(incoming));
@@ -106,6 +118,11 @@ export function nativeMediaAppShown(options?: MediaEntry) {
   hiddenDuringSelection = false;
   if (!selecting) origin = null;
   return returnedFromSelection;
+}
+
+/** A navigation hint only. All group reads still need a fresh session. */
+export function resumedSameEntry() {
+  return sameEntryReturn;
 }
 
 export function consumeNativeMediaReturn() {

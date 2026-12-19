@@ -94,7 +94,7 @@
 .rank-empty { padding: 17px 3px 12px; font-size: 15px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
 
 .rank-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; border-bottom: 1px solid var(--border); }
-.rank-shortcuts .rank-cover-action { padding: 0 10px; font-size: 13px; }
+.rank-shortcuts .rank-cover-action { flex: 1 0 auto; padding: 0 5px; font-size: 13px; }
 .rank-shortcuts .rank-share-action { color: var(--accent-readable,var(--accent)); font-weight: 750; }
 
 .recommendation-line { align-items: flex-start; padding-block: 9px; }

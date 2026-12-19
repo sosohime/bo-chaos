@@ -41,6 +41,8 @@ export default defineConfig({
   compiler: { type: "webpack5", prebundle: { enable: false } },
   cache: { enable: false },
   mini: {
+    // Keep Chinese UI copy in UTF-8 instead of expanding every character to six bytes.
+    terser: { enable: true, config: { output: { ascii_only: false } } },
     postcss: { pxtransform: { enable: true }, "./config/container-units.cjs": { enable: true }, cssModules: { enable: false } },
   },
 });

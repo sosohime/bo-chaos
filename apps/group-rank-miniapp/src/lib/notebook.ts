@@ -1,5 +1,20 @@
-import type { GroupRankBoardDto } from "@mono/types";
+import type { GroupRankBoardDto, GroupRankSpaceDto } from "@mono/types";
 import type { EntryIntent } from "./entry";
+
+type NotebookOwner = Pick<GroupRankSpaceDto, "id" | "myUserId">;
+
+// In-memory UI position only. Never include this key in a route or API request.
+export function notebookKey(space: NotebookOwner) {
+  return JSON.stringify([space.id, space.myUserId]);
+}
+
+let createOrigin: string | undefined;
+export function rememberCreateOrigin(space: NotebookOwner | null) {
+  createOrigin = space ? notebookKey(space) : undefined;
+}
+export function sameCreateOrigin(space: NotebookOwner) {
+  return createOrigin === notebookKey(space);
+}
 
 export function groupHomeTarget(boards: GroupRankBoardDto[], intent: EntryIntent) {
   if (intent.kind !== "group-card" || !intent.boardId) return undefined;
@@ -10,7 +25,11 @@ export function groupHomeTarget(boards: GroupRankBoardDto[], intent: EntryIntent
 }
 
 export function sharedBoardCopies(boards: GroupRankBoardDto[], intent: EntryIntent) {
-  if (intent.kind !== "group-card" || !intent.boardId || intent.personalResult) return [];
+  if (intent.kind !== "group-card" || intent.personalResult || (!intent.templateId && !intent.draftId)) return [];
+  // A rules-only invitation has no source board. Offer local uses of that
+  // exact draft, even if its public creation window has since closed.
+  if (!intent.boardId)
+    return intent.draftId ? boards.filter(board => board.draftId === intent.draftId) : [];
   const copies = boards.filter((board) => board.sourceBoardId === intent.boardId);
   if (copies.length || !intent.draftId) return copies;
   // Older custom copies already retain their approved rule draft.

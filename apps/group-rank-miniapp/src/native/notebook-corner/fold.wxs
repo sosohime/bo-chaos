@@ -149,7 +149,11 @@ function start(event, owner) {
   var root = owner.selectComponent('.sheet');
   var data = root.getDataset();
   var state = root.getState();
-  if (event.touches.length !== 1 || flag(data.locked) || state.committing) return;
+  if (state.committing) return;
+  if (event.touches.length !== 1 || flag(data.locked)) {
+    if (state.start) cancel(event, owner);
+    return;
+  }
   var direction = (event.currentTarget.dataset.direction || 0) * 1;
   if (direction ? !directionAllowed(data, direction) : !flag(data.canback)) return;
   state.start = point(event.touches[0]);
@@ -242,15 +246,20 @@ function end(event, owner) {
   var root = owner.selectComponent('.sheet');
   var state = root.getState();
   var data = root.getDataset();
-  if (!state.start || !state.direction) {
-    state.start = null;
+  if (!state.start) return;
+  if (event.touches.length) {
+    cancel(event, owner);
     return;
   }
+  // A fast flick can arrive with only start and end. Resolve its axis here too.
   if (event.changedTouches.length) follow(owner, state, data, point(event.changedTouches[0]));
   state.start = null;
+  if (!state.direction) return;
   var shape = paint(owner, state, 0);
   var tap = !state.body && Math.abs(state.left) + Math.abs(state.up) < 7;
-  var enough = state.left >= 0 && (state.body ? state.left >= 40 : shape.turns);
+  var enough = state.body
+    ? state.left >= 40 && state.left > Math.abs(state.up) * 1.3
+    : state.left >= 0 && shape.turns;
   if (flag(data.locked) || (!tap && !enough)) {
     close(owner, state);
     owner.callMethod('finishGesture', { turn: false, direction: state.direction });

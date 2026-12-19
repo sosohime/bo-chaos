@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ entry: {} as Record<string, unknown>, pages: [] as { route: string; options: Record<string, unknown> }[] }));
 vi.mock("@tarojs/taro", () => ({ default: { getEnterOptionsSync: () => state.entry, getCurrentPages: () => state.pages } }));
-import { beginNativeAvatarSelection, consumeNativeMediaReturn, nativeMediaAppHidden, nativeMediaAppShown, nativeMediaInProgress, withNativeMedia } from "./native-media";
+import { beginNativeAvatarSelection, consumeNativeMediaReturn, nativeMediaAppHidden, nativeMediaAppShown, nativeMediaInProgress, resumedSameEntry, withNativeMedia } from "./native-media";
 
 beforeEach(() => {
   state.pages = [];
@@ -9,6 +9,31 @@ beforeEach(() => {
   nativeMediaAppHidden();
   nativeMediaAppShown();
   consumeNativeMediaReturn();
+});
+
+it("only recognizes a matching hide/show pair, with query order ignored", () => {
+  state.entry = { ...state.entry, query: { board: "A", template: "game" } };
+  nativeMediaAppShown();
+  expect(resumedSameEntry()).toBe(false);
+  nativeMediaAppHidden();
+  nativeMediaAppShown({ ...state.entry, query: { template: "game", board: "A" } });
+  expect(resumedSameEntry()).toBe(true);
+  nativeMediaAppShown();
+  expect(resumedSameEntry()).toBe(false);
+});
+
+it.each(["shareTicket", "chatType", "scene", "path", "query"])("rejects a changed %s after sharing", field => {
+  nativeMediaAppHidden();
+  nativeMediaAppShown({ ...state.entry, [field]: field === "query" ? { board: "B" } : field === "scene" ? 1001 : "other" });
+  expect(resumedSameEntry()).toBe(false);
+});
+
+it.each(["board", "create", "index"])("allows only the retained internal route after a chat picker (%s)", page => {
+  const path = `pages/${page}/index`;
+  state.pages = [{ route: path, options: {} }];
+  nativeMediaAppHidden();
+  nativeMediaAppShown({ ...state.entry, path, query: {} });
+  expect(resumedSameEntry()).toBe(page !== "index");
 });
 
 it.each([true, false])("keeps an album return when its completion arrives before foreground: %s", async (completeFirst) => {

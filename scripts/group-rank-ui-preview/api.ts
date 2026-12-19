@@ -354,6 +354,33 @@ const wait = async (kind: string) => {
  if (search.get("fail") === kind) throw new Error("网络暂时不可用，请重试");
 };
 const recommendationLimit = 5;
+// The preview navigates by loading a fresh document. Keep newly created
+// fixture boards for this tab so reopening a card can locate the same copy.
+const scoreStorage = "group-rank-preview-score-boards";
+const scoreBoards: GroupRankBoardDto[] = JSON.parse(sessionStorage.getItem(scoreStorage) || "[]");
+const officialRules: GroupRankTemplate[] = [
+  { ...template, id: "running-distance", name: "跑步里程", metric: "本次里程", unit: "km", aggregate: "sum" },
+  { ...template, id: "pull-ups", name: "引体向上", metric: "连续次数", unit: "次" },
+  { ...template, name: "游戏高分" },
+];
+const sharedDraft = { ...template, name: "周末游戏挑战", description: "记录周末的游戏成绩。" };
+let editedDraft: GroupRankTemplate | undefined;
+const draftRules = (id: string) => id === "preview-draft" && editedDraft ? editedDraft : sharedDraft;
+async function createScoreBoard(rules: GroupRankTemplate | undefined, requestId: string, sourceBoardId?: string, draftId?: string) {
+  await wait("save");
+  if (!rules) throw new Error("这份规则已不可用");
+  const id = `score-${requestId}`;
+  const existing = scoreBoards.find(board => board.id === id);
+  if (existing) return existing;
+  const board: GroupRankBoardDto = {
+    id, draftId, sourceBoardId, template: rules, status: "open",
+    creatorId: detail.myUserId, themeId: rules.themeId || "volt",
+    summary: { leaders: [], participantCount: 0, winnerCount: 0 },
+  };
+  scoreBoards.unshift(board);
+  sessionStorage.setItem(scoreStorage, JSON.stringify(scoreBoards));
+  return board;
+}
 const recommendationStorage = "group-rank-preview-recommendations";
 const removedRecommendationStorage = "group-rank-preview-removed-recommendations";
 const recommendationKey = (model: string) => model.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
@@ -422,7 +449,7 @@ export const groupApi = {
     if (search.get("art") === "off")
       throw new Error("artwork fallback preview");
     const r = await fetch(
-      "/__design/title-art?name=" + encodeURIComponent(boardId === detail.id ? detail.template.name : [...recommendationBoards, ...cards].find(board => board.id === boardId)?.template.name || detail.template.name),
+      "/__design/title-art?name=" + encodeURIComponent(boardId === detail.id ? detail.template.name : [...scoreBoards, ...recommendationBoards, ...cards].find(board => board.id === boardId)?.template.name || detail.template.name),
     );
     if (!r.ok) throw new Error("preview artwork unavailable");
     return r.json();
@@ -432,15 +459,12 @@ export const groupApi = {
     if (search.get("state") === "loading") return new Promise<GroupRankSpaceDto>(() => {});
     await wait("read");
     return { ...group, boards: [
+      ...scoreBoards,
       ...recommendationBoards.filter(board => board.id !== seededRecommendationId || search.get("case") === "recommendations").map(recommendationDirectoryBoard),
       ...group.boards,
     ] };
   },
-  templates: async () => { await wait("read"); return [
-    { ...template, id: "running-distance", name: "跑步里程", metric:"本次里程", unit: "km", aggregate: "sum" },
-    { ...template, id: "pull-ups", name: "引体向上", metric:"连续次数", unit: "次" },
-    { ...template, name: "游戏高分" },
-  ]; },
+  templates: async () => { await wait("read"); return officialRules; },
   board: async (boardId: string) => {
     if (boardReads++ > 0 && search.get("refreshDelay")) await new Promise(resolve=>setTimeout(resolve,Number(search.get("refreshDelay"))));
     if (search.get("state") === "error" || search.get("failBoard") === boardId) throw new Error("暂时无法连接，请稍后重试。");
@@ -449,6 +473,11 @@ export const groupApi = {
     if (removedRecommendationIds.has(boardId)) throw new Error("本群没有这张榜单");
     const recommendation = recommendationBoards.find(board => board.id === boardId);
     if (recommendation) return structuredClone(recommendation);
+    const score = scoreBoards.find(board => board.id === boardId);
+    if (score) return {
+      ...score, myUserId: detail.myUserId, myProfile: previewProfile(detail.myUserId),
+      ranking: [], myEntries: [], historyHasMore: false, historyNextCursor: null,
+    };
     const selected = cards.find(board => board.id === boardId);
     if (selected && selected.id !== detail.id) {
       const ranking = selected.summary?.leaders || [];
@@ -463,12 +492,13 @@ export const groupApi = {
     ".png",
   draft: async (id: string) => {
     await wait("draft");
-    return { id, template: { ...template, name: "周末游戏挑战", description: "记录周末的游戏成绩。" }, expiresAt: null };
+    return { id, template: draftRules(id), expiresAt: null };
   },
   createDraft: async (definition: any) => {
     const delay = Math.min(10000, Math.max(0, Number(search.get("saveDelay")) || 0));
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    return { id: "preview-draft", template: { ...template, ...definition }, expiresAt: null };
+    editedDraft = { ...template, ...definition };
+    return { id: "preview-draft", template: editedDraft, expiresAt: null };
   },
   createRecommendationBoard: async (definition: GroupRankRecommendationDefinition, requestId: string) => {
     await wait("save");
@@ -517,8 +547,10 @@ export const groupApi = {
     persistRecommendations();
     return { updated: true };
   },
-  createDraftBoard: async () => detail,
-  createBoard: async () => detail,
+  createDraftBoard: (id: string, requestId: string, source?: string) =>
+    createScoreBoard(draftRules(id), requestId, source, id),
+  createBoard: (id: string, requestId: string, source?: string) =>
+    createScoreBoard(officialRules.find(item => item.id === id), requestId, source),
   setAppearance: async (id: string, themeId: GroupRankThemeId,background:any,accentColor?:string|null) => {
     await wait("appearance");
     const selected = cards.find(board => board.id === id);

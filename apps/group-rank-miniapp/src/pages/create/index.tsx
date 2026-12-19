@@ -13,8 +13,10 @@ import Taro, {
 } from "@tarojs/taro";
 import type { GroupRankDefinition, GroupRankDraftDto } from "@mono/types";
 import { groupApi, newRequestId } from "../../lib/api";
+import { formatRules } from "../../lib/format";
 import { currentEntry, needsEntryNavigation } from "../../lib/entry";
-import { consumeNativeMediaReturn } from "../../lib/native-media";
+import { consumeNativeMediaReturn, nativeMediaInProgress } from "../../lib/native-media";
+import { sameCreateOrigin } from "../../lib/notebook";
 import { draftShareWithArt, notebookShareCard } from "../../lib/share";
 import { themeId, templateTheme } from "../../lib/theme";
 import { usePageKeyboard } from "../../lib/use-page-keyboard";
@@ -44,10 +46,11 @@ export default function Create() {
   const [prefillLoading, setPrefillLoading] = useState(!!templateId);
   const [inGroup] = useState(currentEntry().kind !== "lobby");
   const canChooseKind = inGroup && !templateId;
-  const [recommendation, setRecommendation] = useState(false);
+  const [recommendation, setRecommendation] = useState(canChooseKind && params.kind === "recommendation");
   const [description, setDescription] = useState("");
   const sequence = useRef(0);
   const initialized = useRef(false);
+  const [groupCheck, setGroupCheck] = useState<"pending" | "failed">();
   const lock = useRef(false);
   const pending = useRef<{
     key: string;
@@ -55,6 +58,19 @@ export default function Create() {
     boardRequest: string;
     draft?: GroupRankDraftDto;
   } | null>(null);
+  async function verifyOrigin() {
+    const current = sequence.current;
+    setGroupCheck("pending");
+    try {
+      const space = await groupApi.currentGroup();
+      if (sequence.current !== current) return;
+      if (sameCreateOrigin(space)) setGroupCheck(undefined);
+      else await Taro.reLaunch({ url: "/pages/index/index" });
+    } catch {
+      if (sequence.current === current) setGroupCheck("failed");
+    }
+  }
+
   useDidShow(() => {
     consumeNativeMediaReturn();
     keyboard.reset();
@@ -62,6 +78,7 @@ export default function Create() {
       void Taro.reLaunch({ url: "/pages/index/index" });
       return;
     }
+    if (groupCheck) void verifyOrigin();
     if (initialized.current) return;
     initialized.current = true;
     const current = sequence.current;
@@ -94,6 +111,7 @@ export default function Create() {
   useDidHide(() => {
     keyboard.reset();
     sequence.current += 1;
+    if (inGroup && !nativeMediaInProgress()) setGroupCheck("pending");
     if (prefillLoading) initialized.current = false;
   });
   const [draftCover, setDraftCover] = useState<{
@@ -125,7 +143,7 @@ export default function Create() {
     if (key === "name") setNameError("");
   }
   async function save() {
-    if (lock.current) return;
+    if (lock.current || groupCheck) return;
     const { entryMode, ...rules } = definition;
     const data = {
       ...rules,
@@ -200,22 +218,16 @@ export default function Create() {
       setBusy(false);
     }
   }
-  const periodLabel =
-    definition.period === "month" ? "每月重新开始" : "长期记录";
-  const rulesSummary = [
-    single ? "每人一笔" : "允许多笔",
-    !single &&
-      (definition.aggregate === "sum"
-        ? "累计"
-        : definition.aggregate === "latest"
-          ? "取最新"
-          : "取最高"),
-    definition.direction === "asc" ? "低分在前" : "高分在前",
-    periodLabel,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
+  if (groupCheck) {
+    return <PageFrame className="create-screen theme--volt" title="新建榜单">
+      {groupCheck === "pending" ? <LoadStatus label="正在确认本群" /> : (
+        <View className="panel">
+          <Text className="description">暂时无法确认本群，填写的内容已保留。</Text>
+          <Button className="action" onClick={verifyOrigin}>重新识别本群</Button>
+        </View>
+      )}
+    </PageFrame>;
+  }
   if (draft) {
     const card = draftCard ?? notebookShareCard();
     const edit = () => setDraft(null);
@@ -223,6 +235,7 @@ export default function Create() {
       <PageFrame
         className="create-screen theme--volt"
         title="发到群里"
+        onBack={edit}
         header={
           <Button className="create-back" ariaLabel="返回编辑" onClick={edit}>
             ‹
@@ -401,7 +414,7 @@ export default function Create() {
                 >
                   <View className="rules-heading">
                     <Text className="create-setting-label">计分规则</Text>
-                    <Text className="rules-summary">{rulesSummary}</Text>
+                    <Text className="rules-summary">{formatRules(definition)}</Text>
                   </View>
                   <Text className="create-chevron">
                     {rulesOpen ? "⌄" : "›"}

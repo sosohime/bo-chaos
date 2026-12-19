@@ -42,7 +42,9 @@ function boardLines(ctx: CanvasRenderingContext2D, title: string) {
   return lines;
 }
 
-function draw(ctx: CanvasRenderingContext2D, title: string, rank?: number, score?: string) {
+export type ShareArt = { title: string; heading?: string; rank?: number; score?: string };
+
+function draw(ctx: CanvasRenderingContext2D, { title, rank, score, heading = "本群榜单" }: ShareArt) {
   const accent = rank ? "#ffdb78" : "#c6f45d";
   const gradient = ctx.createLinearGradient(0, 0, width, height);
   gradient.addColorStop(0, rank ? "#39261b" : "#15241f");
@@ -65,7 +67,7 @@ function draw(ctx: CanvasRenderingContext2D, title: string, rank?: number, score
   ctx.fillStyle = accent;
   ctx.fillRect(18, 29, 4, 62);
   ctx.textBaseline = "middle";
-  label(ctx, rank ? "我的排名" : "本群榜单", 27, 44, 67);
+  label(ctx, rank ? "我的排名" : heading, 27, 44, 67);
   ctx.fillStyle = "#f8f4e9";
   if (rank) {
     ctx.fillStyle = accent;
@@ -85,11 +87,11 @@ function draw(ctx: CanvasRenderingContext2D, title: string, rank?: number, score
   label(ctx, "博哥的小本儿", 23, 44, 348);
 }
 
-export function prepareShareArt(title: string, rank?: number, score?: string) {
+export function prepareShareArt(art: ShareArt) {
   const canvas = Taro.createOffscreenCanvas({ type: "2d", width, height });
   const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
   if (!ctx) throw new Error("Cannot draw share card");
-  draw(ctx, title, rank, score);
+  draw(ctx, art);
   try {
     // Export synchronously when supported, so WeChat needn't wait to open the picker.
     const data = (canvas as unknown as HTMLCanvasElement).toDataURL("image/png");
