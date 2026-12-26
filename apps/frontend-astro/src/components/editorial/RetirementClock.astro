@@ -42,7 +42,7 @@ const milestones = [
       <div class="target-strip">
         <span class="badge">北京时间 UTC+8</span>
         <span class="meta num">
-          约定目标日：<strong>{targetDateText.replaceAll('-', '.')}</strong>
+          目标日：<strong>{targetDateText.replaceAll('-', '.')}</strong>
         </span>
       </div>
     )
@@ -86,19 +86,17 @@ const milestones = [
 
   <noscript>
     <p class="meta">
-      约定目标日：{targetDateText}。开启 JavaScript 后可查看实时秒级倒计时。
+      目标日：{targetDateText}。开启 JavaScript 查看实时倒计时。
     </p>
   </noscript>
 
   <p class="reached-note" data-reached hidden>
-    恭喜博哥！约定的日子终于到了，祝往后的每一天都自由痛快。
+    {targetDateText} 已到。
   </p>
 
   <div class="progress-block">
     <div class="progress-info">
-      <span data-progress-caption>
-        {compact ? '15 年进度条' : '十五年进度条'}
-      </span>
+      <span data-progress-caption> 15 年进度 </span>
       <span class="progress-percent num" data-percent>计算中</span>
     </div>
     <progress
@@ -133,7 +131,7 @@ const milestones = [
           <div class="clock-actions" data-clock-actions hidden>
             <button class="button" type="button" data-copy-clock>
               <Copy size={16} strokeWidth={1.8} aria-hidden="true" />
-              复制群聊战报
+              复制倒计时
             </button>
             <button
               class="button secondary"
@@ -142,7 +140,7 @@ const milestones = [
               aria-pressed="false"
             >
               <Expand size={16} strokeWidth={1.8} aria-hidden="true" />
-              <span data-focus-label>全屏专注数日子</span>
+              <span data-focus-label>全屏显示</span>
             </button>
           </div>
         </div>
@@ -156,7 +154,7 @@ const milestones = [
 
         <div class="copy-fallback" data-copy-fallback hidden>
           <label for="countdown-share-text">
-            浏览器限制了自动复制，可以直接全选下面这段发群里：
+            当前环境无法自动复制，可手动复制以下文本：
           </label>
           <textarea
             id="countdown-share-text"
@@ -172,7 +170,7 @@ const milestones = [
               <div class="milestone-head">
                 <span class="milestone-label">{milestone.title}</span>
                 <span class="milestone-state" data-milestone-state>
-                  待解锁
+                  未到
                 </span>
               </div>
               <time class="num" datetime={milestone.date}>
@@ -182,14 +180,10 @@ const milestones = [
           ))}
         </div>
 
-        <details class="countdown-note">
-          <summary>这日子是怎么算出来的？</summary>
-          <p>
-            按公开讲师资料里博哥 2013 年入职腾讯云的时间，朋友们起哄往后数了 15
-            年定下 {targetDateText}
-            ，纯属博Fans 之间图个乐呵和盼头，不代表袁博本人或腾讯云的官方安排。
-          </p>
-        </details>
+        <p class="countdown-note">
+          按公开讲师资料中 2013 年入职年份顺延 15 年定为 {`${targetDateText}，`}
+          朋友间约定，非个人或官方计划。
+        </p>
       </>
     )
   }
@@ -399,21 +393,9 @@ const milestones = [
   }
   .countdown-note {
     margin-top: 14px;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.8;
-  }
-  summary {
-    cursor: pointer;
-    width: fit-content;
-    font-weight: 700;
     color: var(--subtle);
-  }
-  summary:hover {
-    color: var(--accent);
-  }
-  .countdown-note p {
-    padding-top: 8px;
+    font-size: 12px;
+    line-height: 1.75;
     max-width: 60ch;
   }
   .reached-note {
@@ -549,7 +531,7 @@ const milestones = [
 
       if (breakdown) {
         if (value.reached) {
-          setText(breakdown, '进度条已拉满');
+          setText(breakdown, '已完成');
         } else {
           const weeks = Math.floor(value.days / 7);
           const months = (value.days / 30.4375).toFixed(1);
@@ -572,7 +554,7 @@ const milestones = [
             : 'future';
         setText(
           milestone.querySelector('[data-milestone-state]'),
-          reached ? '已打卡' : next ? '下一站' : '待解锁',
+          reached ? '已过' : next ? '下一节点' : '未到',
         );
       }
       return value;
@@ -599,17 +581,17 @@ const milestones = [
     copy?.addEventListener('click', async () => {
       const current = render();
       const text = current.reached
-        ? `【博退休战报】2028-07-06 到了，恭喜博哥解锁退休自由！${siteUrl('/bo/')}`
-        : `【博退休战报】离博哥 ${shanghaiDate(target)} 退休还剩 ${countdownText(current)}，十五年进度条已经走到 ${current.progress.toFixed(1)}% 了，博哥稳住！${siteUrl('/bo/')}`;
+        ? `袁博退休目标日 ${shanghaiDate(target)} 已到。${siteUrl('/bo/')}`
+        : `距离袁博 ${shanghaiDate(target)} 退休还有 ${countdownText(current)}，15 年进度已走 ${current.progress.toFixed(1)}%。${siteUrl('/bo/')}`;
       copy.disabled = true;
       const status = root.querySelector<HTMLElement>('[data-copy-status]')!;
       const fallback = root.querySelector<HTMLElement>('[data-copy-fallback]')!;
       fallback.hidden = true;
       try {
         await copyText(text);
-        status.textContent = '战报已复制，快去群里发一条！';
+        status.textContent = '已复制到剪贴板';
       } catch {
-        status.textContent = '当前浏览器不支持一键复制，下面已经帮你选好了。';
+        status.textContent = '当前浏览器不支持自动复制，请手动复制下方文本。';
         fallback.hidden = false;
         const field =
           root.querySelector<HTMLTextAreaElement>('[data-share-text]')!;
@@ -651,7 +633,7 @@ const milestones = [
       focus.setAttribute('aria-pressed', String(enabled));
       setText(
         focus.querySelector('[data-focus-label]'),
-        enabled ? '退出专注' : '全屏专注数日子',
+        enabled ? '退出全屏' : '全屏显示',
       );
       focus.focus({ preventScroll: true });
     }

@@ -33,60 +33,135 @@ export const categories: NewsCategory[] = [
 // Product radar observations stay outbound so volatile product links never leave dead indexed pages.
 export const editorialRecords: NewsRecord[] = [
   {
-    id: 'qclaw-migrate-to-lighthouse',
-    title: 'QClaw 停运之后：腾讯轻量云接过“云端养虾”接力棒',
+    id: 'huxiu-personal-agent-lightvela',
+    title: '虎嗅年底盘点大厂 Personal Agent：腾讯轻量云 LightVela 入列',
     summary:
-      '随着本地助手 QClaw 于 12 月下旬退场，腾讯轻量云推出专门的搬家指南，帮用户把 OpenClaw 搬上云端 7×24 小时继续跑。',
+      '虎嗅梳理了腾讯、字节、蚂蚁、京东、美团、百度年底在 Personal Agent 赛道的布局，腾讯轻量云团队推出的 LightVela 与微信“小微”、元宝“小元”一同被列为腾讯侧代表产品。',
+    category: '产品动态',
+    source: '虎嗅网',
+    sourceType: '媒体报道',
+    url: 'https://www.huxiu.com/article/4916328.html',
+    publishedAt: '2026-12-23',
+    observedAt: latestReviewDate,
+    tags: ['LightVela', 'Personal Agent', '行业观察'],
+    highlights: [
+      '腾讯系在个人 AI 助理方向多线并行：微信小微、元宝小元，以及轻量云团队的 LightVela。',
+      'LightVela 定位云端托管个人 AI 助理，主打接入微信、QQ 等高频聊天工具。',
+      '报道同时引用 QuestMobile 12 月首周数据，指出整个赛道虽热闹但实际日用留存仍在早期。',
+    ],
+    paragraphs: [
+      '2026 年底，国内几家大厂密集推出个人 AI 助理产品。虎嗅 12 月 23 日的报道把腾讯、字节、蚂蚁、京东、美团和百度的最新动作放在同一张表里做了横向盘点。',
+      '在腾讯侧，除了依托微信和小程序生态的“小微”、元宝团队的“小元”，腾讯轻量云团队推出的 LightVela 也被单独列出——和偏 App 形态的产品不同，它把重心放在云端常驻托管，并支持直接连入微信、QQ 等现有聊天入口。',
+      '文章也泼了点冷水：结合 QuestMobile 12 月第一周的周活统计来看，大厂在 Personal Agent 上普遍在做卡位投入，离真正跑出高频刚需还有一段路要走。',
+    ],
+    context:
+      '整理自虎嗅网 2026-12-23 公开报道，仅涉及产品与行业动态，不代表袁博个人观点。',
+  },
+  {
+    id: 'qclaw-migrate-to-lighthouse',
+    title: 'QClaw 停运前，腾讯轻量云发布 OpenClaw 上云迁移指南',
+    summary:
+      '随着本地客户端 QClaw 于 12 月下旬下线，腾讯轻量云给出四步迁移方案，帮助用户把原有配置和记忆迁到轻量服务器 7×24 小时运行。',
     category: '产品动态',
     source: '腾讯云开发者社区 · 腾讯轻量云',
     sourceType: '官方指南',
     url: 'https://cloud.tencent.com/developer/article/2798748',
     publishedAt: '2026-12-01',
     observedAt: latestReviewDate,
-    tags: ['OpenClaw', 'QClaw', 'Lighthouse', 'AI Agent'],
+    tags: ['OpenClaw', 'QClaw', 'Lighthouse'],
     highlights: [
-      '解决本地电脑一合盖、一断网，个人 AI 助手就失联的老问题。',
-      '轻量云推出 OpenClaw 专属迁移路线，四步把本地数据和配置搬上云端。',
-      '12 月 24 日活动虽已收官，但 OpenClaw 云端托管依然是轻量云的核心场景。',
+      '解决本地运行 AI 助手一合盖断网、定时任务中断的问题。',
+      '使用轻量云 OpenClaw 预置镜像，四步即可迁移本地数据与配置。',
+      '文中配套的免费迁移活动已于 12 月 24 日截止，迁移流程本身仍可参考。',
     ],
     paragraphs: [
-      '今年圈子里流行“养虾”（部署 OpenClaw 这类常驻型个人 AI 助手），不少人最先是在自己电脑上装本地客户端尝鲜。但真用起来很快就会撞墙：笔记本一合盖它就睡着，定时任务跑不了，手机上发消息也没人回。',
-      '12 月初，腾讯轻量云针对即将停运的 QClaw 用户专门发了一篇《搬家上云指南》，直接给出一套四步迁移方案：用预置好的 OpenClaw 应用镜像开一台 2 核 4G 轻量服务器，把原本的配置和记忆搬过去，让 Agent 在云上 7×24 小时在线。',
-      '虽然指南里配套的免费迁移活动在 12 月 24 日截止了，但这套“本地尝鲜 → 轻量云常驻”的思路很清楚地说明了 Lighthouse 现在的定位：帮普通开发者和折腾党，用最省事的套餐把个人智能体真正养起来。',
+      '不少用户最早通过本地客户端接触 OpenClaw 类个人 AI 助手，但跑在自己笔记本上很快会遇到限制：合盖即断线，定时任务和手机端远程消息都没法稳定执行。',
+      '2026 年 12 月 1 日，腾讯轻量云面向即将停运的 QClaw 用户发布迁移指南，步骤比较直接：用预置 OpenClaw 镜像创建轻量服务器，把本地配置和记忆文件导入，再接回常用聊天通道，就能转成云端 7×24 小时在线。',
+      '原文附带的免费申领和续费活动到 12 月 24 日已经结束，但整套迁移步骤对准备把本地 Agent 搬上云的用户依然适用。',
     ],
     context:
-      '整理自腾讯轻量云 2026 年 12 月 1 日官方文章。本文聚焦轻量云产品演进，不代表袁博个人对相关产品的单独表态。',
+      '整理自腾讯轻量云 2026-12-01 官方文章。属产品动态，不代表袁博个人表态。',
   },
   {
     id: 'lighthouse-loopforge-quickstart',
-    title: 'LoopForge 开源满月直奔 7100 Star：把编程 Agent 管成团队流水线',
+    title: '轻量云上线 LoopForge 一键镜像，开源仓库达 7.2k Stars',
     summary:
-      '腾讯轻量云团队开源的 LoopForge 迭代到 v0.4.6，支持把 CodeBuddy、Codex、Claude Code 接进云端 Docker 沙箱和人工审批门。',
+      '腾讯轻量云发布 LoopForge 快速部署教程，通过预置镜像省去 Docker 环境配置；截至 12 月底，GitHub 仓库已更新至 v0.4.6 并突破 7.2k Stars。',
     category: '产品动态',
     source: '腾讯云开发者社区 · 腾讯轻量云',
     sourceType: '官方教程',
     url: 'https://cloud.tencent.com/developer/article/2788300',
     publishedAt: '2026-11-19',
     observedAt: latestReviewDate,
-    tags: ['LoopForge', 'Coding Agent', '开源', 'Lighthouse'],
+    tags: ['LoopForge', 'Coding Agent', 'Lighthouse'],
     highlights: [
-      'GitHub 开源仓库已突破 7,100 Stars，12 月 20 日刚发布 v0.4.6 版本。',
-      '解决单兵 AI 编程“电脑合盖断流、多人协作乱套、没人把关”三大痛点。',
-      'Lighthouse 提供预置镜像，免装 Docker，开箱就能跑通完整交付 SOP。',
+      'Lighthouse 提供预置镜像，免手动配置 Docker 与依赖，可直接跑通完整示例。',
+      '支持编排 CodeBuddy、Codex、Claude Code 等编程 Agent，并带人工审批节点。',
+      '截至 2026-12-26，GitHub 仓库已达 7.2k Stars，12 月 20 日发布 v0.4.6。',
     ],
     paragraphs: [
-      '自己一个人用 Claude Code 或 Codex 写代码很爽，但一旦拉进团队干正事，麻烦就来了：代码跑在各自笔记本里，上下文互相不通，Agent 改完代码谁来验收？腾讯轻量云团队把自己在 SkillHub 趟出来的研发工作流直接开源，做成了 LoopForge。',
-      '简单说，LoopForge 是给编程 Agent 搭的云端工位。它把需求拆分、写代码、跑测试和人工拍板串成标准流水线（SOP），让 CodeBuddy、Codex、Claude Code 这些执行器在隔离的 Docker 沙箱里干活，该自动的自动跑，关键节点卡住等人点头再放行。',
-      '11 月 19 日轻量云官方出了开箱教程，用 Lighthouse 应用镜像省掉了折腾环境的时间；到 12 月底，项目在 GitHub 上已经冲过 7,100 Star 并更新到 v0.4.6，连国内镜像加速和浏览器 sidecar 都配齐了。',
+      '腾讯轻量云在 2026 年 11 月 19 日发布 LoopForge 快速上手教程，给出在 Lighthouse 上用预置镜像一键拉起平台并跑通两个实际案例的完整步骤。',
+      '相比直接在本地终端跑多个编程 Agent，LoopForge 把任务拆解、沙箱执行、测试验证和人工审批串联成标准流程，方便团队复用，也避免笔记本合盖导致任务中断。',
+      '开源后项目迭代较快：截至 12 月 26 日，GitHub 仓库已达 7.2k Stars；12 月 20 日发布的 v0.4.6 固定了平台镜像与浏览器 sidecar 摘要并支持自定义国内镜像加速，12 月 25 日又放出了 loopforge-dsh 插件预发布版。',
     ],
     context:
-      '教程发布于 2026-11-19，仓库版本与 Star 数于 2026-12-26 核对自 github.com/Tencent/LoopForge。属腾讯轻量云团队开源动态。',
+      '教程发布于 2026-11-19，仓库版本与 Star 数于 2026-12-26 核对自 github.com/Tencent/LoopForge。',
+  },
+  {
+    id: 'loopforge-open-source-launch',
+    title: '腾讯轻量云团队开源 LoopForge：内部 20+ 业务落地，月交付 200+ 单',
+    summary:
+      '针对团队使用 Coding Agent 时上下文割裂、质量难控和盯场耗时等问题，腾讯轻量云团队开源云端 AI 研发平台 LoopForge，并复盘了五步工程实践。',
+    category: '产品动态',
+    source: '腾讯云开发者社区 · 小腾资讯君',
+    sourceType: '开源发布',
+    url: 'https://developer.cloud.tencent.com/article/2779233',
+    publishedAt: '2026-11-09',
+    observedAt: latestReviewDate,
+    tags: ['LoopForge', '开源', 'AI 研发'],
+    highlights: [
+      '开源前已在腾讯内部 20 多个业务落地，单月自动交付 200+ 需求与日常单据。',
+      '核心围绕五件事：7×24 云端工作区、多角色共享会话、SOP 流水线、自动化调度和复盘门禁。',
+      '所有 Agent 跑在 Docker 沙箱里，需求进、MR 出，人只在关键节点审批。',
+    ],
+    paragraphs: [
+      '单人用 Claude Code 或 Codex 写代码效率很高，但放到团队协作里很快会碰到新瓶颈：每人开三五个会话就盯不过来，上下文散在各自电脑里，自由发挥写出来的代码也缺少统一验收标准。',
+      '2026 年 11 月 9 日，腾讯轻量云团队发文宣布开源云端 AI 研发平台 LoopForge，披露这套工作流已经在内部 20 多个业务投入使用，单月自动完成 200 多个需求和日常单据交付。',
+      '文章系统拆解了从单机跑 Agent 到团队流水线的五步演进：把执行搬到云端 Docker 沙箱，用刚性 SOP 串起规划、实现、评审和测试，在关键节点设置人工审批门，并把踩过的坑沉淀为后续运行的自动检查项。',
+    ],
+    context:
+      '整理自腾讯云开发者社区 2026-11-09 开源发布文章，属腾讯轻量云团队开源动态。',
+  },
+  {
+    id: 'orcaterm-rendering-optimization',
+    title: 'OrcaTerm 客户端渲染优化实录：vtebench 耗时降低 92%–100%',
+    summary:
+      '腾讯云智能终端 OrcaTerm 团队公开了 Tauri 客户端（Rust + xterm.js）的性能调优过程，解决高频日志刷屏卡顿问题，将渲染耗时压低 92%–100%。',
+    category: '实践与观点',
+    source: 'OrcaTerm 官方博客',
+    sourceType: '技术博客',
+    url: 'https://orcaterm.com/blog/terminal-rendering-optimization',
+    publishedAt: '2026-10-19',
+    observedAt: latestReviewDate,
+    tags: ['OrcaTerm', 'Tauri', '性能优化'],
+    highlights: [
+      'OrcaTerm 最初服务于云服务器与轻量云 Web 终端，现已推出 Tauri 桌面客户端。',
+      '客户端由 Rust 后端处理 PTY/SSH 与 IPC，React + xterm.js 负责前端流控和渲染。',
+      '在业内常用的 vtebench 基准测试下，整套优化把终端渲染耗时降低了 92%–100%。',
+    ],
+    paragraphs: [
+      'OrcaTerm 最早是腾讯云云服务器、轻量云和 TKE 的网页终端，后来扩展出支持本地与云端连接的桌面客户端，底层采用 Tauri 架构：Rust 后端负责 PTY/SSH 连接与协议解析，React 前端基于 xterm.js 做界面渲染和流控。',
+      '2026 年 10 月 19 日，OrcaTerm 团队在官方博客详细拆解了客户端渲染优化全过程。高频构建日志持续刷屏和大段文本滚动时，数据经过 PTY、IPC、流控队列再到前端绘制，任何一环堵住都会导致输入发粘、滚动掉帧。',
+      '团队用 vtebench 做了可复现的横向压测，逐步定位并重构瓶颈链路，最终将整体渲染耗时压低 92%–100%。',
+    ],
+    context:
+      '整理自 OrcaTerm 官方博客 2026-10-19 技术文章，完整基准测试数据与链路图见原文。',
   },
   {
     id: 'workbuddy-lighthouse-ops',
-    title: 'WorkBuddy × 轻量云：一句话查实例、改防火墙、排故障',
+    title: 'WorkBuddy 接入轻量云，支持对话查实例、改防火墙和排障',
     summary:
-      '轻量云接入 WorkBuddy 推出“轻量云专家”运维助手，不用记命令、不用翻十几个控制台菜单，聊天就能管服务器。',
+      '腾讯云轻量云接入 WorkBuddy 推出“轻量云专家”助手，授权后可直接用自然语言查询服务器状态、调整防火墙端口并辅助排查常见故障。',
     category: '产品动态',
     source: '腾讯云开发者社区 · 腾讯轻量云',
     sourceType: '官方发布',
@@ -95,23 +170,23 @@ export const editorialRecords: NewsRecord[] = [
     observedAt: latestReviewDate,
     tags: ['WorkBuddy', 'AI 运维', 'Lighthouse'],
     highlights: [
-      '授权后直接用自然语言查服务器状态、配安全组和防火墙端口。',
-      '服务器挂了不用硬啃日志，可以让轻量云专家先帮你做一轮定位排查。',
-      '和 Lighthouse MCP Server 形成呼应，把云运维彻底往对话式体验推。',
+      '完成 OAuth 授权后，通过对话即可查看名下实例信息和运行状态。',
+      '支持直接配置防火墙端口与安全规则，减少翻找控制台菜单的成本。',
+      '服务异常时可先让助手拉取状态做初步排查，降低个人运维门槛。',
     ],
     paragraphs: [
-      '用轻量服务器的人，绝大多数不是专职运维——平时就想顺顺当当跑个博客、挂个小工具，最怕半夜网站打不开，或者想开个端口在控制台里翻半天找不到入口。',
-      '8 月份腾讯云把 Lighthouse 和 WorkBuddy 接在了一起，做了个“轻量云专家”AI 运维助手。完成 OAuth 授权后，直接发一句人话就能查名下实例信息、改防火墙规则，遇到常见故障也能让它帮忙拉状态、找原因。',
-      '这类联动把“开箱即用”从装机第一步延伸到了日常维护，对于只想写业务代码、不想背运维命令的个人开发者来说非常实在。',
+      '多数轻量应用服务器用户并非专职运维，平时跑个站点或小服务，遇到需要开端口、查负载或者排查网站打不开时，经常要在控制台和命令行之间来回切换。',
+      '2026 年 8 月 17 日，腾讯云将 Lighthouse 与 WorkBuddy 打通，上线“轻量云专家”运维助手。授权账号后，直接发送自然语言即可查询实例状态、修改防火墙规则，遇到常规报错也能先让助手拉日志做一轮定位。',
+      '和稍后上架的 Lighthouse MCP Server 一样，这一步把轻量云的日常维护也往对话式操作推进了一截。',
     ],
     context:
-      '整理自腾讯轻量云 2026-08-17 官方文章，原文活动期限已过，产品能力与接入方式请以当前控制台说明为准。',
+      '整理自腾讯轻量云 2026-08-17 官方文章，原文配套活动已过，功能说明以当前控制台为准。',
   },
   {
     id: 'lighthouse-deepseek-harness',
-    title: '把 DeepSeek Harness 搬上轻量云：隔离沙箱里跑开源编码智能体',
+    title: '轻量云上线 DeepSeek Harness 模板，在云端沙箱跑编码 Agent',
     summary:
-      '不想让高权限编码 Agent 直接碰本机文件？轻量云上线 DeepSeek Harness 预置模板，配个 Key 就能从浏览器开干。',
+      '腾讯轻量云提供 DeepSeek Harness 预置应用模板，免去手动安装依赖，创建实例后填入 API Key 即可通过浏览器 WebUI 启动编码会话。',
     category: '产品动态',
     source: '腾讯云开发者社区 · 腾讯轻量云',
     sourceType: '官方教程',
@@ -120,174 +195,194 @@ export const editorialRecords: NewsRecord[] = [
     observedAt: latestReviewDate,
     tags: ['DeepSeek', 'Coding Agent', '应用模板'],
     highlights: [
-      '预置应用模板省去手动装依赖，开实例后填上 DeepSeek API Key 即可启动。',
-      '带安全 WebUI 入口，随时从浏览器创建工作区、跑起首个编码会话。',
-      '云端隔离环境跑 Agent，既不怕误删本机资料，也方便随时重装。',
+      '应用模板预装运行环境与 WebUI，开实例填好 DeepSeek API Key 即可启动。',
+      '直接在浏览器创建工作区运行编码任务，不占用本机资源。',
+      '云端环境与本机隔离，避免高权限编码 Agent 误改本地文件。',
     ],
     paragraphs: [
-      '能读写文件、执行终端命令的编码 Agent 确实好用，但直接放本机跑总让人心里打鼓。最省心的办法，还是给它单独划一台云上小机器，干活互不打扰，玩坏了直接重装系统。',
-      '腾讯轻量云在 8 月中旬上线了 DeepSeek Harness 应用模板，把运行环境和 WebUI 全部打好包。买完机器后只需要填好 DeepSeek API 密钥、建好工作区，就能在浏览器里直接让它写代码和跑验证。',
-      '从 OpenClaw、Hermes 到 DeepSeek Harness、LoopForge，轻量云今年明显在抢一个很清晰的位置：做开源 AI Agent 的默认云端托管地。',
+      '能读写文件、执行 Shell 命令的编码 Agent 很实用，但直接跑在本机容易误操作本地目录。放到独立的云端轻量服务器里，环境干净，随时可以重装。',
+      '2026 年 8 月 14 日，腾讯轻量云发布 DeepSeek Harness 部署教程，配套上线预置应用模板。开通实例后只需配置 DeepSeek API 密钥、建立工作区，即可从浏览器进入安全 WebUI 跑起编码会话。',
+      '从 OpenClaw、Hermes 到 DeepSeek Harness 和 LoopForge，轻量云在 2026 年持续把热门开源 Agent 做成开箱即用的预置镜像。',
     ],
     context:
-      '整理自腾讯轻量云 2026-08-14 实战教程，具体镜像版本和配置步骤请看原文。',
+      '整理自腾讯轻量云 2026-08-14 官方教程，具体镜像版本和配置步骤见原文。',
   },
   {
     id: 'lighthouse-agent-console',
-    title: 'Lighthouse Agent 焕新：一个控制台管好你的所有智能体',
+    title: 'Lighthouse Agent 控制台升级：一个面板管好多个智能体',
     summary:
-      '轻量云把多个 AI Agent 的管理收拢进统一控制台，一口气补齐了群聊协作、定时任务、云桌面、独立配置和 @技能五大玩法。',
+      '腾讯轻量云升级 Lighthouse Agent 控制台，统一纳管 OpenClaw、Hermes 等实例上的智能体，并补齐群聊、定时任务、云桌面和微信/QQ 接入。',
     category: '产品动态',
     source: '腾讯云开发者社区 · 腾讯轻量云',
-    sourceType: '官方升级公告',
+    sourceType: '官方公告',
     url: 'https://cloud.tencent.com/developer/article/2710300',
     publishedAt: '2026-07-16',
     observedAt: latestReviewDate,
-    tags: ['Lighthouse Agent', 'OpenClaw', 'Hermes', '云桌面'],
+    tags: ['Lighthouse Agent', 'OpenClaw', 'Hermes'],
     highlights: [
-      '统一纳管 OpenClaw、Hermes 等多款主流开源智能体，不用来回切窗口。',
-      '新增 Agent 群聊、定时任务、云桌面可视化操作、@技能与独立模型配置。',
-      '支持接进微信、QQ 和企业微信，让云端助手直接出现在日常聊天框里。',
+      '统一纳管 OpenClaw、Hermes 等主流开源智能体，集中查看状态与用量。',
+      '新增 Agent 群聊协作、定时任务、云桌面视图、@技能和独立模型配置。',
+      '支持接入微信、QQ 和企业微信，直接在日常聊天工具里调用。',
     ],
     paragraphs: [
-      '今年很多人手里不止养了一个 Agent：一个盯代码、一个刷资讯、一个管日程。如果每个都要单独登 SSH 改配置、查 Token 账单，折腾成本很快就会超过它省下的时间。',
-      '7 月份腾讯轻量云推出全新的 Lighthouse Agent 控制台，专门治“多 Agent 难管”的毛病。所有实例上的智能体集中在一个面板里看状态、切模型、控用量，还能拉进同一个群聊分工干活、定好闹钟定时跑任务，甚至直接打开云桌面看它操作屏幕。',
-      '更接地气的是通道接入——直接打通微信、QQ 和企业微信，不用翻墙也不用装一堆冷门客户端，在最顺手的聊天软件里就能随时呼叫自己的云端助手。',
+      '手里同时运行两三个不同用途的云端 Agent 后，分别登录 SSH 改配置、查状态很快就会变得繁琐。',
+      '2026 年 7 月 16 日，腾讯轻量云推出新版 Lighthouse Agent 控制台，把多实例上的智能体收拢到同一面板管理：可以单独配模型和权限、把多个 Agent 拉进群聊分工、设置定时任务，也支持打开云桌面直接查看界面操作。',
+      '通道方面直接打通了微信、QQ 和企业微信，不需要额外折腾第三方客户端即可在手机和电脑上随时调用。',
     ],
     context:
-      '整理自腾讯轻量云 2026-07-16 官方升级介绍，功能随版本持续演进，细节以腾讯云控制台为准。',
+      '整理自腾讯轻量云 2026-07-16 官方升级介绍，功能细节以腾讯云控制台当前版本为准。',
   },
   {
     id: 'lighthouse-cross-border-ai',
-    title: '袁博公开分享：Lighthouse 如何帮跨境电商用上 AI',
+    title: '袁博公开分享：Lighthouse 赋能跨境电商 AI 新增长',
     summary:
-      '面对跨境电商出海和 AI Agent 部署热潮，博哥在一份公开演示资料里拆解了轻量应用服务器在多店隔离与 AI 提效上的落地思路。',
+      '公开演示材料记录了袁博以腾讯云轻量应用服务器产品经理身份，分享 Lighthouse 在跨境电商多店隔离、独立站建站与 AI 工具部署中的方案。',
     category: '公开分享',
     source: '发现报告',
-    sourceType: '公开演示资料',
+    sourceType: '演讲资料',
     url: 'https://www.fxbaogao.com/detail/5518348',
     publishedAt: '2026-07-07',
-    tags: ['袁博', '跨境电商', 'Lighthouse', 'AI Agent'],
+    tags: ['袁博', '跨境电商', 'Lighthouse'],
     personFeatured: true,
     highlights: [
-      '封面明确署名：腾讯云轻量应用服务器产品经理 袁博。',
-      '切中跨境卖家两大刚需：多店铺环境隔离防关联、零运维快速上 AI 工具。',
-      '把固定套餐、独立公网 IP 和应用镜像打包，让中小团队也能轻松上手。',
+      '资料封面署名：腾讯云轻量应用服务器产品经理 袁博。',
+      '面向跨境卖家的两类高频需求：多店铺环境隔离防关联，以及低运维部署独立站与 AI 工具。',
+      '结合全球节点、独立公网 IP、固定套餐与应用镜像，降低中小团队上手门槛。',
     ],
     paragraphs: [
-      '跨境电商团队平时最头疼两件事：一是多平台、多店铺要隔离网络环境防关联，二是想搭独立站、接 AI 客服和自动化 Agent，但团队里压根没有专职运维。',
-      '在这份 2026 年 7 月收录的公开演讲资料里，博哥以腾讯云轻量应用服务器产品经理身份，直接从业务场景切入，讲清楚了 Lighthouse 为什么顺手——固定套餐省得算账、全球地域节点配合独立 IP 隔离环境，再加上现成的应用镜像，几分钟就能把站点和 AI Agent 跑起来。',
-      '这也是今年能看到博哥把“传统轻量云出海场景”和“新一波 AI Agent 托管需求”串到一起讲得最直白的一份公开材料。',
+      '跨境电商团队的痛点比较集中：多平台、多店铺需要稳定独立的网络环境，同时又想接入独立站、AI 客服和自动化工具，但多数小团队没有专职运维。',
+      '2026 年 7 月收录于发现报告的这份公开演讲资料中，袁博以腾讯云轻量应用服务器产品经理身份，从实际业务场景出发，介绍了 Lighthouse 用固定套餐、海外地域节点、独立 IP 和预置应用镜像承接跨境业务与 AI Agent 部署的方案。',
+      '这份材料把轻量云原本成熟的跨境出海场景和 2026 年新起的 AI 托管需求串到了一起，完整内容可在原页面查阅。',
     ],
     context:
-      '来源为发现报告收录的公开演讲资料页，可核对分享主题与职务署名，完整 PPT 内容请前往原站查看。',
+      '来源为发现报告公开演讲资料页，可核对分享主题与职务署名，完整 PPT 请前往原站查看。',
   },
   {
     id: 'enterprise-cloud-architecture',
-    title: '企业信息化系统怎么上云？袁博提出的架构重构思路拆解',
+    title: '企业信息化系统上云与安全管理重构实践（袁博方案）',
     summary:
-      '一篇腾讯云开发者社区实战文章记录了博哥提出的企业上云与安全管理架构，重点聊了上云路线规划和跨 VPC 资产统一纳管。',
+      '腾讯云开发者社区公开实践文章记录了袁博提出的企业上云与安全管理架构，重点拆解分阶段上云路径规划和跨 VPC 资产统一纳管。',
     category: '实践与观点',
     source: '腾讯云开发者社区',
-    sourceType: '公开实践文章',
+    sourceType: '技术文章',
     url: 'https://cloud.tencent.com/developer/article/2679014',
     publishedAt: '2026-05-31',
-    tags: ['袁博', '企业上云', '跨 VPC', '安全架构'],
+    tags: ['袁博', '企业上云', '跨 VPC'],
     personFeatured: true,
     highlights: [
-      '原文明确注明：企业信息化系统上云与安全管理架构由袁博提出。',
-      '聚焦中小企业最容易踩坑的两步：分阶段上云路径 + 跨 VPC 资产统一管起来。',
-      '思路偏务实落地，兼顾交付速度和云上安全基线，不是纸上谈兵。',
+      '原文明确署名：企业信息化系统上云与安全管理架构由袁博提出。',
+      '重点解决中小企业上云的两道坎：业务迁移先后顺序与跨 VPC 资产统一纳管。',
+      '同日社区另一篇上云实践文章（article/2679032）亦注明其 10 年+ 云计算从业背景。',
     ],
     paragraphs: [
-      '很多中小企业的 IT 系统是慢慢长出来的：官网在一台机器上、内部管理系统在另一个网段、数据库散在角落里，一旦准备整体上云，既怕迁断业务，又怕安全口子越开越大。',
-      '2026 年 5 月底腾讯云开发者社区的一篇公开实践文章，专门拆解了一套由袁博提出的企业信息化系统上云与安全管理架构——先理顺业务迁移的先后顺序，再把分散在不同 VPC 里的云上 IT 资产统一纳管，把权限、网络边界和日常运维收拢到一条清晰链路里。',
-      '如果你正好在做小微企业上云改造，这篇原文里的分层思路和避坑点很值得拿来当参考清单。',
+      '不少中小企业的 IT 系统是多年零散拼起来的，官网、内部系统和数据库分布在不同机器与网段里，整体上云时既担心业务中断，也容易留下网络和权限隐患。',
+      '2026 年 5 月 31 日，腾讯云开发者社区发布公开实践文章，介绍了由袁博提出的企业信息化系统上云与安全管理架构：先理顺各业务模块的上云次序，再把分散在多个 VPC 里的云上资产收拢统一纳管，同步补齐零信任接入与安全基线。',
+      '整套方案偏工程落地，适合正在规划小微企业上云改造的团队拿来对照参考。',
     ],
     context:
-      '基于腾讯云开发者社区公开实践文章整理，保留原文对方案贡献者的署名，部署细节请以原文为准。',
+      '整理自腾讯云开发者社区 2026-05-31 公开文章，保留原文对架构提出者的署名。',
   },
   {
     id: 'token-and-daa',
-    title: '“百虾混战”聊到点子上：袁博说看智能体生态要同时盯 Token 和 DAA',
+    title: '袁博受访谈智能体生态：DAA 看广度，Token 看深度',
     summary:
-      '面对今年火热的 OPC 与智能体赛道，博哥在媒体采访里给出一个很清醒的判断：别只看注册数，使用广度（DAA）和使用强度（Token）要合着看。',
+      '在华夏时报关于 OPC 与智能体赛道的报道中，袁博提出评估生态不能只看单一指标，需要把 DAA（使用广度）和 Token 消耗（使用强度）合起来看。',
     category: '实践与观点',
     source: '华夏时报（东方财富转载）',
-    sourceType: '行业报道专访',
+    sourceType: '媒体采访',
     url: 'https://wap.eastmoney.com/a/202605163739376785.html',
     publishedAt: '2026-05-16',
-    tags: ['袁博', 'OPC', 'Token', 'DAA', '行业观点'],
+    tags: ['袁博', 'OPC', 'Token', 'DAA'],
     personFeatured: true,
     highlights: [
-      '华夏时报报道中，袁博以资深 OPC 专家身份接受采访谈智能体生态。',
-      'DAA（日活智能体/使用广度）看有多少人在用，Token 消耗看用得有多深。',
-      '两个指标放在一起交叉看，才能分辨是“一阵风尝鲜”还是“真正在干活”。',
+      '华夏时报报道中，袁博以资深 OPC 专家身份接受采访。',
+      'DAA 反映有多少人、多少场景在用，Token 消耗反映实际使用强度。',
+      '两个维度交叉看，才能区分短期尝鲜与真实高频使用。',
     ],
     paragraphs: [
-      '2026 年上半年国内掀起一波“百虾混战”，各家都在押注个人智能体和超级个体（OPC）生态，市面上动辄晒出各种尝鲜数据和装机量。',
-      '在华夏时报 5 月 16 日的行业报道中，袁博泼了一盆很务实的冷水也给了一把尺子：判断一个智能体生态到底健不健康，不能只看单一指标——DAA 体现的是使用广度，说明铺开了多少真实场景；Token 体现的是使用强度，说明用户是不是真的每天拿它干重活。',
-      '把“铺得开”和“用得深”合起来看，很符合一线云产品经理看留存和真实算力消耗的直觉，放到年底回头看依然不过时。',
+      '2026 年上半年国内掀起一波“百虾混战”，各大平台都在推个人智能体和超级个体（OPC）生态，各类注册数和尝鲜数据满天飞。',
+      '在华夏时报 5 月 16 日的报道中，袁博提出一个很实际的判断标准：衡量智能体生态是否健康，不能只看单一数字——DAA 体现的是使用广度，Token 消耗体现的是使用强度，两者结合才能看出用户是真的拿它干活，还是点开玩两天就走。',
+      '这个视角很贴近一线云产品经理观察留存和真实算力消耗的习惯，年底回头看依然站得住脚。',
+    ],
+    context: '摘自华夏时报公开发表并由东方财富转载的报道，受访称谓按原文保留。',
+  },
+  {
+    id: 'tencent-hq-openclaw-lighthouse',
+    title: '深圳腾讯大厦楼下千人排队：腾讯云工程师现场免费装 OpenClaw',
+    summary:
+      '2026 年 3 月 6 日，腾讯在深圳总部北广场举办 OpenClaw 免费安装活动，由腾讯云 Lighthouse 工程师现场协助部署，当日轻量云部署量创历史峰值。',
+    category: '产品动态',
+    source: '凤凰网科技（快科技）',
+    sourceType: '媒体报道',
+    url: 'https://tech.ifeng.com/c/8rH2FgptlNE',
+    publishedAt: '2026-03-06',
+    observedAt: latestReviewDate,
+    tags: ['OpenClaw', 'Lighthouse', '线下活动'],
+    highlights: [
+      '活动在深圳腾讯大厦北广场举行，现场排起长队，参与者覆盖各年龄段。',
+      '腾讯云 Lighthouse 工程师提供一站式部署、模型配置和微信/企微通道打通。',
+      '报道称腾讯云是国内首个提供 OpenClaw 应用模板的云平台，当日部署规模创产品发布以来峰值。',
+    ],
+    paragraphs: [
+      '2026 年开春开源 AI 智能体 OpenClaw 爆火，但本地安装和配置门槛拦住了不少普通用户，社交平台上甚至冒出几百元一次的付费代装服务。',
+      '3 月 6 日，腾讯直接在深圳腾讯大厦北广场摆摊办了一场免费安装活动，现场由腾讯云 Lighthouse 工程师手把手帮忙在轻量服务器上完成部署、模型配置和聊天通道接入，短短几小时内便有数百个实例落地。',
+      '作为国内首个上线 OpenClaw 预置应用模板的云平台，腾讯云轻量应用服务器当日部署规模冲上产品发布以来的最高峰，也拉开了 2026 年一整年轻量云围绕 AI Agent 持续发力的序幕。',
     ],
     context:
-      '摘自华夏时报公开发表并由东方财富转载的行业报道，受访称谓按原文保留，完整语境见报道链接。',
+      '整理自凤凰网科技转载快科技 2026-03-06 公开报道，属产品与行业事件记录。',
   },
   {
     id: 'tencent-cloud-lecturer',
-    title: '从 2013 年到 Lighthouse：腾讯云官方学习中心里的袁博档案',
+    title: '腾讯云开发者学习中心讲师页：袁博',
     summary:
-      '腾讯云开发者学习中心官方讲师页写明了博哥的来时路：2013 年加入腾讯云，十余年深耕云计算产品服务与策划，现聚焦 Lighthouse。',
+      '腾讯云开发者学习中心官方讲师页注明：袁博 2013 年加入腾讯云，长期从事云计算产品服务与策划，现负责 Lighthouse 产品策划，为腾讯云认证讲师。',
     category: '人物资料',
     source: '腾讯云开发者学习中心',
-    sourceType: '官方讲师页',
+    sourceType: '官方页面',
     url: 'https://cloud.tencent.cn/developer/learning',
     observedAt: '2026-08-18',
-    tags: ['袁博', '腾讯云认证讲师', '人物档案'],
+    tags: ['袁博', '腾讯云认证讲师'],
     personFeatured: true,
     highlights: [
-      '2013 年加入腾讯云——这也是博Fans“15 年退休倒计时（2028）”的由来。',
-      '长期负责云计算产品服务与策划，并担任腾讯云认证讲师。',
-      '目前重心聚焦腾讯云轻量应用服务器（Lighthouse）产品策划。',
+      '2013 年加入腾讯云，十余年云计算产品服务与策划经验。',
+      '现任腾讯云轻量应用服务器（Lighthouse）产品经理。',
+      '腾讯云认证讲师，长期面向开发者和企业做上云分享。',
     ],
     paragraphs: [
-      '如果你第一次逛到这个小站、好奇大家嘴里的“博哥”到底是谁，腾讯云开发者学习中心的官方讲师页是最靠谱的一手起点。',
-      '档案写得很简洁：袁博 2013 年加入腾讯云，一直在做云计算产品服务与策划，如今聚焦 Lighthouse 轻量应用服务器，同时也是腾讯云认证讲师，常年在训练营和公开课里帮中小企业与开发者讲上云实践。',
-      '顺带一提，博Fans 站里那个“2028 年 7 月 6 日退休倒计时”，灵感正是朋友们按 2013 年入职往后数 15 年算出来的一个好玩约定。',
+      '腾讯云开发者学习中心的官方讲师页给出了袁博最简明的公开履历：2013 年加入腾讯云，长期负责云计算产品服务与策划，目前聚焦轻量应用服务器（Lighthouse），同时担任腾讯云认证讲师。',
+      '站内“博退休”倒计时以 2013 年为起点往后数 15 年定下 2028 年目标日，年份出处即来自这份官方公开资料。',
     ],
-    context:
-      '源自腾讯云开发者学习中心公开页面；原页未标发布时间，日期为本站核对日期。',
+    context: '源自腾讯云开发者学习中心公开页面，日期为本站核对日期。',
   },
   {
     id: 'lighthouse-speaker-profile',
-    title: '腾讯云沙龙讲师档案：轻量应用服务器的产品与运营一线',
+    title: '腾讯云开发者社区沙龙讲师库：袁博',
     summary:
-      '腾讯云开发者社区沙龙讲师库记录了袁博作为轻量云高级产品经理的公开履历，涵盖产品规划、运营实践与企业上云分享。',
+      '腾讯云开发者社区沙龙讲师库收录袁博为轻量云高级产品经理，简介涵盖轻量应用服务器产品规划、运营工作与企业上云经验分享。',
     category: '人物资料',
     source: '腾讯云开发者社区',
-    sourceType: '官方沙龙讲师库',
+    sourceType: '官方页面',
     url: 'https://cloud.tencent.com/developer/salon/speakers?initial=Y&page=1',
     observedAt: '2026-08-18',
     tags: ['袁博', '沙龙讲师', '轻量云'],
     personFeatured: true,
     highlights: [
-      '官方沙龙讲师库署名：轻量云高级产品经理。',
-      '负责轻量应用服务器产品经理及运营工作，同时输出企业上云经验。',
-      '不同时期官方页面的职务表述略有差异，本站按原文分别留档。',
+      '沙龙讲师库职务标注为：轻量云高级产品经理。',
+      '简介涵盖轻量应用服务器产品经理、运营以及企业上云实践分享。',
+      '不同官方页面的职务表述按原文各自保留，不做合并改写。',
     ],
     paragraphs: [
-      '在腾讯云开发者社区的沙龙讲师名录里，袁博以“轻量云高级产品经理”的身份入驻，简介重点提到了轻量应用服务器的产品与运营工作，以及面向企业用户的上云经验。',
-      '结合学习中心讲师页和今年几场公开分享来看，博哥一直待在离开发者和中小企业最近的一线：既管产品路线，也亲自上台讲架构、聊真实痛点。',
-      '本站会把所有涉及博哥的官方档案和公开演讲都收进人物页，方便新老朋友一键翻阅。',
+      '在腾讯云开发者社区的沙龙讲师名录里，袁博的职务标注为“轻量云高级产品经理”，介绍围绕轻量应用服务器的产品策划、日常运营和企业上云经验展开。',
+      '两份官方页面发布时期不同、职务称谓略有差异，本站均按原页面如实记录。',
     ],
-    context:
-      '源自腾讯云开发者社区沙龙讲师库公开条目，日期为本站核对日期；最新职务与行程请以官方页面为准。',
+    context: '源自腾讯云开发者社区沙龙讲师库公开条目，日期为本站核对日期。',
   },
 ];
 
 function formatActivityTitle(item: (typeof activities.items)[number]) {
   if (item.title.startsWith('云端托管个人 AI Agent')) {
     return new URL(item.url).hostname === 'lightvela.com'
-      ? 'LightVela：零配置云端托管个人 AI Agent'
+      ? 'LightVela：云端托管个人 AI Agent'
       : '云端托管个人 AI Agent';
   }
   const deployment = item.title.match(/^云端一键部署\s+(OpenClaw|Hermes)/);
@@ -297,62 +392,74 @@ function formatActivityTitle(item: (typeof activities.items)[number]) {
 
 function formatActivitySummary(item: (typeof activities.items)[number]) {
   if (item.url.includes('orcaterm.com')) {
-    return '腾讯云 AI 智能终端客户端开放公测：说人话自动生成 Shell 命令、直接排障，桌面端/Web/小程序多端通连轻量云。';
+    return '腾讯云 AI 智能终端客户端开放公测，支持自然语言生成命令与排障，覆盖桌面端、网页端和小程序。';
   }
   if (item.url.includes('lightvela.com')) {
-    return '腾讯轻量云团队做的零运维个人 Agent 托管平台：不用买机器、不用折腾环境，选好模型和人设就能 7×24 小时在云上跑。';
+    return '腾讯轻量云团队推出的免运维个人 Agent 托管平台，无需自备服务器，选定模型和工具即可 7×24 小时云端运行。';
   }
   return item.summary || item.title;
 }
 
 const currentProductObservations: NewsRecord[] = [
   {
-    id: 'lightvela-december-updates',
-    title: 'LightVela 12 月上新：应用连接器接入 QQ 邮箱',
+    id: 'loopforge-github-releases',
+    title: 'LoopForge 达 7.2k Stars：v0.4.6 支持国内镜像，dsh 插件发预发布版',
     summary:
-      '在应用连接器里授权 QQ 邮箱后，云端 Bot 就能直接帮你翻找和阅读收件箱邮件，不用再手动复制粘贴。',
+      'v0.4.6（12-20）固定了平台镜像与浏览器 sidecar 摘要并支持 MIRROR 变量加速拉取；12-25 又发布 loopforge-dsh 0.0.1-rc.3。',
     category: '产品动态',
-    source: 'LightVela 官方更新日志',
-    sourceType: '官网日志 · 2026年12月',
+    source: 'GitHub · Tencent/LoopForge',
+    sourceType: '开源仓库',
+    url: 'https://github.com/Tencent/LoopForge/releases',
+    observedAt: latestReviewDate,
+    tags: ['LoopForge', 'GitHub', '开源'],
+  },
+  {
+    id: 'lightvela-december-updates',
+    title: 'LightVela 12 月更新：应用连接器支持 QQ 邮箱',
+    summary:
+      '在应用连接器授权 QQ 邮箱后，云端 Bot 可直接搜索和阅读收件箱邮件，无需手动转发或粘贴。',
+    category: '产品动态',
+    source: 'LightVela 更新日志',
+    sourceType: '2026年12月',
     url: 'https://lightvela.com/changelog',
     observedAt: latestReviewDate,
     tags: ['LightVela', 'QQ 邮箱', '应用连接器'],
   },
   {
-    id: 'loopforge-github-v046',
-    title: 'LoopForge v0.4.6 发布：GitHub 突破 7100 Stars',
-    summary:
-      '腾讯开源的多 Agent 研发交付平台更新至 v0.4.6，固定了平台镜像和浏览器 sidecar 版本，并支持自定义国内镜像加速拉取。',
-    category: '产品动态',
-    source: 'GitHub · Tencent/LoopForge',
-    sourceType: '开源仓库 · Release',
-    url: 'https://github.com/Tencent/LoopForge',
-    observedAt: latestReviewDate,
-    tags: ['LoopForge', 'GitHub', '开源'],
-  },
-  {
     id: 'lightvela-november-updates',
-    title: 'LightVela 11 月大更：腾讯全家桶连接器 + 侧边预览 + 云电脑全屏',
+    title: 'LightVela 11 月更新：腾讯文档/会议连接器、侧边预览与实验室建站',
     summary:
-      '一口气补齐对话搜索与归档、腾讯会议/腾讯文档/ima 连接器、输入框 / 快捷调用技能、PDF/Office 侧边预览，以及能做带后端小网站的实验室工作台。',
+      '新增对话搜索与归档、腾讯会议/文档/ima 连接器、输入框 / 快捷调用技能、PDF/Office 侧边预览、云电脑全屏，以及支持创建带后端小网站的实验室 Beta。',
     category: '产品动态',
-    source: 'LightVela 官方更新日志',
-    sourceType: '官网日志 · 2026年11月',
+    source: 'LightVela 更新日志',
+    sourceType: '2026年11月',
     url: 'https://lightvela.com/changelog#2026-11',
     observedAt: '2026-11-20',
-    tags: ['LightVela', '云电脑', '工作台'],
+    tags: ['LightVela', '云电脑', '连接器'],
+  },
+  {
+    id: 'lightvela-october-updates',
+    title: 'LightVela 10 月更新：上线语音通话、云电脑桌面与全通道记录',
+    summary:
+      '支持在对话页直接与 Agent 语音通话、浏览器查看并接管云端桌面、按通道统一查看微信/飞书/QQ/企微/钉钉记录，以及单对话切换模型与自定义模型 ID。',
+    category: '产品动态',
+    source: 'LightVela 更新日志',
+    sourceType: '2026年10月',
+    url: 'https://lightvela.com/changelog#2026-10',
+    observedAt: '2026-10-31',
+    tags: ['LightVela', '语音通话', '云电脑'],
   },
   {
     id: 'lighthouse-mcp-server',
-    title: '腾讯云 Lighthouse MCP Server 上架开发者目录',
+    title: '腾讯云 Lighthouse MCP Server 上架开发者平台',
     summary:
-      '把轻量云能力包装成标准 MCP 工具，接进你的 AI 编程助手后，直接动嘴就能查实例、拉监控、改防火墙规则。',
+      '将轻量云实例查询、监控查看与防火墙规则管理封装为标准 MCP 服务，供 AI 编程客户端直接调用。',
     category: '产品动态',
     source: '腾讯云开发者平台',
-    sourceType: '官方 MCP 目录',
+    sourceType: 'MCP 服务',
     url: 'https://developer.cloud.tencent.com/mcp/server/11473',
     observedAt: '2026-09-28',
-    tags: ['MCP', 'Lighthouse', '开发者工具'],
+    tags: ['MCP', 'Lighthouse'],
   },
 ];
 
@@ -364,7 +471,7 @@ export const productRecords: NewsRecord[] = [
     summary: formatActivitySummary(item),
     category: '产品动态' as const,
     source: '腾讯云 Lighthouse 产品页',
-    sourceType: `官网动态 · ${item.category}`,
+    sourceType: `官网 · ${item.category}`,
     url: item.url,
     observedAt: activities.updatedAt.slice(0, 10),
     tags: ['Lighthouse', item.category],
@@ -395,7 +502,7 @@ export const contentUpdated = [
 
 export const featuredRecord =
   editorialRecords.find(
-    (record) => record.id === 'lighthouse-loopforge-quickstart',
+    (record) => record.id === 'loopforge-open-source-launch',
   ) ?? editorialRecords[0];
 
 export const sourceCount = new Set(newsRecords.map((record) => record.url))

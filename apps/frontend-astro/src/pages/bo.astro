@@ -14,7 +14,7 @@ import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
 
 const title = '袁博退休倒计时｜博退休 · 博Fans';
 const description =
-  '袁博退休倒计时：从 2013 到 2028，陪博哥把十五年的进度条一天天走完。支持一键复制群聊战报、全屏专注数日子，顺便逛逛博新闻和博Fans 整活广场。';
+  '袁博退休倒计时：按 2013 年入职往后推 15 年计算至 2028-07-06 的实时倒计时，支持复制文本与全屏显示。';
 const canonicalUrl = siteUrl('/bo/');
 const latestNews = newsRecords.slice(0, 5);
 
@@ -67,10 +67,10 @@ const structuredData = {
       aria-labelledby="bo-countdown-title"
     >
       <div class="retirement-content">
-        <p class="eyebrow">博退休 · 十五年进度条</p>
+        <p class="eyebrow">博退休</p>
         <h1 id="bo-countdown-title">袁博退休倒计时</h1>
         <p class="retirement-subtitle">
-          从 2013 到 2028，陪博哥把这段班一天天上完。好日子正在一点点靠近。
+          从 2013 年入职算起，距离 2028 年 7 月 6 日满 15 年的实时倒计时。
         </p>
         <RetirementClock />
       </div>
@@ -87,8 +87,8 @@ const structuredData = {
           decoding="async"
         />
         <figcaption>
-          <span>海边躺椅先占好，等博哥来躺平。</span>
-          <span>栏目概念图</span>
+          <span>海边躺椅示意图</span>
+          <span>概念图</span>
         </figcaption>
       </figure>
     </section>
@@ -96,18 +96,16 @@ const structuredData = {
     <section class="section retire-news" aria-labelledby="bo-lighthouse-news">
       <div class="section-head">
         <div>
-          <p class="eyebrow">博新闻速递</p>
-          <h2 id="bo-lighthouse-news" class="section-title">
-            等退休的空档，顺手刷两眼新动态
-          </h2>
+          <p class="eyebrow">博新闻</p>
+          <h2 id="bo-lighthouse-news" class="section-title">最新动态</h2>
           <p class="section-intro">
-            博新闻最新整理的轻量云与 AI Agent 公开动向，最近更新于{' '}
+            轻量云与袁博近期公开动态，更新于{' '}
             <time class="num" datetime={contentUpdated}>{contentUpdated}</time
             >。
           </p>
         </div>
         <a class="text-link" href="/#public-sources">
-          回博新闻看全部
+          查看全部
           <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
         </a>
       </div>

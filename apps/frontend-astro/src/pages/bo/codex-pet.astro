@@ -11,11 +11,11 @@ const pets = [
   {
     id: 'expertbo',
     displayName: 'ExpertBo',
-    label: '稳重专家款',
-    description: '安安静静在屏幕边陪你写代码，适合日常挂机陪伴。',
-    previewImageSrc: sitePath('/codex-pets/expertbo-preview.png'),
-    imageWidth: 252,
-    imageHeight: 262,
+    label: '标准款',
+    description: '单人静态与待机动作，适合日常常驻。',
+    previewImageSrc: sitePath('/codex-pets/expertbo-cutout.png'),
+    imageWidth: 135,
+    imageHeight: 186,
     macInstallCommand:
       'bash -lc "$(curl -fsSL https://raw.githubusercontent.com/sosohime/bo-chaos/main/packages/codex-pets/install-expertbo.sh)"',
     windowsInstallCommand:
@@ -24,9 +24,9 @@ const pets = [
   {
     id: 'shadowbo',
     displayName: '影流Bo',
-    label: '三连整活款',
-    description: '三个博哥动作神同步，只是站位错开，整活节目效果拉满。',
-    previewImageSrc: sitePath('/codex-pets/shadowbo-preview.png'),
+    label: '三连款',
+    description: '三个博哥同步动作、错位排布。',
+    previewImageSrc: sitePath('/codex-pets/shadowbo-cutout.png'),
     imageWidth: 192,
     imageHeight: 208,
     macInstallCommand:
@@ -37,16 +37,16 @@ const pets = [
 ];
 
 const steps = [
-  '打开 Codex 的 Settings → Appearance → Pets。',
-  '点一下 Refresh，刷新本地自定义宠物列表。',
-  '选中 ExpertBo 或 影流Bo。',
-  '如果界面没立刻切换，关掉再开一次 Wake Pet 就行。',
+  '打开 Codex：Settings → Appearance → Pets。',
+  '点击 Refresh 刷新本地自定义宠物列表。',
+  '选择 ExpertBo 或 影流Bo。',
+  '如未立即生效，关闭再打开一次 Wake Pet。',
 ];
 ---
 
 <Layout
   title="安装 Codex 博哥桌宠｜博Fans"
-  description="一条命令把 ExpertBo 或影流Bo 装进 Codex 自定义桌宠目录，让博哥在屏幕上陪你写代码。"
+  description="通过命令安装 ExpertBo 或影流Bo 到 Codex 自定义桌宠目录。"
   canonicalUrl={siteUrl('/bo/codex-pet/')}
   editorial
 >
@@ -61,10 +61,10 @@ const steps = [
     <section class="pet-hero">
       <div class="pet-hero-copy">
         <p class="eyebrow">CODEX PETS</p>
-        <h1>把博哥养进 Codex 桌宠</h1>
+        <h1>安装 Codex 博哥桌宠</h1>
         <p class="hero-lead">
-          复制下面一条命令，直接从 GitHub 拉取 ExpertBo 或影流Bo
-          素材写进本地目录，在 Codex 设置里点个刷新就能上岗陪写代码。
+          运行下方命令即可从 GitHub 拉取 ExpertBo 或影流Bo
+          素材到本机自定义宠物目录，在 Codex 设置里刷新启用。
         </p>
         <div class="hero-links">
           <a
@@ -73,7 +73,7 @@ const steps = [
             target="_blank"
             rel="noopener noreferrer"
           >
-            查看 GitHub 资源源码
+            查看 GitHub 源码
             <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </div>
@@ -100,10 +100,8 @@ const steps = [
     </section>
 
     <section class="section" aria-labelledby="install-command-title">
-      <h2 id="install-command-title" class="section-title">一键安装命令</h2>
-      <p class="section-intro">
-        挑一个你顺眼的款式，按系统复制命令丢进终端跑一遍就行。
-      </p>
+      <h2 id="install-command-title" class="section-title">安装命令</h2>
+      <p class="section-intro">按系统复制对应命令到终端运行。</p>
 
       <div class="install-grid">
         {
@@ -158,7 +156,7 @@ const steps = [
     </section>
 
     <section class="section" aria-labelledby="activate-title">
-      <h2 id="activate-title" class="section-title">装完四步启用</h2>
+      <h2 id="activate-title" class="section-title">启用步骤</h2>
       <ol class="steps-grid">
         {
           steps.map((text, idx) => (

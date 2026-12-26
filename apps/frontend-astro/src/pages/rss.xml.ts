@@ -28,7 +28,7 @@ export function GET() {
     })
     .join('');
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>博新闻</title><link>${SITE_ORIGIN}/</link><description>博Fans 用人话整理的袁博与腾讯轻量云（Lighthouse / LightVela / LoopForge / OrcaTerm）公开动态，每条附原始出处。</description><language>zh-CN</language><atom:link href="${siteUrl('/rss.xml')}" rel="self" type="application/rss+xml"/>${items}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>博新闻</title><link>${SITE_ORIGIN}/</link><description>博Fans 整理的腾讯云袁博与轻量云（Lighthouse、LightVela、LoopForge、OrcaTerm）公开动态，每条附原始出处。</description><language>zh-CN</language><atom:link href="${siteUrl('/rss.xml')}" rel="self" type="application/rss+xml"/>${items}</channel></rss>`,
     { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } },
   );
 }

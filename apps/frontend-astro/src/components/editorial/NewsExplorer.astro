@@ -25,10 +25,10 @@ const categoryCounts = Object.fromEntries([
 >
   <div class="section-head">
     <div>
-      <p class="eyebrow">NEWSROOM ARCHIVE</p>
-      <h2 class="section-title" id="news-title">全部动态与资料库</h2>
+      <p class="eyebrow">ARCHIVE</p>
+      <h2 class="section-title" id="news-title">全部动态</h2>
       <p class="section-intro">
-        按分类筛选或直接搜关键词，点“深度简报”看整理，点“官网直达”去原页面。
+        按分类或关键词筛选，标注“简报”为本站整理，“原文”直接打开来源页面。
       </p>
     </div>
   </div>
@@ -89,9 +89,7 @@ const categoryCounts = Object.fromEntries([
             <div class="card-top">
               <div class="article-meta">
                 <span class="badge">{record.category}</span>
-                <span class="badge neutral">
-                  {isBrief ? '深度简报' : '官网直达'}
-                </span>
+                <span class="badge neutral">{isBrief ? '简报' : '原文'}</span>
               </div>
               <span class="meta card-date num">
                 {dateLabel(record)}{' '}
@@ -153,8 +151,8 @@ const categoryCounts = Object.fromEntries([
   </div>
 
   <div class="empty-state" data-empty hidden>
-    <h3>没翻到匹配的记录</h3>
-    <p>换个关键词试试，或者先清空筛选看全站动态。</p>
+    <h3>没有匹配的记录</h3>
+    <p>换个关键词，或重置筛选查看全部。</p>
     <button type="button" class="button secondary" data-clear>
       重置筛选
     </button>

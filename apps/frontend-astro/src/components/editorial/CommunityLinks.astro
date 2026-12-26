@@ -5,30 +5,30 @@ import { sitePath } from '../../lib/site-paths';
 const works = [
   {
     title: '袁博の极限售后',
-    detail: '像素风荒诞售后谈判 RPG，上岗第一天就遇上硬核客户，支持本地存档。',
+    detail: '像素风售后谈判 RPG 小游戏，打开网页即玩，支持本地存档。',
     href: sitePath('/bo/yuanbo-game/'),
-    type: '摸鱼小游戏',
+    type: '小游戏',
     external: false,
   },
   {
-    title: '博哥 Codex 桌宠',
-    detail: '把 ExpertBo 和三连影流Bo 养进 Codex，写代码卡壳时看他一眼。',
+    title: 'Codex 桌宠',
+    detail: '提供 ExpertBo 和影流Bo 两套素材，一条命令装进 Codex 自定义宠物。',
     href: sitePath('/bo/codex-pet/'),
-    type: '桌面宠物',
+    type: '桌宠',
     external: false,
   },
   {
     title: '博说 Skill',
-    detail: '给你的 AI 编程助手装上博哥嘴替，喊一声“来点博哥味”立刻开锐评。',
+    detail: '给 Codex / Claude Code 加载博哥语气，随时可切回正常风格。',
     href: sitePath('/bo/boge-skill/'),
-    type: 'AI 嘴替',
+    type: 'Agent Skill',
     external: false,
   },
   {
     title: '合成大鸽子',
-    detail: '停不下来的合成大西瓜魔改版，从小鸽子一路合到大鸽皇。',
+    detail: '合成大西瓜改版小游戏，一路合成大鸽皇。',
     href: 'https://yuanbo.online/dagezi',
-    type: '摸鱼小游戏',
+    type: '小游戏',
     external: true,
   },
 ];
@@ -37,14 +37,14 @@ const works = [
 <section id="site-content" class="section" aria-labelledby="bo-peripherals">
   <div class="section-head">
     <div>
-      <p class="eyebrow">BOFANS 整活周边</p>
-      <h2 class="section-title" id="bo-peripherals">博Fans 广场精选</h2>
+      <p class="eyebrow">BOFANS</p>
+      <h2 class="section-title" id="bo-peripherals">博Fans 周边</h2>
       <p class="section-intro">
-        上班写云、下班整活。小游戏、桌宠、AI 嘴替和 VS Code 插件全都在这儿。
+        朋友做的小游戏、Codex 桌宠、博说 Skill 和相关页面。
       </p>
     </div>
     <a class="text-link" href={sitePath('/bofans/')}>
-      逛完整博Fans 广场 <ArrowRight
+      进入博Fans 广场 <ArrowRight
         size={16}
         strokeWidth={1.8}
         aria-hidden="true"
@@ -73,18 +73,18 @@ const works = [
   </div>
 
   <div class="friends-bar" id="bo-fans">
-    <span class="friends-label">博Fans 朋友们</span>
+    <span class="friends-label">相关页面</span>
     <a class="friend-chip" href={sitePath('/fans/')}
       >姚金龟 <span>蟹塘主理人 · 300万QPS传说</span></a
     >
     <a class="friend-chip" href={sitePath('/reckful/')}
-      >Reckful <span>2034 开放世界退休地图</span></a
+      >Reckful <span>2034 退休地图</span></a
     >
     <a
       class="friend-chip"
       href="https://marketplace.visualstudio.com/items?itemName=zhangyiming.bo-retire"
       target="_blank"
-      rel="noopener noreferrer">VS Code 退休插件 <span>bo-retire</span></a
+      rel="noopener noreferrer">VS Code 倒计时插件 <span>bo-retire</span></a
     >
   </div>
 </section>

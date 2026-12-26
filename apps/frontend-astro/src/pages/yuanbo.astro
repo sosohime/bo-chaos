@@ -10,18 +10,25 @@ import {
 } from '../data/news';
 import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
 
-const title = '袁博｜腾讯云 Lighthouse 产品经理与公开档案';
+const title = '袁博｜腾讯云 Lighthouse 产品经理';
 const description =
-  '袁博公开资料页：用人话整理腾讯云官方讲师页与公开报道里的袁博职业履历，涵盖 Lighthouse、企业上云、跨境电商与 AI 智能体实践，全部附原始出处。';
+  '关于腾讯云轻量应用服务器（Lighthouse）产品经理袁博的公开简介，整理公开演讲、技术实践、媒体采访与腾讯云官方讲师页出处。';
 const canonicalUrl = siteUrl('/yuanbo/');
 const personId = `${canonicalUrl}#person`;
 
 const quickFacts = [
   { label: '入职腾讯云', value: '2013 年' },
-  { label: '公开职务', value: '腾讯云 Lighthouse 产品经理' },
-  { label: '官方认证', value: '腾讯云认证讲师 · 沙龙讲师' },
-  { label: '常聊方向', value: '轻量云 · 企业上云 · AI Agent' },
+  { label: '负责产品', value: 'Lighthouse' },
+  { label: '讲师身份', value: '腾讯云认证讲师' },
+  { label: '主要方向', value: '轻量云 · AI Agent' },
 ];
+
+const appearances = personRecords.filter(
+  (record) => record.category !== '人物资料',
+);
+const officialProfiles = personRecords.filter(
+  (record) => record.category === '人物资料',
+);
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -104,104 +111,89 @@ const structuredData = {
   image={siteUrl('/editorial/lighthouse.webp')}
 >
   <SiteShell active="profile" updated={contentUpdated}>
-    <section id="profile" class="profile-intro" aria-labelledby="page-title">
-      <div class="reading-head">
-        <p class="eyebrow">公开人物档案</p>
+    <section id="profile" class="bio-header" aria-labelledby="page-title">
+      <div class="bio-main">
+        <p class="eyebrow">人物简介</p>
         <h1 id="page-title">袁博</h1>
-        <p class="lead">
-          腾讯云
-          Lighthouse（轻量应用服务器）产品经理、腾讯云认证讲师，也是大家常叫的“博哥”。
+        <p class="bio-lead">
+          腾讯云轻量应用服务器（Lighthouse）高级产品经理、腾讯云认证讲师。
         </p>
-        <p class="profile-summary">
+        <p class="bio-summary">
           2013
-          年加入腾讯云，十多年来一直在云计算产品策划和服务一线。最近这几年重心放在轻量云、中小企业上云，以及跨境电商和
-          AI Agent 的落地玩法上。
-        </p>
-
-        <dl class="facts-grid">
-          {
-            quickFacts.map((fact) => (
-              <div class="fact-card">
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))
-          }
-        </dl>
-
-        <p class="profile-disclaimer">
-          本页由博Fans
-          按公开资料整理，方便大家快速认识博哥，不是袁博个人主页，也不代表腾讯云官方立场。
+          年加入腾讯云，长期负责云计算产品策划与服务，近年工作围绕轻量应用服务器、企业上云、跨境电商及
+          AI Agent 场景展开。
         </p>
       </div>
 
-      <figure class="profile-figure">
-        <img
-          src={sitePath('/editorial/lighthouse.webp')}
-          srcset={`${sitePath('/editorial/lighthouse-small.webp')} 800w, ${sitePath('/editorial/lighthouse.webp')} 1200w`}
-          sizes="(max-width: 767px) 1px, 400px"
-          loading="lazy"
-          width="1200"
-          height="800"
-          alt="腾讯蓝灯塔概念插画，呼应 Lighthouse 轻量应用服务器"
-          decoding="async"
-        />
-        <figcaption>栏目概念图 · 呼应腾讯云 Lighthouse</figcaption>
-      </figure>
+      <dl class="facts-strip">
+        {
+          quickFacts.map((fact) => (
+            <div class="fact-cell">
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+
+      <p class="bio-note">
+        本页由博Fans 按公开资料整理，非个人主页，亦不代表腾讯云官方立场。
+      </p>
     </section>
 
-    <section id="sources" class="section" aria-labelledby="facts-title">
+    <section id="sources" class="section" aria-labelledby="appearances-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">PUBLIC RECORDS</p>
-          <h2 id="facts-title" class="section-title">有出处的公开露面与档案</h2>
+          <p class="eyebrow">TALKS & PRESS</p>
+          <h2 id="appearances-title" class="section-title">公开分享与报道</h2>
           <p class="section-intro">
-            这里只放明确提到袁博本人的官方讲师页、演讲资料、署名文章和媒体专访，方便交叉核对。
+            公开演讲资料、署名架构实践与媒体采访记录，按时间排列。
           </p>
         </div>
       </div>
 
-      <div class="profile-records">
+      <div class="timeline-card">
         {
-          personRecords.map((record) => (
-            <article class="record-row">
-              <div class="record-side">
-                <div class="article-meta">
-                  <span class="badge">{record.category}</span>
-                  <time class="num" datetime={recordDate(record)}>
-                    {recordDate(record)}
-                  </time>
-                </div>
-                <h3>{record.title}</h3>
-                <span class="meta">
-                  {record.source} · {record.sourceType}
-                </span>
+          appearances.map((record) => (
+            <article class="timeline-row">
+              <div class="timeline-meta">
+                <time class="num timeline-date" datetime={recordDate(record)}>
+                  {recordDate(record)}
+                </time>
+                <span class="badge">{record.category}</span>
               </div>
-              <div class="record-body">
+              <div class="timeline-body">
+                <h3>
+                  <a href={recordHref(record)}>{record.title}</a>
+                </h3>
                 <p>{record.summary}</p>
-                {record.paragraphs?.[1] && <p>{record.paragraphs[1]}</p>}
-                <div class="link-row">
-                  <a class="text-link" href={recordHref(record)}>
-                    读完整简报
-                    <ArrowRight
-                      size={15}
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
-                  </a>
-                  <a
-                    class="text-link"
-                    href={record.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    看原始出处
-                    <ArrowUpRight
-                      size={15}
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
-                  </a>
+                <div class="timeline-foot">
+                  <span class="meta">
+                    {record.source} · {record.sourceType}
+                  </span>
+                  <div class="link-row">
+                    <a class="text-link" href={recordHref(record)}>
+                      阅读简报
+                      <ArrowRight
+                        size={14}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                    </a>
+                    <a
+                      class="text-link"
+                      href={record.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      原文
+                      <ArrowUpRight
+                        size={14}
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
                 </div>
               </div>
             </article>
@@ -210,22 +202,61 @@ const structuredData = {
       </div>
     </section>
 
-    <section class="section">
-      <h2 class="section-title">顺路逛逛站里其他板块</h2>
-      <p class="section-intro">
-        想追最新轻量云产品动态去博新闻，想看 2028
-        进度条去博退休，想摸鱼玩游戏装桌宠直接进博Fans 广场。
-      </p>
-      <div class="link-row related-links">
+    <section class="section" aria-labelledby="official-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">OFFICIAL LISTINGS</p>
+          <h2 id="official-title" class="section-title">官方讲师页面</h2>
+          <p class="section-intro">
+            腾讯云官网与开发者社区中的公开讲师条目，职务表述按原页面保留。
+          </p>
+        </div>
+      </div>
+
+      <div class="official-grid">
+        {
+          officialProfiles.map((record) => (
+            <article class="official-card">
+              <div class="official-top">
+                <span class="badge neutral">{record.source}</span>
+                <span class="meta num">核对于 {recordDate(record)}</span>
+              </div>
+              <h3>{record.title}</h3>
+              <p>{record.summary}</p>
+              <div class="link-row">
+                <a class="text-link" href={recordHref(record)}>
+                  查看说明
+                  <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+                </a>
+                <a
+                  class="text-link"
+                  href={record.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  官方页面
+                  <ArrowUpRight
+                    size={14}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section related-bar" aria-label="站内导航">
+      <div class="link-row">
         <a class="button" href="/">
-          去博新闻
+          返回博新闻
           <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
         </a>
-        <a class="button secondary" href={sitePath('/bo/')}>
-          看袁博退休倒计时
-        </a>
+        <a class="button secondary" href={sitePath('/bo/')}> 博退休倒计时 </a>
         <a class="button secondary" href={sitePath('/bofans/')}>
-          逛博Fans 广场
+          博Fans 广场
         </a>
       </div>
     </section>
@@ -233,114 +264,212 @@ const structuredData = {
 </Layout>
 
 <style>
-  .profile-intro {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
-    align-items: center;
-    gap: 48px;
+  .bio-header {
+    padding: 34px 0 30px;
   }
-  .reading-head h1 {
-    font-size: clamp(44px, 5vw, 62px);
-    margin: 12px 0 14px;
+  .bio-main {
+    max-width: 740px;
   }
-  .profile-summary {
-    color: var(--muted);
+  .bio-header h1 {
+    font-size: clamp(38px, 4.6vw, 54px);
+    line-height: 1.14;
+    margin: 10px 0 12px;
+    color: var(--ink);
+  }
+  .bio-lead {
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .bio-summary {
+    margin-top: 10px;
     font-size: 15px;
     line-height: 1.85;
-    margin-top: 14px;
+    color: var(--muted);
   }
-  .facts-grid {
-    margin: 22px 0 0;
+  .facts-strip {
+    margin: 24px 0 0;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .fact-card {
-    padding: 12px 14px;
-    border-radius: 10px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--surface);
+    overflow: hidden;
   }
-  .fact-card dt {
-    font-size: 11px;
+  .fact-cell {
+    padding: 15px 18px;
+    border-right: 1px solid var(--line);
+    min-width: 0;
+  }
+  .fact-cell:last-child {
+    border-right: 0;
+  }
+  .fact-cell dt {
+    font-size: 12px;
     color: var(--subtle);
   }
-  .fact-card dd {
-    margin: 4px 0 0;
+  .fact-cell dd {
+    margin: 5px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .bio-note {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--subtle);
+    line-height: 1.7;
+  }
+
+  .timeline-card {
+    margin-top: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 16px 28px;
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--line);
+    align-items: start;
+  }
+  .timeline-row:last-child {
+    border-bottom: 0;
+  }
+  .timeline-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+    padding-top: 2px;
+  }
+  .timeline-date {
     font-size: 14px;
     font-weight: 700;
     color: var(--ink);
   }
-  .profile-disclaimer {
+  .timeline-body h3 {
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .timeline-body h3 a:hover {
+    color: var(--accent);
+  }
+  .timeline-body p {
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.8;
     color: var(--muted);
-    font-size: 12px;
-    line-height: 1.85;
+    max-width: 68ch;
+  }
+  .timeline-foot {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+  }
+
+  .official-grid {
     margin-top: 20px;
-    padding-left: 14px;
-    border-left: 3px solid var(--accent);
-  }
-  .profile-figure img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1.08;
-    object-fit: cover;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-  }
-  figcaption {
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--subtle);
-  }
-  .profile-records {
-    margin-top: 24px;
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
-  .record-row {
-    display: grid;
-    grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
-    gap: 28px 36px;
-    padding: 24px;
+  .official-card {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--surface);
   }
-  .record-side h3 {
-    font-size: 18px;
+  .official-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .official-card h3 {
+    margin-top: 12px;
+    font-size: 16px;
     line-height: 1.5;
-    margin: 12px 0 8px;
     color: var(--ink);
   }
-  .record-body p {
-    font-size: 14px;
+  .official-card p {
+    margin: 8px 0 16px;
+    font-size: 13px;
+    line-height: 1.8;
     color: var(--muted);
-    line-height: 1.85;
-    margin-bottom: 12px;
+    flex: 1;
   }
-  .record-body .link-row {
-    margin-top: 16px;
+
+  .related-bar {
+    padding-block: 24px 36px;
   }
-  .related-links {
-    margin-top: 22px;
-  }
+
   @media (max-width: 900px) {
-    .profile-intro {
-      grid-template-columns: 1fr;
-      gap: 0;
+    .facts-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .profile-figure {
-      display: none;
+    .fact-cell {
+      border-bottom: 1px solid var(--line);
     }
-    .record-row {
+    .fact-cell:nth-child(2n) {
+      border-right: 0;
+    }
+    .fact-cell:nth-last-child(-n + 2) {
+      border-bottom: 0;
+    }
+    .official-grid {
       grid-template-columns: 1fr;
-      gap: 16px;
     }
   }
-  @media (max-width: 520px) {
-    .facts-grid {
+
+  @media (max-width: 767px) {
+    .bio-header {
+      padding: 22px 0 22px;
+    }
+    .bio-lead {
+      font-size: 15px;
+    }
+    .fact-cell {
+      padding: 13px 14px;
+    }
+    .fact-cell dd {
+      font-size: 14px;
+    }
+    .timeline-row {
       grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 18px;
+    }
+    .timeline-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+    .timeline-body h3 {
+      font-size: 16px;
+    }
+    .official-card {
+      padding: 18px;
+    }
+    .related-bar .link-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .related-bar :global(.button) {
+      width: 100%;
     }
   }
 </style>
