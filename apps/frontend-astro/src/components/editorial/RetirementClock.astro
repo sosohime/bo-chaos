@@ -2,21 +2,32 @@
 import { tuixiu } from '@mono/const';
 import { Copy, Expand } from 'lucide-react';
 import { DAY_MS, shanghaiDate } from '../../lib/retirement';
+
 interface Props {
   compact?: boolean;
 }
+
 const { compact = false } = Astro.props;
-// Constants represent calendar dates. Pin their midnight to UTC+8 on every host.
+
+// Shared calendar dates pinned to UTC+8 midnight on every build/runtime host.
 const target = Date.parse(
   `${tuixiu.boTuiXiuDay.format('YYYY-MM-DD')}T00:00:00+08:00`,
 );
 const start = Date.parse(
   `${tuixiu.boTuiXiuStartDay.format('YYYY-MM-DD')}T00:00:00+08:00`,
 );
-const milestones = [365, 100, 30, 0].map((days) => ({
-  days,
-  at: target - days * DAY_MS,
-  date: shanghaiDate(target - days * DAY_MS),
+const targetDateText = shanghaiDate(target);
+const startDateText = shanghaiDate(start);
+
+const milestones = [
+  { days: 365, title: '最后一年' },
+  { days: 100, title: '百日冲刺' },
+  { days: 30, title: '最后一个月' },
+  { days: 0, title: '退休当天' },
+].map((item) => ({
+  ...item,
+  at: target - item.days * DAY_MS,
+  date: shanghaiDate(target - item.days * DAY_MS),
 }));
 ---
 
@@ -28,93 +39,95 @@ const milestones = [365, 100, 30, 0].map((days) => ({
 >
   {
     !compact && (
-      <p class="target-date meta">
-        目标日{' '}
-        <>
-          <time datetime={shanghaiDate(target)} class="mono">
-            {shanghaiDate(target).replaceAll('-', '.')}
-          </time>
-          <span>北京时间</span>
-        </>
-      </p>
+      <div class="target-strip">
+        <span class="badge">北京时间 UTC+8</span>
+        <span class="meta num">
+          约定目标日：<strong>{targetDateText.replaceAll('-', '.')}</strong>
+        </span>
+      </div>
     )
   }
+
   <div
     class="clock-readout"
     role="timer"
-    aria-label="距离社区设定目标日的时间"
+    aria-label="距离袁博退休约定日剩余时间"
     aria-live="off"
   >
     <div class="days-part">
-      <span class="days mono" data-days>···</span><span class="day-unit"
-        >天</span
-      >
+      <span class="days num" data-days>···</span>
+      <span class="day-unit">天</span>
     </div>
     {
       !compact && (
-        <div class="time-part mono">
-          <>
-            <div>
-              <>
-                <span data-hours>00</span>
-                <small>时</small>
-              </>
-            </div>
-            <span class="colon" aria-hidden="true">
-              :
-            </span>
-            <div>
-              <>
-                <span data-minutes>00</span>
-                <small>分</small>
-              </>
-            </div>
-            <span class="colon" aria-hidden="true">
-              :
-            </span>
-            <div>
-              <>
-                <span data-seconds>00</span>
-                <small>秒</small>
-              </>
-            </div>
-          </>
+        <div class="time-part num">
+          <div class="time-box">
+            <span data-hours>00</span>
+            <small>小时</small>
+          </div>
+          <span class="colon" aria-hidden="true">
+            :
+          </span>
+          <div class="time-box">
+            <span data-minutes>00</span>
+            <small>分</small>
+          </div>
+          <span class="colon" aria-hidden="true">
+            :
+          </span>
+          <div class="time-box">
+            <span data-seconds>00</span>
+            <small>秒</small>
+          </div>
         </div>
       )
     }
   </div>
-  <noscript
-    ><p class="meta">
-      目标日期：{shanghaiDate(target)}。启用 JavaScript 可查看实时倒计时。
-    </p></noscript
-  >
+
+  <noscript>
+    <p class="meta">
+      约定目标日：{targetDateText}。开启 JavaScript 后可查看实时秒级倒计时。
+    </p>
+  </noscript>
+
   <p class="reached-note" data-reached hidden>
-    约定的日子到了。接下来的每一天，也值得期待。
+    恭喜博哥！约定的日子终于到了，祝往后的每一天都自由痛快。
   </p>
+
+  <div class="progress-block">
+    <div class="progress-info">
+      <span data-progress-caption>
+        {compact ? '15 年进度条' : '十五年进度条'}
+      </span>
+      <span class="progress-percent num" data-percent>计算中</span>
+    </div>
+    <progress
+      max="100"
+      value="0"
+      aria-label="十五年退休倒计时进度"
+      data-progress
+    >
+      0%
+    </progress>
+    {
+      !compact && (
+        <div class="progress-range meta num">
+          <span>起点 {startDateText.replaceAll('-', '.')}</span>
+          <span data-breakdown>换算中...</span>
+          <span>终点 {targetDateText.replaceAll('-', '.')}</span>
+        </div>
+      )
+    }
+  </div>
+
   {
     !compact && (
       <>
-        <div class="progress-info">
-          <>
-            <span>时间进度</span>
-            <span class="mono" data-percent>
-              计算中
-            </span>
-          </>
-        </div>
-        <progress
-          max="100"
-          value="0"
-          aria-label="社区倒计时时间进度"
-          data-progress
-        >
-          0%
-        </progress>
         <div class="clock-action-slot">
           <div class="clock-actions" data-clock-actions hidden>
             <button class="button" type="button" data-copy-clock>
-              <Copy size={16} strokeWidth={1.6} aria-hidden="true" />
-              复制倒计时
+              <Copy size={16} strokeWidth={1.8} aria-hidden="true" />
+              复制群聊战报
             </button>
             <button
               class="button secondary"
@@ -122,148 +135,179 @@ const milestones = [365, 100, 30, 0].map((days) => ({
               data-focus-clock
               aria-pressed="false"
             >
-              <>
-                <Expand size={16} strokeWidth={1.6} aria-hidden="true" />
-                <span data-focus-label>专注模式</span>
-              </>
+              <Expand size={16} strokeWidth={1.8} aria-hidden="true" />
+              <span data-focus-label>全屏专注数日子</span>
             </button>
           </div>
         </div>
+
         <p
           class="copy-status meta"
           role="status"
           aria-live="polite"
           data-copy-status
         />
+
         <div class="copy-fallback" data-copy-fallback hidden>
-          <>
-            <label for="countdown-share-text">也可以手动复制这段文字</label>
-            <textarea
-              id="countdown-share-text"
-              rows="3"
-              readonly
-              data-share-text
-            />
-          </>
+          <label for="countdown-share-text">
+            浏览器限制了自动复制，可以直接全选下面这段发群里：
+          </label>
+          <textarea
+            id="countdown-share-text"
+            rows="3"
+            readonly
+            data-share-text
+          />
         </div>
-        <details class="countdown-note">
-          <>
-            <summary>关于这个倒计时</summary>
-            <p>
-              目标日期由博Fans社区设定，用于朋友间的期待与记录，不代表袁博本人或腾讯云公布的退休安排。进度按本站设定的起止日期计算。
-            </p>
-          </>
-        </details>
-        <div class="milestones" aria-label="接下来的时间节点">
+
+        <div class="milestones" aria-label="关键时间节点">
           {milestones.map((milestone) => (
-            <div data-milestone={milestone.at}>
-              <span class="milestone-label">
-                {milestone.days ? `剩余 ${milestone.days} 天` : '目标日'}
-              </span>
-              <time class="mono" datetime={milestone.date}>
+            <div class="milestone-card" data-milestone={milestone.at}>
+              <div class="milestone-head">
+                <span class="milestone-label">{milestone.title}</span>
+                <span class="milestone-state" data-milestone-state>
+                  待解锁
+                </span>
+              </div>
+              <time class="num" datetime={milestone.date}>
                 {milestone.date.replaceAll('-', '.')}
               </time>
-              <span class="milestone-state" data-milestone-state>
-                待到来
-              </span>
             </div>
           ))}
         </div>
+
+        <details class="countdown-note">
+          <summary>这日子是怎么算出来的？</summary>
+          <p>
+            按公开讲师资料里博哥 2013 年入职腾讯云的时间，朋友们起哄往后数了 15
+            年定下 {targetDateText}
+            ，纯属博Fans 之间图个乐呵和盼头，不代表袁博本人或腾讯云的官方安排。
+          </p>
+        </details>
       </>
     )
   }
 </div>
+
 <style>
   .retirement-clock {
     min-width: 0;
   }
-  .target-date {
+  .target-strip {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 10px 14px;
     margin-bottom: 18px;
   }
-  .target-date time {
-    font-size: 14px;
+  .target-strip strong {
     color: var(--ink);
-  }
-  .target-date > span {
-    font-size: 10px;
-    margin-left: auto;
   }
   .clock-readout {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 20px;
-    min-height: 116px;
+    gap: 18px 24px;
+    min-height: 110px;
   }
   .days-part {
     display: flex;
     align-items: baseline;
-    gap: 12px;
+    gap: 10px;
   }
   .days {
-    font-size: clamp(78px, 8.8vw, 118px);
-    letter-spacing: -0.07em;
-    font-weight: 500;
-    line-height: 1;
+    font-size: clamp(74px, 8.6vw, 112px);
+    font-weight: 700;
+    line-height: 0.98;
     color: var(--accent);
+    letter-spacing: -0.02em;
   }
   .day-unit {
     color: var(--muted);
-    font-size: 18px;
+    font-size: 20px;
+    font-weight: 700;
   }
   .time-part {
     display: flex;
-    align-items: start;
+    align-items: center;
     gap: 6px;
-    font-size: clamp(20px, 2.5vw, 29px);
-    line-height: 1;
   }
-  .time-part > div {
+  .time-box {
     display: grid;
-    gap: 9px;
-    text-align: center;
-    min-width: 2ch;
+    place-items: center;
+    gap: 4px;
+    min-width: 58px;
+    padding: 10px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
   }
-  .time-part small {
-    font-size: 10px;
-    font-family: var(--font);
-    color: var(--muted);
+  .time-box span {
+    font-size: clamp(22px, 2.5vw, 30px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .time-box small {
+    font-size: 11px;
+    color: var(--subtle);
   }
   .colon {
-    color: var(--muted);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--subtle);
+  }
+  .progress-block {
+    margin-top: 24px;
   }
   .progress-info {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    font-size: 11px;
+    gap: 12px;
+    font-size: 13px;
     color: var(--muted);
-    margin-top: 24px;
+  }
+  .progress-percent {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
   }
   progress {
     display: block;
-    margin-top: 12px;
+    margin-top: 10px;
     width: 100%;
-    height: 3px;
+    height: 8px;
     border: 0;
+    border-radius: 999px;
+    overflow: hidden;
     appearance: none;
-    background: var(--line);
+    background: var(--soft-strong);
     color: var(--accent);
   }
   progress::-webkit-progress-bar {
-    background: var(--line);
+    background: var(--soft-strong);
+    border-radius: 999px;
   }
   progress::-webkit-progress-value {
     background: var(--accent);
+    border-radius: 999px;
   }
   progress::-moz-progress-bar {
     background: var(--accent);
+    border-radius: 999px;
+  }
+  .progress-range {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    color: var(--subtle);
   }
   .clock-action-slot {
-    min-height: 42px;
-    margin-top: 28px;
+    min-height: 44px;
+    margin-top: 26px;
   }
   .clock-actions {
     display: flex;
@@ -271,13 +315,15 @@ const milestones = [365, 100, 30, 0].map((days) => ({
     gap: 10px;
   }
   .copy-status {
-    min-height: 19px;
+    min-height: 20px;
     margin-top: 10px;
     color: var(--accent);
+    font-weight: 700;
   }
   .copy-fallback {
     margin-top: 12px;
     font-size: 12px;
+    color: var(--muted);
   }
   textarea {
     display: block;
@@ -287,112 +333,142 @@ const milestones = [365, 100, 30, 0].map((days) => ({
     font: inherit;
     line-height: 1.7;
     color: var(--ink);
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     background: var(--surface);
     border-radius: 6px;
-  }
-  .countdown-note {
-    margin-top: 16px;
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.9;
-  }
-  summary {
-    cursor: pointer;
-    width: fit-content;
-  }
-  .countdown-note p {
-    padding-top: 9px;
-    max-width: 60ch;
   }
   .milestones {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-top: 30px;
-    gap: 16px;
+    margin-top: 24px;
+    gap: 10px;
   }
-  .milestones > div {
-    padding-top: 12px;
-    border-top: 2px solid var(--line);
+  .milestone-card {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--line-strong);
+    background: var(--surface);
     display: grid;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
-  .milestones > [data-state='next'] {
-    border-color: var(--accent);
+  .milestone-card[data-state='next'] {
+    border-top-color: var(--accent);
+    background: var(--soft);
+  }
+  .milestone-card[data-state='reached'] {
+    opacity: 0.72;
+  }
+  .milestone-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
   }
   .milestone-label {
-    font-size: 11px;
+    font-size: 12px;
+    font-weight: 700;
     color: var(--ink);
   }
-  .milestones time {
-    font-size: 10px;
+  .milestone-card time {
+    font-size: 12px;
     color: var(--muted);
     white-space: nowrap;
   }
   .milestone-state {
-    font-size: 10px;
-    color: var(--muted);
+    font-size: 11px;
+    color: var(--subtle);
+    white-space: nowrap;
   }
-  [data-state='next'] .milestone-state {
+  .milestone-card[data-state='next'] .milestone-state {
     color: var(--accent);
+    font-weight: 700;
+  }
+  .countdown-note {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.85;
+  }
+  summary {
+    cursor: pointer;
+    width: fit-content;
+    font-weight: 700;
+    color: var(--subtle);
+  }
+  summary:hover {
+    color: var(--accent);
+  }
+  .countdown-note p {
+    padding-top: 8px;
+    max-width: 60ch;
   }
   .reached-note {
     margin-top: 12px;
     color: var(--accent);
-    font-size: 14px;
+    font-size: 15px;
+    font-weight: 700;
     line-height: 1.8;
   }
+
+  /* Compact widget variant (used on Homepage sidebar) */
   .compact .clock-readout {
     min-height: 0;
-    margin: 12px 0;
+    margin: 10px 0 4px;
   }
   .compact .days {
-    font-size: 54px;
-    letter-spacing: -0.055em;
+    font-size: 56px;
   }
   .compact .day-unit {
+    font-size: 15px;
+  }
+  .compact .progress-block {
+    margin-top: 12px;
+  }
+  .compact .progress-info {
+    font-size: 12px;
+  }
+  .compact .progress-percent {
     font-size: 13px;
   }
+  .compact progress {
+    height: 6px;
+    margin-top: 7px;
+  }
+
   @media (max-width: 767px) {
     .clock-readout {
-      gap: 20px;
-      min-height: 92px;
+      gap: 14px;
+      min-height: 88px;
     }
     .days {
-      font-size: 82px;
+      font-size: 74px;
     }
-    .time-part {
-      font-size: 24px;
-      gap: 5px;
+    .time-box {
+      min-width: 50px;
+      padding: 8px 6px;
     }
-    .day-unit {
-      font-size: 14px;
+    .time-box span {
+      font-size: 22px;
     }
     .milestones {
-      gap: 12px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .milestones > div {
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-    }
-    .milestone-state {
-      grid-column: 1/-1;
+    .progress-range {
+      font-size: 11px;
     }
   }
   @media (max-width: 380px) {
     .days {
-      font-size: 70px;
+      font-size: 62px;
     }
-    .time-part {
-      font-size: 21px;
-    }
-    .clock-readout {
-      gap: 14px;
+    .time-box {
+      min-width: 44px;
     }
   }
 </style>
+
 <script>
   import {
     retirementSnapshot,
@@ -415,13 +491,16 @@ const milestones = [365, 100, 30, 0].map((days) => ({
     );
     const progress = root.querySelector<HTMLProgressElement>('[data-progress]');
     const percent = root.querySelector<HTMLElement>('[data-percent]');
+    const breakdown = root.querySelector<HTMLElement>('[data-breakdown]');
     const milestones = [
       ...root.querySelectorAll<HTMLElement>('[data-milestone]'),
     ];
     let timer: ReturnType<typeof setTimeout> | undefined;
+
     function setText(node: HTMLElement | null | undefined, value: string) {
       if (node && node.textContent !== value) node.textContent = value;
     }
+
     function render() {
       const now = Date.now();
       const value = retirementSnapshot(target, start, now);
@@ -432,9 +511,21 @@ const milestones = [365, 100, 30, 0].map((days) => ({
         progress.value = value.progress;
         progress.textContent = `${value.progress.toFixed(1)}%`;
       }
-      setText(percent, `${value.progress.toFixed(1)}%`);
+      setText(percent, `已走 ${value.progress.toFixed(1)}%`);
+
+      if (breakdown) {
+        if (value.reached) {
+          setText(breakdown, '进度条已拉满');
+        } else {
+          const weeks = Math.floor(value.days / 7);
+          const months = (value.days / 30.4375).toFixed(1);
+          setText(breakdown, `约 ${months} 个月 · ${weeks} 周`);
+        }
+      }
+
       root.querySelector<HTMLElement>('[data-reached]')!.hidden =
         !value.reached;
+
       let foundNext = false;
       for (const milestone of milestones) {
         const reached = now >= Number(milestone.dataset.milestone);
@@ -447,11 +538,12 @@ const milestones = [365, 100, 30, 0].map((days) => ({
             : 'future';
         setText(
           milestone.querySelector('[data-milestone-state]'),
-          reached ? '已到达' : next ? '下一站' : '待到来',
+          reached ? '已打卡' : next ? '下一站' : '待解锁',
         );
       }
       return value;
     }
+
     function schedule() {
       clearTimeout(timer);
       if (document.hidden) return;
@@ -459,28 +551,31 @@ const milestones = [365, 100, 30, 0].map((days) => ({
       if (!value.reached)
         timer = setTimeout(schedule, 1000 - (Date.now() % 1000) + 8);
     }
+
     document.addEventListener('visibilitychange', schedule);
     window.addEventListener('pagehide', () => clearTimeout(timer));
     window.addEventListener('pageshow', schedule);
     schedule();
+
     root
       .querySelector<HTMLElement>('[data-clock-actions]')
       ?.removeAttribute('hidden');
+
     const copy = root.querySelector<HTMLButtonElement>('[data-copy-clock]');
     copy?.addEventListener('click', async () => {
       const current = render();
       const text = current.reached
-        ? `博Fans约定的目标日到了，祝博哥往后的每一天都开心。${siteUrl('/bo/')}`
-        : `距离博Fans设定的 ${shanghaiDate(target)} 目标日，还有 ${countdownText(current)}。陪博哥一起期待。${siteUrl('/bo/')}`;
+        ? `【博退休战报】2028-07-06 到了，恭喜博哥解锁退休自由！${siteUrl('/bo/')}`
+        : `【博退休战报】离博哥 ${shanghaiDate(target)} 退休还剩 ${countdownText(current)}，十五年进度条已经走到 ${current.progress.toFixed(1)}% 了，博哥稳住！${siteUrl('/bo/')}`;
       copy.disabled = true;
       const status = root.querySelector<HTMLElement>('[data-copy-status]')!;
       const fallback = root.querySelector<HTMLElement>('[data-copy-fallback]')!;
       fallback.hidden = true;
       try {
         await copyText(text);
-        status.textContent = '已复制，发给一起期待的人。';
+        status.textContent = '战报已复制，快去群里发一条！';
       } catch {
-        status.textContent = '浏览器暂不支持复制，可在下方选中文字。';
+        status.textContent = '当前浏览器不支持一键复制，下面已经帮你选好了。';
         fallback.hidden = false;
         const field =
           root.querySelector<HTMLTextAreaElement>('[data-share-text]')!;
@@ -491,6 +586,7 @@ const milestones = [365, 100, 30, 0].map((days) => ({
         copy.disabled = false;
       }
     });
+
     const focus = root.querySelector<HTMLButtonElement>('[data-focus-clock]');
     const panel = root.closest<HTMLElement>('[data-retirement-panel]');
     const shell = root.closest<HTMLElement>('.editorial');
@@ -504,6 +600,7 @@ const milestones = [365, 100, 30, 0].map((days) => ({
         : [];
     let previousOverflow = '';
     const previousInert = new Map<HTMLElement, boolean>();
+
     function setFocus(enabled: boolean) {
       if (!panel || !focus) return;
       if (enabled) {
@@ -520,10 +617,11 @@ const milestones = [365, 100, 30, 0].map((days) => ({
       focus.setAttribute('aria-pressed', String(enabled));
       setText(
         focus.querySelector('[data-focus-label]'),
-        enabled ? '退出专注' : '专注模式',
+        enabled ? '退出专注' : '全屏专注数日子',
       );
       focus.focus({ preventScroll: true });
     }
+
     focus?.addEventListener('click', () =>
       setFocus(focus.getAttribute('aria-pressed') !== 'true'),
     );

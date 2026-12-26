@@ -51,8 +51,9 @@ Astro:
 
 - Pages live under `apps/frontend-astro/src/pages/`.
 - React islands live under `apps/frontend-astro/src/components/`.
-- `src/components/editorial/` and `src/styles/editorial.css` own the shared Bo news, retirement, profile and record-detail shell. Interactions are small Astro browser scripts; these pages do not hydrate React.
-- `src/data/news.ts` combines permanent curated records with the public Lighthouse snapshot. It feeds the news explorer, `/news/[slug]`, profile records, RSS and sitemap. Volatile product banners link outward and never create disposable indexed detail pages.
+- `src/layouts/Layout.astro` globally loads self-hosted `TencentSans` W3/W7 chunked WOFF2 webfonts from `public/fonts/tencentsans-w3/` and `public/fonts/tencentsans-w7/` via `sitePath()`.
+- `src/components/editorial/` and `src/styles/editorial.css` own the shared Tencent Blue (`#0052D9`) shell for Bo news (`/`), retirement (`/bo/`), the BoFans playground hub (`/bofans/`), Yuanbo profile (`/yuanbo/`), record details (`/news/[slug]/`), and community pages (`/fans/`, `/bo/codex-pet/`, `/bo/boge-skill/`). Interactions are small Astro browser scripts; these pages do not hydrate React.
+- `src/data/news.ts` combines permanent curated records (with plain-Chinese `highlights` takeaways, prose, and `personFeatured` flags) with the public Lighthouse snapshot and product-radar observations. It feeds the homepage spotlight/wire, news explorer, `/news/[slug]`, profile records, RSS and sitemap. Volatile product links stay outbound and never create disposable indexed detail pages.
 - `src/lib/retirement.ts` owns pure countdown/progress calculations; `RetirementClock.astro` reads shared calendar constants, pins them to UTC+8 and pauses second-resolution updates while hidden.
 
 ## Data Flow

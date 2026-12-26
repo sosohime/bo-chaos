@@ -1,0 +1,489 @@
+---
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Gamepad2,
+  Wrench,
+  Users,
+} from 'lucide-react';
+import Layout from '../layouts/Layout.astro';
+import SiteShell from '../components/editorial/SiteShell.astro';
+import { contentUpdated } from '../data/news';
+import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
+
+const title = '博Fans 广场｜小游戏、桌宠、博说 Skill 与朋友们';
+const description =
+  '博Fans 整活大本营：收齐《袁博の极限售后》、合成大鸽子、博哥 Codex 桌宠、博说 Skill、VS Code 退休插件以及姚金龟、Reckful 等朋友们的主页。';
+const canonicalUrl = siteUrl('/bofans/');
+
+const games = [
+  {
+    badge: '像素 RPG',
+    title: '袁博の极限售后',
+    summary:
+      'AI 云服务背景的荒诞售后谈判小游戏。第一天上岗就遇上硬核客户，走格子、对线、攒口碑，还带本地存档。',
+    cta: '直接开玩',
+    href: sitePath('/bo/yuanbo-game/'),
+    external: false,
+    preview: sitePath('/codex-pets/expertbo-preview.png'),
+    previewAlt: 'ExpertBo 角色立绘预览',
+  },
+  {
+    badge: '休闲合成',
+    title: '合成大鸽子',
+    summary:
+      '经典合成大西瓜魔改版——从小鸽子一路合到大鸽皇，摸鱼五分钟能刷半小时。',
+    cta: '去合大鸽皇',
+    href: 'https://yuanbo.online/dagezi',
+    external: true,
+    preview: null,
+    previewAlt: '',
+  },
+];
+
+const tools = [
+  {
+    badge: 'Codex 桌宠',
+    title: '博哥桌面宠物（ExpertBo / 影流Bo）',
+    summary:
+      '一条命令拉取素材装进 Codex 自定义宠物目录，选稳重专家款还是三连影流整活款随你挑。',
+    cta: '看安装教程',
+    href: sitePath('/bo/codex-pet/'),
+    external: false,
+  },
+  {
+    badge: 'Agent Skill',
+    title: '博说 Skill（AI 博哥嘴替）',
+    summary:
+      '支持 Codex、Claude Code 和项目级 .agents。想听狠话锐评就喊“来点博哥味”，要正经干活就喊“正常说话”。',
+    cta: '安装 / 更新',
+    href: sitePath('/bo/boge-skill/'),
+    external: false,
+  },
+  {
+    badge: 'VS Code 插件',
+    title: 'bo-retire 状态栏倒计时',
+    summary:
+      '在 VS Code 右下角常驻博哥退休倒计时，改 Bug 改到怀疑人生时低头看一眼，顿觉前路光明。',
+    cta: '去插件市场装',
+    href: 'https://marketplace.visualstudio.com/items?itemName=zhangyiming.bo-retire',
+    external: true,
+  },
+  {
+    badge: '开源仓库',
+    title: 'bo-chaos 全家桶源码',
+    summary:
+      '博新闻、博退休、博Fans 小程序、管理后台和这堆整活周边的源码都在一个 monorepo 里，欢迎围观。',
+    cta: '去 GitHub 看看',
+    href: 'https://github.com/sosohime/bo-chaos',
+    external: true,
+  },
+];
+
+const friends = [
+  {
+    name: '姚金龟',
+    role: '蟹塘主理人 · 民间总架构师',
+    summary:
+      '黑白锋尚混动凯美瑞车主，3,000,000 QPS 架构传说缔造者，逢年过节自动扩容群友年货大闸蟹通道。',
+    href: sitePath('/fans/'),
+    cta: '翻开公开档案',
+  },
+  {
+    name: 'Reckful',
+    role: '早期伙伴 · 资深粉丝',
+    summary:
+      '专属开放世界进度地图版 2034 退休倒计时，连 2029 年长期服务假里程碑都安排得明明白白。',
+    href: sitePath('/reckful/'),
+    cta: '打开退休地图',
+  },
+];
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${canonicalUrl}#webpage`,
+  url: canonicalUrl,
+  name: title,
+  description,
+  inLanguage: 'zh-CN',
+  dateModified: contentUpdated,
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+};
+---
+
+<Layout
+  {title}
+  {description}
+  {canonicalUrl}
+  {structuredData}
+  editorial
+  siteName="博Fans"
+  image={siteUrl('/editorial/lighthouse.webp')}
+>
+  <SiteShell active="bofans" updated={contentUpdated}>
+    <section class="hub-hero" aria-labelledby="bofans-title">
+      <div class="hub-copy">
+        <p class="eyebrow">BOFANS PLAYGROUND</p>
+        <h1 id="bofans-title">博Fans 广场</h1>
+        <p class="hub-lead">
+          上班看轻量云，下班搞整活。这里收着朋友们给博哥做的小游戏、桌宠、AI
+          嘴替、VS Code 插件，还有博Fans 圈子里几位自带传说的老朋友。
+        </p>
+      </div>
+      <div class="hub-actions">
+        <a class="button" href={sitePath('/bo/yuanbo-game/')}>
+          玩《袁博の极限售后》
+          <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+        </a>
+        <a class="button secondary" href={sitePath('/bo/')}> 去博退休数日子 </a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="games-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">
+            <Gamepad2 size={14} strokeWidth={2} aria-hidden="true" />
+            摸鱼小游戏
+          </p>
+          <h2 id="games-title" class="section-title">点开就能玩</h2>
+          <p class="section-intro">
+            不装客户端、不搞登录墙，浏览器打开直接上号。
+          </p>
+        </div>
+      </div>
+
+      <div class="games-grid">
+        {
+          games.map((game) => (
+            <a
+              class="game-card"
+              href={game.href}
+              target={game.external ? '_blank' : undefined}
+              rel={game.external ? 'noopener noreferrer' : undefined}
+            >
+              <div class="game-info">
+                <span class="badge">{game.badge}</span>
+                <h3>{game.title}</h3>
+                <p>{game.summary}</p>
+                <span class="text-link">
+                  {game.cta}
+                  {game.external ? (
+                    <ArrowUpRight
+                      size={15}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+              </div>
+              <div class="game-art" aria-hidden="true">
+                {game.preview ? (
+                  <img
+                    src={game.preview}
+                    alt={game.previewAlt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div class="dove-emblem">
+                    <span class="dove-mark">鸽</span>
+                    <span class="dove-tier num">Lv.MAX</span>
+                  </div>
+                )}
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="tools-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">
+            <Wrench size={14} strokeWidth={2} aria-hidden="true" />
+            开发者周边
+          </p>
+          <h2 id="tools-title" class="section-title">装进你的写代码环境</h2>
+          <p class="section-intro">
+            Codex 桌宠、AI 嘴替 Skill、VS Code
+            状态栏倒计时——把博哥元素带进日常终端。
+          </p>
+        </div>
+      </div>
+
+      <div class="tools-grid">
+        {
+          tools.map((tool) => (
+            <a
+              class="tool-card"
+              href={tool.href}
+              target={tool.external ? '_blank' : undefined}
+              rel={tool.external ? 'noopener noreferrer' : undefined}
+            >
+              <div class="tool-top">
+                <span class="badge">{tool.badge}</span>
+                {tool.external ? (
+                  <ArrowUpRight
+                    size={17}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ArrowRight size={17} strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </div>
+              <h3>{tool.title}</h3>
+              <p>{tool.summary}</p>
+              <span class="text-link">{tool.cta}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="friends-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">
+            <Users size={14} strokeWidth={2} aria-hidden="true" />
+            朋友们
+          </p>
+          <h2 id="friends-title" class="section-title">博Fans 荣誉墙</h2>
+          <p class="section-intro">
+            一群平时在群里互相调侃、顺手把对方做成网页的朋友。
+          </p>
+        </div>
+      </div>
+
+      <div class="friends-grid">
+        {
+          friends.map((friend) => (
+            <a class="friend-card" href={friend.href}>
+              <div class="friend-head">
+                <h3>{friend.name}</h3>
+                <span class="badge neutral">{friend.role}</span>
+              </div>
+              <p>{friend.summary}</p>
+              <span class="text-link">
+                {friend.cta}
+                <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </SiteShell>
+</Layout>
+
+<style>
+  .hub-hero {
+    padding: 40px 0 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px 32px;
+  }
+  .hub-copy {
+    max-width: 660px;
+  }
+  h1 {
+    font-size: clamp(36px, 4.5vw, 52px);
+    line-height: 1.18;
+    margin: 12px 0;
+  }
+  .hub-lead {
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--muted);
+  }
+  .hub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .games-grid {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .game-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 130px;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: linear-gradient(135deg, var(--surface) 60%, var(--soft) 100%);
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .game-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px var(--accent-glow);
+  }
+  .game-info h3 {
+    margin-top: 12px;
+    font-size: 21px;
+    color: var(--ink);
+  }
+  .game-info p {
+    margin: 10px 0 18px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+  .game-art {
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    height: 132px;
+  }
+  .game-art img {
+    max-width: 100%;
+    max-height: 108px;
+    object-fit: contain;
+  }
+  .dove-emblem {
+    display: grid;
+    place-items: center;
+    gap: 6px;
+  }
+  .dove-mark {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 30px;
+    font-weight: 700;
+  }
+  .dove-tier {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+
+  .tools-grid {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .tool-card {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 24px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .tool-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px var(--accent-glow);
+  }
+  .tool-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--subtle);
+  }
+  .tool-card:hover .tool-top {
+    color: var(--accent);
+  }
+  .tool-card h3 {
+    margin-top: 14px;
+    font-size: 18px;
+    color: var(--ink);
+  }
+  .tool-card p {
+    margin: 10px 0 18px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  .friends-grid {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .friend-card {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease;
+  }
+  .friend-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .friend-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .friend-head h3 {
+    font-size: 22px;
+    color: var(--ink);
+  }
+  .friend-card p {
+    margin: 12px 0 18px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  @media (max-width: 900px) {
+    .games-grid,
+    .tools-grid,
+    .friends-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .game-card {
+      grid-template-columns: 1fr;
+    }
+    .game-art {
+      height: 112px;
+    }
+  }
+</style>

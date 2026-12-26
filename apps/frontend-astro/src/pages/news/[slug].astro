@@ -17,9 +17,11 @@ export function getStaticPaths() {
     props: { record },
   }));
 }
+
 interface Props {
   record: NewsRecord;
 }
+
 const { record } = Astro.props;
 const title = `${record.title}｜博新闻`;
 const canonicalUrl = siteUrl(`/news/${record.id}/`);
@@ -31,6 +33,7 @@ const related = editorialRecords
       Number(a.category === record.category),
   )
   .slice(0, 2);
+
 const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
@@ -59,79 +62,117 @@ const structuredData = {
   siteName="博新闻"
   image={siteUrl('/editorial/lighthouse.webp')}
 >
-  <SiteShell active="news">
+  <SiteShell active="news" updated={record.observedAt ?? record.publishedAt}>
     <header class="reading-head">
-      <a class="text-link" href="/#public-sources"
-        ><ArrowLeft size={16} strokeWidth={1.6} aria-hidden="true" />全部动态</a
-      >
+      <a class="text-link" href="/#public-sources">
+        <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+        返回博新闻全部动态
+      </a>
+
+      <div class="article-meta detail-kicker">
+        <span class="badge">{record.category}</span>
+        <span class="badge neutral">{record.sourceType}</span>
+        <span class="num">
+          {dateLabel(record)}{' '}
+          <time datetime={recordDate(record)}>{recordDate(record)}</time>
+        </span>
+      </div>
+
       <h1>{record.title}</h1>
       <p class="lead">{record.summary}</p>
-      <div class="article-meta detail-meta">
-        <span class="topic">{record.category}</span><span>{record.source}</span
-        ><span
-          >{dateLabel(record)}
-          <time datetime={recordDate(record)}>{recordDate(record)}</time></span
-        >
-      </div>
+
+      {
+        record.tags && record.tags.length > 0 && (
+          <div class="tag-row">
+            {record.tags.map((tag) => (
+              <span class="tag">#{tag}</span>
+            ))}
+          </div>
+        )
+      }
     </header>
+
     <div class="reading-layout">
       <article class="prose">
-        <h2 class="section-title">记录摘要</h2><div class="article-body">
+        {
+          record.highlights && record.highlights.length > 0 && (
+            <section class="tldr-box" aria-labelledby="tldr-title">
+              <h2 id="tldr-title">30 秒看懂</h2>
+              <ul>
+                {record.highlights.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        <h2 class="body-heading">人话拆解</h2>
+        <div class="article-body">
           {record.paragraphs?.map((paragraph) => <p>{paragraph}</p>)}
-        </div><p class="editor-note">
-          本页由博Fans按公开来源整理。产品动态、来源观点与人物事实分别标注；完整内容请查看原始出处。
-        </p><div class="detail-actions">
+        </div>
+
+        <div class="detail-actions">
           <a
             class="button"
             href={record.url}
             target="_blank"
             rel="noopener noreferrer"
-            >查看原文 <ArrowUpRight
-              size={16}
-              strokeWidth={1.6}
-              aria-hidden="true"
-            /></a
-          ><button
+          >
+            查看原始出处
+            <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
+          </a>
+          <button
             class="button secondary"
             type="button"
             data-copy-record
             data-url={canonicalUrl}
             hidden
-            ><Link
-              size={16}
-              strokeWidth={1.6}
-              aria-hidden="true"
-            />复制链接</button
           >
-        </div><p class="meta" role="status" data-link-status></p>
+            <Link size={16} strokeWidth={1.8} aria-hidden="true" />
+            复制这篇简报链接
+          </button>
+        </div>
+        <p class="meta copy-feedback" role="status" data-link-status></p>
       </article>
+
       <aside class="source-note">
-        <h2>这条记录的出处</h2><p>
-          <strong>{record.source}</strong><br />{record.sourceType}
-        </p><p>{record.context}</p><a
-          class="text-link"
-          href={sitePath('/yuanbo/')}
-          >袁博公开资料 <ArrowRight
-            size={16}
-            strokeWidth={1.6}
-            aria-hidden="true"
-          /></a
-        >
+        <h2>出处与说明</h2>
+        <p class="source-org">
+          <strong>{record.source}</strong>
+          <span>{record.sourceType}</span>
+        </p>
+        <p>{record.context}</p>
+        <div class="aside-links">
+          <a class="text-link" href={sitePath('/yuanbo/')}>
+            袁博公开资料
+            <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+          </a>
+          <a class="text-link" href={sitePath('/bo/')}>
+            去博退休数日子
+            <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+          </a>
+        </div>
       </aside>
     </div>
+
     <section class="section">
-      <h2 class="section-title">继续阅读</h2><div class="related-grid">
+      <h2 class="section-title">顺手接着看</h2>
+      <div class="related-grid">
         {
           related.map((item) => (
             <a href={recordHref(item)}>
-              <>
-                <span class="meta topic">{item.category}</span>
-                <h3>
-                  {item.title}
-                  <ArrowRight size={18} strokeWidth={1.6} aria-hidden="true" />
-                </h3>
-                <p>{item.summary}</p>
-              </>
+              <div class="article-meta">
+                <span class="badge">{item.category}</span>
+                <time class="num" datetime={recordDate(item)}>
+                  {recordDate(item)}
+                </time>
+              </div>
+              <h3>
+                <span>{item.title}</span>
+                <ArrowRight size={17} strokeWidth={1.8} aria-hidden="true" />
+              </h3>
+              <p>{item.summary}</p>
             </a>
           ))
         }
@@ -139,69 +180,132 @@ const structuredData = {
     </section>
   </SiteShell>
 </Layout>
+
 <style>
-  .detail-meta {
-    margin-top: 24px;
+  .detail-kicker {
+    margin-top: 20px;
   }
-  .article-body {
-    margin-top: 24px;
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
   }
-  .editor-note {
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px solid var(--line);
-    font-size: 13px;
+  .tag {
+    font-size: 12px;
+    color: var(--subtle);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 3px 10px;
+  }
+  .tldr-box {
+    padding: 20px 22px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+    border-left: 4px solid var(--accent);
+    background: var(--soft);
+    margin-bottom: 28px;
+  }
+  .tldr-box h2 {
+    font-size: 15px;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .tldr-box ul {
+    padding-left: 18px;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  .tldr-box li::marker {
+    color: var(--accent);
+  }
+  .body-heading {
+    font-size: 20px;
+    color: var(--ink);
+    margin-bottom: 16px;
   }
   .detail-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-block: 24px 12px;
+    margin-block: 30px 10px;
   }
-  .detail-actions a {
+  .detail-actions a.button {
     text-decoration: none;
     color: var(--accent-ink);
   }
+  .copy-feedback {
+    min-height: 20px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .source-org {
+    display: grid;
+    gap: 2px;
+  }
+  .source-org strong {
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .aside-links {
+    display: grid;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
   .related-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
-    margin-top: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 20px;
   }
   .related-grid > a {
-    padding: 24px;
+    padding: 22px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 12px;
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease;
   }
-  h3 {
+  .related-grid > a:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .related-grid h3 {
     display: flex;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     margin-top: 12px;
-    font-size: 18px;
-    line-height: 1.6;
-    font-weight: 650;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink);
   }
-  h3 :global(svg) {
+  .related-grid h3 :global(svg) {
     flex-shrink: 0;
-    margin-top: 6px;
+    margin-top: 4px;
+    color: var(--accent);
   }
   .related-grid p {
     font-size: 13px;
     color: var(--muted);
-    line-height: 1.8;
-    margin-top: 12px;
+    line-height: 1.75;
+    margin-top: 10px;
   }
   @media (max-width: 767px) {
     .related-grid {
       grid-template-columns: 1fr;
-      gap: 16px;
     }
   }
 </style>
+
 <script>
   import { copyText } from '../../lib/clipboard';
+
   const button =
     document.querySelector<HTMLButtonElement>('[data-copy-record]');
   if (button) {
@@ -210,9 +314,9 @@ const structuredData = {
       const status = document.querySelector<HTMLElement>('[data-link-status]')!;
       try {
         await copyText(button.dataset.url!);
-        status.textContent = '链接已复制。';
+        status.textContent = '链接已复制，可以直接贴群里。';
       } catch {
-        status.textContent = `暂时无法复制。页面链接：${button.dataset.url}`;
+        status.textContent = `当前无法自动复制，页面地址：${button.dataset.url}`;
       }
     });
   }

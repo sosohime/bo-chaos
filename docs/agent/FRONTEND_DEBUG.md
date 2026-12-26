@@ -33,11 +33,12 @@ Local frontend debugging is autonomous work. Do not ask the user before starting
 
 ## Bo Editorial Verification
 
-- Local routes: `/`, `/bo/`, `/yuanbo/`, `/news/lighthouse-cross-border-ai/`, `/rss.xml`. Production links and canonicals stay under `/retire`, except the homepage at `/`.
+- Local routes: `/`, `/bo/`, `/bofans/`, `/yuanbo/`, `/fans/`, `/bo/codex-pet/`, `/bo/boge-skill/`, `/news/lighthouse-loopforge-quickstart/`, `/rss.xml`. Production links and canonicals stay under `/retire`, except the homepage at `/`.
+- Confirm global `TencentSans` W3 and W7 chunked stylesheets (`/retire/fonts/tencentsans-w3/result.css`, `/retire/fonts/tencentsans-w7/result.css`) and their WOFF2 slices return HTTP 200.
 - Run `pnpm exec vitest run apps/frontend-astro/src/lib/retirement.test.ts apps/frontend-astro/src/data/news.test.ts` for UTC+8 rollover, leap-year milestones, terminal countdown/progress states, stable source IDs, and RSS date/escaping contracts.
 - Check news category/search intersection, no-results reset, URL reload/back/forward, and readable static content without JavaScript.
 - Check second-resolution countdown, instant copy success/failure, manual-copy fallback, focus entry/exit via button and Escape, inert background restoration and visibility-resume behavior.
-- Inspect 390px and 1440px layouts in both themes; include 320px and tablet overflow checks. Theme selection must survive navigation without changing system settings.
+- Inspect 390px and 1440px layouts in both themes; include 320px and tablet overflow checks. Theme selection must switch atomically without color-transition flash and survive navigation without changing system settings.
 - Parse generated JSON-LD, preserve the shared Person ID, verify old and new canonical links, and ensure RSS item count/source dates match the source model. Concept images are not evidence and should be described as illustrations.
 
 ## Admin Production API Hazard

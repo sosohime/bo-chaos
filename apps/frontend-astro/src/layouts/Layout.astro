@@ -28,6 +28,8 @@ const canonicalRoute = sourceRoute.endsWith('/')
   : `${sourceRoute}/`;
 const resolvedCanonicalUrl =
   canonicalUrl ?? siteUrl(canonicalRoute as `/${string}`);
+const tencentW3Css = sitePath('/fonts/tencentsans-w3/result.css');
+const tencentW7Css = sitePath('/fonts/tencentsans-w7/result.css');
 ---
 
 <!doctype html>
@@ -60,20 +62,21 @@ const resolvedCanonicalUrl =
       function sendToGoogleAnalytics({ name, delta, value, id }: any) {
         // @ts-ignore
         gtag('event', name, {
-          value: delta, // Use `delta` so the value can be summed.
-          metric_id: id, // Needed to aggregate events.
-          metric_value: value, // Optional.
-          metric_delta: delta, // Optional.
+          value: delta,
+          metric_id: id,
+          metric_value: value,
+          metric_delta: delta,
         });
       }
       onCLS(sendToGoogleAnalytics);
       onINP(sendToGoogleAnalytics);
       onLCP(sendToGoogleAnalytics);
     </script>
-    <script></script>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href={faviconPath} />
+    <link rel="stylesheet" href={tencentW3Css} />
+    <link rel="stylesheet" href={tencentW7Css} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta
@@ -92,11 +95,9 @@ const resolvedCanonicalUrl =
     {
       image && (
         <>
-          <>
-            <meta property="og:image" content={image} />
-            <meta name="twitter:image" content={image} />
-            <meta property="og:image:alt" content="博Fans 蓝色主题概念插画" />
-          </>
+          <meta property="og:image" content={image} />
+          <meta name="twitter:image" content={image} />
+          <meta property="og:image:alt" content="博Fans 腾讯蓝主题插画" />
         </>
       )
     }
@@ -137,13 +138,23 @@ const resolvedCanonicalUrl =
   </body>
 </html>
 
-<style>
+<style is:global>
+  :root {
+    --font-tencent: 'TencentSans', -apple-system, BlinkMacSystemFont,
+      'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  }
   html,
   body {
     margin: 0;
     width: 100%;
-    height: 100%;
+    min-height: 100%;
+    font-family: var(--font-tencent);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+</style>
+
+<style>
   #background {
     position: fixed;
     top: 0;

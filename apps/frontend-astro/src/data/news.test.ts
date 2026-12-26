@@ -3,6 +3,7 @@ import {
   contentUpdated,
   editorialRecords,
   newsRecords,
+  personRecords,
   productRecords,
   recordDate,
   sourceCount,
@@ -12,15 +13,26 @@ import { GET } from '../pages/rss.xml';
 
 describe('source-backed publication', () => {
   it('keeps stable curated identifiers and every existing source reachable', () => {
-    expect(new Set(editorialRecords.map((record) => record.id)).size).toBe(
-      editorialRecords.length,
-    );
+    const ids = editorialRecords.map((record) => record.id);
+    expect(new Set(ids).size).toBe(editorialRecords.length);
+    for (const legacyId of [
+      'lighthouse-loopforge-quickstart',
+      'lighthouse-cross-border-ai',
+      'enterprise-cloud-architecture',
+      'token-and-daa',
+      'tencent-cloud-lecturer',
+      'lighthouse-speaker-profile',
+    ]) {
+      expect(ids).toContain(legacyId);
+    }
     for (const record of editorialRecords) {
       expect(record.id).toMatch(/^[a-z0-9-]+$/);
       expect(record.paragraphs?.length).toBeGreaterThan(0);
+      expect(record.highlights?.length).toBeGreaterThan(0);
       expect(record.context).toBeTruthy();
       expect(new URL(record.url).protocol).toBe('https:');
     }
+    expect(personRecords.length).toBeGreaterThanOrEqual(5);
     expect(sourceCount).toBe(
       new Set(newsRecords.map((record) => record.url)).size,
     );
@@ -29,6 +41,7 @@ describe('source-backed publication', () => {
     for (const record of productRecords) {
       expect(record.publishedAt).toBeUndefined();
       expect(record.paragraphs).toBeUndefined();
+      expect(record.personFeatured).toBeFalsy();
       expect(recordDate(record)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
@@ -46,6 +59,7 @@ describe('source-backed publication', () => {
     expect(siteUrl('/news/token-and-daa/')).toBe(
       'https://yuanbo.online/retire/news/token-and-daa/',
     );
+    expect(siteUrl('/bofans/')).toBe('https://yuanbo.online/retire/bofans/');
   });
   it('escapes feed URLs and omits dates for undated sources', async () => {
     const response = GET();
@@ -58,7 +72,7 @@ describe('source-backed publication', () => {
       newsRecords.filter((record) => record.publishedAt).length,
     );
     expect(rss).toContain('initial=Y&amp;page=1');
-    expect(rss).toContain('资料核对：');
+    expect(rss).toContain('核对于：');
     expect(rss).not.toContain('http://localhost');
   });
 });

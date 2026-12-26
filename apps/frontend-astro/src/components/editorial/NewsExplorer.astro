@@ -7,6 +7,14 @@ import {
   recordDate,
   dateLabel,
 } from '../../data/news';
+
+const categoryCounts = Object.fromEntries([
+  ['全部', newsRecords.length],
+  ...categories.map((cat) => [
+    cat,
+    newsRecords.filter((record) => record.category === cat).length,
+  ]),
+]);
 ---
 
 <section
@@ -15,10 +23,16 @@ import {
   aria-labelledby="news-title"
   data-news-explorer
 >
-  <h2 class="section-title" id="news-title">公开动态与资料</h2>
-  <p class="section-intro">
-    人物的公开记录，产品的最新动向。每条内容都能找到出处。
-  </p>
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">NEWSROOM ARCHIVE</p>
+      <h2 class="section-title" id="news-title">全部动态与资料库</h2>
+      <p class="section-intro">
+        按分类挑着看，或者直接搜关键词。标“深度简报”的点进去看人话整理，标“官网直达”的点开直奔原页面。
+      </p>
+    </div>
+  </div>
+
   <div class="explorer-controls" data-search-controls hidden>
     <div class="filters" role="group" aria-label="内容分类">
       {
@@ -28,27 +42,30 @@ import {
             data-category={category}
             aria-pressed={category === '全部'}
           >
-            {category}
+            <span>{category}</span>
+            <span class="filter-count num">{categoryCounts[category]}</span>
           </button>
         ))
       }
     </div>
     <div class="search-field">
-      <label for="news-search" class="sr-only">搜索公开动态与资料</label>
-      <Search size={16} strokeWidth={1.6} aria-hidden="true" />
+      <label for="news-search" class="sr-only">搜索动态、产品或来源</label>
+      <Search size={16} strokeWidth={1.8} aria-hidden="true" />
       <input
         id="news-search"
         type="search"
-        placeholder="搜索主题、人物或来源"
+        placeholder="搜 LoopForge、LightVela、袁博、跨境..."
         autocomplete="off"
       />
     </div>
   </div>
-  <noscript
-    ><p class="section-intro">
-      以下展示全部资料。启用 JavaScript 后可使用搜索与分类。
-    </p></noscript
-  >
+
+  <noscript>
+    <p class="section-intro">
+      当前展示全部 {newsRecords.length} 条记录。开启 JavaScript 后支持按分类筛选与关键词检索。
+    </p>
+  </noscript>
+
   <p
     class="result-count meta"
     aria-live="polite"
@@ -57,125 +74,170 @@ import {
   >
     共 {newsRecords.length} 条记录
   </p>
+
   <div class="news-grid">
     {
-      newsRecords.map((record) => (
-        <article
-          class="news-card"
-          data-news-record
-          data-category={record.category}
-          data-search={`${record.title} ${record.summary} ${record.source} ${record.sourceType} ${record.category}`}
-        >
-          <div class="article-meta">
-            <>
-              <span class="topic">{record.category}</span>
-              <span>{record.sourceType}</span>
-            </>
-          </div>
-          <h3>
-            <a
-              href={recordHref(record)}
-              target={record.paragraphs ? undefined : '_blank'}
-              rel={record.paragraphs ? undefined : 'noopener noreferrer'}
-            >
-              {record.title}
-            </a>
-          </h3>
-          <p class="card-summary">{record.summary}</p>
-          <div class="card-bottom">
-            <div class="meta">
-              <>
-                <p>{record.source}</p>
-                <p>
-                  {dateLabel(record)}{' '}
-                  <time datetime={recordDate(record)}>
-                    {recordDate(record)}
-                  </time>
-                </p>
-              </>
+      newsRecords.map((record) => {
+        const isBrief = Boolean(record.paragraphs);
+        return (
+          <article
+            class:list={['news-card', { 'is-brief': isBrief }]}
+            data-news-record
+            data-category={record.category}
+            data-search={`${record.title} ${record.summary} ${record.source} ${record.sourceType} ${record.category} ${(record.tags ?? []).join(' ')}`}
+          >
+            <div class="card-top">
+              <div class="article-meta">
+                <span class="badge">{record.category}</span>
+                <span class="badge neutral">
+                  {isBrief ? '深度简报' : '官网直达'}
+                </span>
+              </div>
+              <span class="meta card-date num">
+                {dateLabel(record)}{' '}
+                <time datetime={recordDate(record)}>{recordDate(record)}</time>
+              </span>
             </div>
-            <a
-              class="card-arrow"
-              href={recordHref(record)}
-              aria-label={`${record.paragraphs ? '阅读记录' : '查看原文'}：${record.title}`}
-              target={record.paragraphs ? undefined : '_blank'}
-              rel={record.paragraphs ? undefined : 'noopener noreferrer'}
-            >
-              {record.paragraphs ? (
-                <ArrowRight size={18} strokeWidth={1.6} />
-              ) : (
-                <ArrowUpRight size={18} strokeWidth={1.6} />
-              )}
-            </a>
-          </div>
-        </article>
-      ))
+
+            <h3>
+              <a
+                href={recordHref(record)}
+                target={isBrief ? undefined : '_blank'}
+                rel={isBrief ? undefined : 'noopener noreferrer'}
+              >
+                {record.title}
+              </a>
+            </h3>
+
+            <p class="card-summary">{record.summary}</p>
+
+            {record.tags && record.tags.length > 0 && (
+              <div class="tag-row" aria-label="相关标签">
+                {record.tags.slice(0, 3).map((tag) => (
+                  <span class="tag">#{tag}</span>
+                ))}
+              </div>
+            )}
+
+            <div class="card-bottom">
+              <div class="meta source-line">
+                <span>{record.source}</span>
+                <span class="dot" aria-hidden="true">
+                  ·
+                </span>
+                <span>{record.sourceType}</span>
+              </div>
+              <a
+                class="card-action"
+                href={recordHref(record)}
+                aria-label={`${isBrief ? '阅读简报' : '前往原文'}：${record.title}`}
+                target={isBrief ? undefined : '_blank'}
+                rel={isBrief ? undefined : 'noopener noreferrer'}
+              >
+                <span>{isBrief ? '读简报' : '看原文'}</span>
+                {isBrief ? (
+                  <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+                ) : (
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                )}
+              </a>
+            </div>
+          </article>
+        );
+      })
     }
   </div>
+
   <div class="empty-state" data-empty hidden>
-    <h3>没有找到相关记录</h3><p>
-      试试其他关键词，或清除筛选查看全部内容。
-    </p><button type="button" class="button secondary" data-clear
-      >清除筛选</button
-    >
+    <h3>没翻到匹配的记录</h3>
+    <p>换个关键词试试，或者先清空筛选看全站动态。</p>
+    <button type="button" class="button secondary" data-clear>
+      重置筛选
+    </button>
   </div>
 </section>
+
 <style>
   .explorer-controls {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-top: 28px;
+    margin-top: 24px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
   }
   .filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 6px;
   }
   .filters button {
-    border: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid transparent;
     background: transparent;
     color: var(--muted);
-    padding: 10px 13px;
+    padding: 8px 12px;
     border-radius: 6px;
     font-size: 13px;
+    font-weight: 700;
     white-space: nowrap;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
+  }
+  .filters button:hover {
+    color: var(--ink);
+    background: var(--soft);
   }
   .filters button[aria-pressed='true'] {
     background: var(--accent);
     color: var(--accent-ink);
   }
+  .filter-count {
+    font-size: 11px;
+    opacity: 0.78;
+  }
   .search-field {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--surface);
+    background: var(--paper);
     color: var(--muted);
+    min-width: 240px;
   }
   .search-field input {
     background: transparent;
     border: 0;
     color: var(--ink);
-    font-size: 12px;
-    width: 190px;
+    font-size: 13px;
+    width: 100%;
     min-width: 0;
   }
   .search-field input::placeholder {
-    color: var(--muted);
+    color: var(--subtle);
   }
   .search-field:focus-within {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
+    border-color: var(--accent);
+    outline: 2px solid var(--accent-glow);
+    outline-offset: 0;
   }
   .search-field input:focus-visible {
     outline: 0;
   }
   .result-count {
-    margin-block: 18px;
+    margin-block: 16px;
   }
   .news-grid {
     display: grid;
@@ -186,54 +248,110 @@ import {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    padding: 26px;
+    padding: 24px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--surface);
-    transition: border-color 0.16s;
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
   }
   .news-card:hover {
     border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px var(--accent-glow);
+  }
+  .card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .card-date {
+    font-size: 12px;
+    color: var(--subtle);
   }
   h3 {
-    font-size: 20px;
-    font-weight: 650;
-    letter-spacing: -0.025em;
-    line-height: 1.55;
-    margin-top: 16px;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-top: 14px;
+    color: var(--ink);
   }
   .card-summary {
-    font-size: 13px;
-    line-height: 1.85;
+    font-size: 14px;
+    line-height: 1.8;
     color: var(--muted);
-    margin-top: 12px;
+    margin-top: 10px;
+  }
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .tag {
+    font-size: 11px;
+    color: var(--subtle);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 8px;
   }
   .card-bottom {
     margin-top: auto;
-    padding-top: 24px;
+    padding-top: 18px;
+    margin-top: 18px;
+    border-top: 1px solid var(--line);
     display: flex;
-    align-items: end;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
-  .card-arrow {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
+  .source-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+  }
+  .dot {
+    opacity: 0.5;
+  }
+  .card-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
     border: 1px solid var(--line);
     border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--soft);
     flex-shrink: 0;
   }
+  .card-action:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
   .empty-state {
-    border: 1px dashed var(--line);
-    padding: 50px 24px;
+    border: 1px dashed var(--line-strong);
+    padding: 48px 24px;
     text-align: center;
     border-radius: 12px;
+    background: var(--surface);
+  }
+  .empty-state h3 {
+    margin-top: 0;
+    font-size: 18px;
   }
   .empty-state p {
     color: var(--muted);
-    margin: 14px 0 24px;
+    margin: 10px 0 20px;
     font-size: 14px;
   }
   @media (max-width: 1023px) {
@@ -241,8 +359,8 @@ import {
       align-items: stretch;
       flex-direction: column;
     }
-    .search-field input {
-      width: 100%;
+    .search-field {
+      min-width: 0;
     }
   }
   @media (max-width: 767px) {
@@ -250,20 +368,21 @@ import {
       grid-template-columns: 1fr;
     }
     .news-card {
-      padding: 22px;
-    }
-    .filters {
-      gap: 2px;
+      padding: 20px;
     }
     .filters button {
-      padding: 10px;
+      padding: 7px 10px;
       font-size: 12px;
     }
     h3 {
-      font-size: 18px;
+      font-size: 17px;
+    }
+    .card-bottom {
+      flex-wrap: wrap;
     }
   }
 </style>
+
 <script>
   const root = document.querySelector<HTMLElement>('[data-news-explorer]');
   if (root) {
@@ -280,6 +399,7 @@ import {
     let debounce: ReturnType<typeof setTimeout>;
     const normalize = (text: string) =>
       text.normalize('NFKC').toLocaleLowerCase().trim();
+
     function render() {
       const terms = normalize(input.value).split(/\s+/).filter(Boolean);
       let visible = 0;
@@ -297,9 +417,13 @@ import {
           'aria-pressed',
           String(button.dataset.category === category),
         );
-      count.textContent = `显示 ${visible} / ${records.length} 条记录`;
+      count.textContent =
+        visible === records.length
+          ? `共 ${records.length} 条记录`
+          : `筛选出 ${visible} / ${records.length} 条记录`;
       empty.hidden = visible > 0;
     }
+
     function save() {
       const url = new URL(location.href);
       if (input.value.trim()) url.searchParams.set('q', input.value.trim());
@@ -309,6 +433,7 @@ import {
       url.hash = 'public-sources';
       if (url.href !== location.href) history.pushState(null, '', url);
     }
+
     function restore() {
       clearTimeout(debounce);
       const params = new URLSearchParams(location.search);
@@ -319,6 +444,7 @@ import {
         : '全部';
       render();
     }
+
     root.querySelector<HTMLElement>('[data-search-controls]')!.hidden = false;
     input.addEventListener('input', () => {
       render();
