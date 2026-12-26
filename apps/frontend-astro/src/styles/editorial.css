@@ -388,6 +388,11 @@ body {
     transform 0.14s ease;
 }
 
+.editorial .text-link svg,
+.editorial .button svg {
+  flex-shrink: 0;
+}
+
 .editorial .button:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
@@ -417,7 +422,7 @@ body {
 
 /* Sections */
 .editorial .section {
-  padding-block: 44px;
+  padding-block: 36px;
   border-top: 1px solid var(--line);
 }
 
@@ -599,25 +604,25 @@ body {
 
 @media (max-width: 767px) {
   html {
-    scroll-padding-top: 112px;
+    scroll-padding-top: 96px;
   }
   .editorial .wrap {
-    width: calc(100% - 32px);
+    width: calc(100% - 28px);
   }
   .editorial .header-inner {
     flex-wrap: wrap;
     min-height: auto;
-    padding-block: 10px 0;
-    gap: 8px 12px;
+    padding-block: 8px 0;
+    gap: 6px 10px;
   }
   .editorial .wordmark {
-    font-size: 16px;
-    gap: 8px;
+    font-size: 15px;
+    gap: 7px;
   }
   .editorial .brand-square {
-    width: 28px;
-    height: 28px;
-    font-size: 16px;
+    width: 26px;
+    height: 26px;
+    font-size: 15px;
   }
   .editorial .header-tools {
     margin-left: auto;
@@ -629,7 +634,7 @@ body {
     display: none;
   }
   .editorial .theme-control select {
-    height: 30px;
+    height: 28px;
     font-size: 11px;
     padding: 0 6px;
   }
@@ -637,7 +642,7 @@ body {
     order: 3;
     flex-basis: 100%;
     margin-left: 0;
-    padding: 6px 0 8px;
+    padding: 4px 0 6px;
     border-top: 1px solid var(--line);
     justify-content: space-between;
     gap: 4px;
@@ -645,12 +650,12 @@ body {
     overflow-x: auto;
   }
   .editorial .main-nav a {
-    padding: 6px 10px;
+    padding: 5px 6px;
     flex: 1;
     text-align: center;
   }
   .editorial .section {
-    padding-block: 32px;
+    padding-block: 26px;
   }
   .editorial .section-title {
     font-size: 22px;

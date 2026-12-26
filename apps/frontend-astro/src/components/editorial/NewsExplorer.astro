@@ -28,7 +28,7 @@ const categoryCounts = Object.fromEntries([
       <p class="eyebrow">NEWSROOM ARCHIVE</p>
       <h2 class="section-title" id="news-title">全部动态与资料库</h2>
       <p class="section-intro">
-        按分类挑着看，或者直接搜关键词。标“深度简报”的点进去看人话整理，标“官网直达”的点开直奔原页面。
+        按分类筛选或直接搜关键词，点“深度简报”看整理，点“官网直达”去原页面。
       </p>
     </div>
   </div>
@@ -54,7 +54,7 @@ const categoryCounts = Object.fromEntries([
       <input
         id="news-search"
         type="search"
-        placeholder="搜 LoopForge、LightVela、袁博、跨境..."
+        placeholder="搜 LoopForge、LightVela、袁博..."
         autocomplete="off"
       />
     </div>
@@ -215,6 +215,8 @@ const categoryCounts = Object.fromEntries([
     border-radius: 6px;
     background: var(--paper);
     color: var(--muted);
+    flex: 1 1 280px;
+    max-width: 360px;
     min-width: 240px;
   }
   .search-field input {
@@ -354,25 +356,43 @@ const categoryCounts = Object.fromEntries([
     margin: 10px 0 20px;
     font-size: 14px;
   }
-  @media (max-width: 1023px) {
+  @media (max-width: 960px) {
     .explorer-controls {
       align-items: stretch;
       flex-direction: column;
+      gap: 10px;
     }
     .search-field {
+      flex: none;
+      max-width: none;
       min-width: 0;
     }
   }
-  @media (max-width: 767px) {
+  @media (max-width: 899px) {
     .news-grid {
       grid-template-columns: 1fr;
     }
-    .news-card {
-      padding: 20px;
+  }
+  @media (max-width: 767px) {
+    .explorer-controls {
+      padding: 10px;
+    }
+    .filters {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .filters::-webkit-scrollbar {
+      display: none;
     }
     .filters button {
       padding: 7px 10px;
       font-size: 12px;
+      flex-shrink: 0;
+    }
+    .news-card {
+      padding: 18px;
     }
     h3 {
       font-size: 17px;

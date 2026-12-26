@@ -25,7 +25,7 @@ const canonicalUrl = `${SITE_ORIGIN}/`;
 const profileUrl = siteUrl('/yuanbo/');
 
 const wireItems = [
-  ...productRecords.slice(0, 3),
+  ...productRecords.slice(0, 2),
   ...editorialRecords
     .filter((r) => r.id === 'qclaw-migrate-to-lighthouse')
     .slice(0, 1),
@@ -193,7 +193,7 @@ const structuredData = {
             <span class="meta num">{contentUpdated}</span>
           </div>
           <p class="brief-note">
-            最近一波最值得关注的产品更新与开源动向，一条一句讲明白。
+            近期值得关注的产品更新与开源动向，一条一句讲明白。
           </p>
           <div class="brief-list">
             {
@@ -343,31 +343,30 @@ const structuredData = {
 
 <style>
   .news-masthead {
-    padding: 36px 0 28px;
-    display: flex;
-    flex-wrap: wrap;
+    padding: 24px 0 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    justify-content: space-between;
-    gap: 20px 32px;
+    gap: 16px 24px;
   }
   .masthead-copy {
-    max-width: 680px;
+    max-width: 660px;
   }
   .masthead-kicker {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 14px;
+    gap: 8px 12px;
   }
   h1 {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 10px 18px;
-    font-size: clamp(38px, 4.8vw, 56px);
+    gap: 8px 16px;
+    font-size: clamp(34px, 4.2vw, 50px);
     font-weight: 700;
-    line-height: 1.15;
-    margin: 14px 0 12px;
+    line-height: 1.14;
+    margin: 10px 0 8px;
     color: var(--ink);
   }
   .edition-word {
@@ -379,25 +378,27 @@ const structuredData = {
   }
   .intro-copy {
     color: var(--muted);
-    font-size: 15px;
-    line-height: 1.8;
+    font-size: 14px;
+    line-height: 1.75;
   }
   .masthead-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 10px;
   }
 
   /* Lead Grid */
   .lead-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-    gap: 24px;
-    margin-bottom: 44px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    gap: 20px;
+    margin-bottom: 36px;
+    align-items: stretch;
   }
   .lead-story {
     min-width: 0;
+    display: flex;
+    flex-direction: column;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--surface);
@@ -411,8 +412,8 @@ const structuredData = {
   }
   .lead-ribbon {
     position: absolute;
-    top: 14px;
-    left: 14px;
+    top: 12px;
+    left: 12px;
     z-index: 1;
     padding: 5px 11px;
     border-radius: 6px;
@@ -426,7 +427,7 @@ const structuredData = {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9.5;
+    aspect-ratio: 16 / 8.6;
     object-fit: cover;
     object-position: center;
     transition: transform 0.35s ease;
@@ -435,28 +436,31 @@ const structuredData = {
     transform: scale(1.025);
   }
   .lead-copy {
-    padding: 26px 28px 28px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 24px 24px;
   }
   .lead-copy h2 {
-    font-size: clamp(22px, 2.3vw, 29px);
+    font-size: clamp(21px, 2.1vw, 27px);
     line-height: 1.38;
-    margin-top: 14px;
+    margin-top: 12px;
     color: var(--ink);
   }
   .lead-summary {
-    font-size: 15px;
-    line-height: 1.8;
+    font-size: 14px;
+    line-height: 1.78;
     color: var(--muted);
-    margin-top: 12px;
+    margin-top: 10px;
   }
   .takeaway-list {
-    margin-top: 18px;
-    padding: 16px 18px 16px 34px;
+    margin-top: 16px;
+    padding: 14px 16px 14px 32px;
     border-radius: 10px;
     background: var(--soft);
     display: grid;
-    gap: 8px;
-    font-size: 14px;
+    gap: 6px;
+    font-size: 13px;
     line-height: 1.7;
     color: var(--ink);
   }
@@ -464,21 +468,25 @@ const structuredData = {
     color: var(--accent);
   }
   .lead-footer {
-    margin-top: 22px;
+    margin-top: auto;
+    padding-top: 20px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px 22px;
+    gap: 12px 20px;
   }
 
   /* Aside */
   .lead-aside {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
   }
   .wire-card {
-    padding: 22px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
     border-radius: 12px;
     border: 1px solid var(--line);
     border-top: 3px solid var(--accent);
@@ -494,25 +502,26 @@ const structuredData = {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 17px;
+    font-size: 16px;
     color: var(--ink);
   }
   .brief-head h2 :global(svg) {
     color: var(--accent);
   }
   .brief-note {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--muted);
-    margin-top: 6px;
-    line-height: 1.65;
+    margin-top: 5px;
+    line-height: 1.6;
   }
   .brief-list {
-    margin: 14px 0 16px;
+    margin: 12px 0 14px;
+    flex: 1;
   }
   .brief-list a {
     display: block;
     border-bottom: 1px solid var(--line);
-    padding: 13px 0;
+    padding: 11px 0;
   }
   .brief-list a:first-child {
     border-top: 1px solid var(--line);
@@ -527,12 +536,12 @@ const structuredData = {
   }
   .brief-list h3 {
     display: flex;
-    align-items: start;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     font-size: 14px;
-    line-height: 1.55;
-    margin-top: 5px;
+    line-height: 1.5;
+    margin-top: 4px;
     color: var(--ink);
   }
   .brief-list a:hover h3 {
@@ -540,13 +549,13 @@ const structuredData = {
   }
   .brief-list h3 :global(svg) {
     flex-shrink: 0;
-    margin-top: 3px;
+    transform: translateY(2px);
     color: var(--subtle);
   }
   .brief-list p {
     margin-top: 4px;
     font-size: 12px;
-    line-height: 1.65;
+    line-height: 1.6;
     color: var(--muted);
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -555,23 +564,23 @@ const structuredData = {
   }
 
   .retire-teaser {
-    padding: 22px 24px;
+    padding: 20px 22px;
     border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
     background: linear-gradient(145deg, var(--soft) 0%, var(--surface) 75%);
   }
   .retire-note {
-    margin-top: 6px;
+    margin-top: 5px;
     font-size: 13px;
     color: var(--muted);
   }
   .retire-cta {
-    margin-top: 14px;
+    margin-top: 12px;
   }
 
   /* Person Spotlight */
   .person-grid {
-    margin-top: 22px;
+    margin-top: 20px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
@@ -579,7 +588,7 @@ const structuredData = {
   .person-card {
     display: flex;
     flex-direction: column;
-    padding: 22px;
+    padding: 20px;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--surface);
@@ -595,12 +604,12 @@ const structuredData = {
   }
   .person-card h3 {
     margin-top: 12px;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.5;
     color: var(--ink);
   }
   .person-card p {
-    margin: 10px 0 16px;
+    margin: 8px 0 14px;
     font-size: 13px;
     line-height: 1.75;
     color: var(--muted);
@@ -611,14 +620,14 @@ const structuredData = {
   .about-section {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
-    gap: 44px;
+    gap: 36px;
     align-items: center;
   }
   .about-links {
-    margin-top: 20px;
+    margin-top: 18px;
   }
   .source-standard {
-    padding: 26px;
+    padding: 24px;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--surface);
@@ -629,10 +638,11 @@ const structuredData = {
     gap: 10px;
   }
   .source-number {
-    font-size: 52px;
+    font-size: 48px;
     font-weight: 700;
     line-height: 1;
     color: var(--accent);
+    padding-right: 0.06em;
   }
   .stat-label {
     font-size: 14px;
@@ -640,12 +650,12 @@ const structuredData = {
     color: var(--ink);
   }
   .standard-list {
-    margin-top: 18px;
-    padding-top: 16px;
+    margin-top: 16px;
+    padding-top: 14px;
     padding-left: 18px;
     border-top: 1px solid var(--line);
     display: grid;
-    gap: 8px;
+    gap: 7px;
     font-size: 13px;
     color: var(--muted);
     line-height: 1.7;
@@ -655,35 +665,69 @@ const structuredData = {
     .lead-grid {
       grid-template-columns: 1fr;
     }
+    .lead-aside {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .retire-teaser {
+      display: flex;
+      flex-direction: column;
+    }
+    .retire-cta {
+      margin-top: auto;
+      padding-top: 12px;
+    }
     .person-grid {
       grid-template-columns: 1fr;
     }
     .about-section {
       grid-template-columns: 1fr;
-      gap: 24px;
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 859px) {
+    .news-masthead {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .masthead-actions {
+      flex-wrap: wrap;
     }
   }
 
   @media (max-width: 767px) {
     .news-masthead {
-      padding: 24px 0 20px;
-      gap: 16px;
+      padding: 18px 0 16px;
     }
     h1 {
-      font-size: 38px;
+      font-size: 34px;
     }
-    .intro-copy {
-      font-size: 14px;
+    .masthead-actions {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+    }
+    .masthead-actions :global(.button) {
+      width: 100%;
+    }
+    .lead-aside {
+      grid-template-columns: 1fr;
+    }
+    .lead-image img {
+      aspect-ratio: 16 / 9.5;
     }
     .lead-copy {
-      padding: 20px;
+      padding: 18px;
     }
     .lead-copy h2 {
-      font-size: 21px;
+      font-size: 20px;
     }
     .wire-card,
     .retire-teaser {
-      padding: 18px 20px;
+      padding: 18px;
     }
   }
 </style>
