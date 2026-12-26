@@ -11,9 +11,9 @@ import SiteShell from '../components/editorial/SiteShell.astro';
 import { contentUpdated } from '../data/news';
 import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
 
-const title = '博Fans 广场｜小游戏、桌宠、博说 Skill 与相关页面';
+const title = '博Fans 广场｜小游戏、桌宠、博说 Skill 与群友整活';
 const description =
-  '博Fans 周边合集：袁博の极限售后、合成大鸽子、Codex 桌宠、博说 Skill、VS Code 倒计时插件以及朋友们的相关页面。';
+  '博Fans 民间周边大本营：《袁博の极限售后》、合成大鸽子、Codex 影流Bo 桌宠、博说 Skill、VS Code 退休插件和群友页面，可以不用，但不能没有。';
 const canonicalUrl = siteUrl('/bofans/');
 
 const games = [
@@ -21,8 +21,8 @@ const games = [
     badge: '像素 RPG',
     title: '袁博の极限售后',
     summary:
-      'AI 云服务题材的售后谈判 RPG 小游戏，第一天上岗面对难缠客户，支持走格子、对话选择与本地存档。',
-    cta: '开始游戏',
+      'AI 云服务题材的荒诞售后谈判 RPG。上岗第一天就被硬核客户围攻，走格子、对线、控怒气，居然还带周目存档。',
+    cta: '开一把',
     href: sitePath('/bo/yuanbo-game/'),
     external: false,
     preview: sitePath('/codex-pets/expertbo-cutout.png'),
@@ -31,8 +31,9 @@ const games = [
   {
     badge: '休闲合成',
     title: '合成大鸽子',
-    summary: '合成大西瓜改版网页小游戏，从小鸽子一路合成大鸽皇。',
-    cta: '打开游戏',
+    summary:
+      '经典合成大西瓜魔改版，从小鸽子一路合到大鸽皇，属于是点开就停不下来。',
+    cta: '去合大鸽皇',
     href: 'https://yuanbo.online/dagezi',
     external: true,
     preview: null,
@@ -45,8 +46,8 @@ const tools = [
     badge: 'Codex 桌宠',
     title: '博哥桌面宠物（ExpertBo / 影流Bo）',
     summary:
-      '一条命令从 GitHub 拉取素材写入 Codex 自定义宠物目录，提供标准款 ExpertBo 与三连影流Bo 两套。',
-    cta: '安装说明',
+      '一条命令把 ExpertBo 或三连影流Bo 塞进 Codex 桌宠，写代码卡壳时看三连博哥摇头。',
+    cta: '看怎么装',
     href: sitePath('/bo/codex-pet/'),
     external: false,
   },
@@ -54,7 +55,7 @@ const tools = [
     badge: 'Agent Skill',
     title: '博说 Skill',
     summary:
-      '支持 Codex、Claude Code 和项目级 .agents，可随时在博哥口吻与正常语气之间切换。',
+      '装进 Codex / Claude Code，想听博哥锐评就喊“来点博哥味”，要干正事喊“正常说话”秒切回来。',
     cta: '安装 / 更新',
     href: sitePath('/bo/boge-skill/'),
     external: false,
@@ -62,16 +63,18 @@ const tools = [
   {
     badge: 'VS Code 插件',
     title: 'bo-retire 状态栏倒计时',
-    summary: '在 VS Code 底部状态栏显示博退休实时倒计时，安装即可使用。',
-    cta: '前往市场',
+    summary:
+      'VS Code 右下角常驻博哥退休倒计时，改 Bug 改麻了看一眼，至少博哥离退休又近了一秒。',
+    cta: '去插件市场装',
     href: 'https://marketplace.visualstudio.com/items?itemName=zhangyiming.bo-retire',
     external: true,
   },
   {
     badge: '开源仓库',
-    title: 'bo-chaos 源码仓库',
-    summary: '博新闻、博退休、小程序、管理后台与周边项目的 Monorepo 源码仓库。',
-    cta: '查看 GitHub',
+    title: 'bo-chaos 全家桶源码',
+    summary:
+      '博新闻、博退休、博Fans 小程序、管理后台和这堆整活周边全在一个仓库里，欢迎来围观。',
+    cta: '去 GitHub 看看',
     href: 'https://github.com/sosohime/bo-chaos',
     external: true,
   },
@@ -84,14 +87,15 @@ const friends = [
     summary:
       '黑白锋尚混动凯美瑞车主，3,000,000 QPS 架构传说，逢年过节自动扩容群友年货大闸蟹通道。',
     href: sitePath('/fans/'),
-    cta: '查看页面',
+    cta: '围观传说',
   },
   {
     name: 'Reckful',
     role: '早期伙伴 · 资深粉丝',
-    summary: '开放世界地图版 2034 退休倒计时，包含 2029 年长期服务假节点。',
+    summary:
+      '开放世界地图版 2034 退休倒计时，连 2029 年长期服务假节点都标好了。',
     href: sitePath('/reckful/'),
-    cta: '打开页面',
+    cta: '打开地图',
   },
 ];
 
@@ -120,10 +124,11 @@ const structuredData = {
   <SiteShell active="bofans" updated={contentUpdated}>
     <section class="hub-hero" aria-labelledby="bofans-title">
       <div class="hub-copy">
-        <p class="eyebrow">BOFANS</p>
+        <p class="eyebrow">BOFANS CLUB</p>
         <h1 id="bofans-title">博Fans 广场</h1>
         <p class="hub-lead">
-          朋友们做的小游戏、Codex 桌宠、博说 Skill、VS Code 插件以及相关页面。
+          博哥的民间周边大本营：小游戏、Codex 桌宠、博说 Skill、VS Code
+          插件和群友整活页——可以不用，但不能没有。
         </p>
       </div>
       <div class="hub-actions">
@@ -131,7 +136,7 @@ const structuredData = {
           玩《袁博の极限售后》
           <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
         </a>
-        <a class="button secondary" href={sitePath('/bo/')}> 博退休倒计时 </a>
+        <a class="button secondary" href={sitePath('/bo/')}> 去催博哥退休 </a>
       </div>
     </section>
 
@@ -140,10 +145,12 @@ const structuredData = {
         <div>
           <p class="eyebrow">
             <Gamepad2 size={14} strokeWidth={2} aria-hidden="true" />
-            小游戏
+            摸鱼专区
           </p>
-          <h2 id="games-title" class="section-title">网页小游戏</h2>
-          <p class="section-intro">浏览器打开即玩，无需登录。</p>
+          <h2 id="games-title" class="section-title">小游戏</h2>
+          <p class="section-intro">
+            不装客户端、不搞登录，打开浏览器直接开打。
+          </p>
         </div>
       </div>
 
@@ -203,11 +210,11 @@ const structuredData = {
         <div>
           <p class="eyebrow">
             <Wrench size={14} strokeWidth={2} aria-hidden="true" />
-            工具与插件
+            码农周边
           </p>
-          <h2 id="tools-title" class="section-title">开发周边</h2>
+          <h2 id="tools-title" class="section-title">桌宠、嘴替与插件</h2>
           <p class="section-intro">
-            Codex 桌宠、博说 Skill、VS Code 倒计时插件与仓库源码。
+            把三连影流Bo、博说 Skill 和倒计时直接塞进日常写代码环境里。
           </p>
         </div>
       </div>
@@ -247,10 +254,10 @@ const structuredData = {
         <div>
           <p class="eyebrow">
             <Users size={14} strokeWidth={2} aria-hidden="true" />
-            朋友们
+            朋友圈
           </p>
-          <h2 id="friends-title" class="section-title">群友页面</h2>
-          <p class="section-intro">朋友们互相做的个人页面与倒计时。</p>
+          <h2 id="friends-title" class="section-title">博Fans 朋友圈</h2>
+          <p class="section-intro">群友们的专属整活页和退休地图。</p>
         </div>
       </div>
 

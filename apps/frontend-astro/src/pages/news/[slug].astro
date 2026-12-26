@@ -5,7 +5,6 @@ import SiteShell from '../../components/editorial/SiteShell.astro';
 import {
   editorialRecords,
   recordDate,
-  dateLabel,
   recordHref,
   type NewsRecord,
 } from '../../data/news';
@@ -72,10 +71,9 @@ const structuredData = {
       <div class="article-meta detail-kicker">
         <span class="badge">{record.category}</span>
         <span class="badge neutral">{record.sourceType}</span>
-        <span class="num">
-          {dateLabel(record)}{' '}
-          <time datetime={recordDate(record)}>{recordDate(record)}</time>
-        </span>
+        <time class="num" datetime={recordDate(record)}>
+          {recordDate(record)}
+        </time>
       </div>
 
       <h1>{record.title}</h1>
@@ -97,7 +95,7 @@ const structuredData = {
         {
           record.highlights && record.highlights.length > 0 && (
             <section class="tldr-box" aria-labelledby="tldr-title">
-              <h2 id="tldr-title">要点</h2>
+              <h2 id="tldr-title">划重点</h2>
               <ul>
                 {record.highlights.map((item) => (
                   <li>{item}</li>
@@ -107,7 +105,7 @@ const structuredData = {
           )
         }
 
-        <h2 class="body-heading">内容整理</h2>
+        <h2 class="body-heading">详情</h2>
         <div class="article-body">
           {record.paragraphs?.map((paragraph) => <p>{paragraph}</p>)}
         </div>
@@ -119,7 +117,7 @@ const structuredData = {
             target="_blank"
             rel="noopener noreferrer"
           >
-            查看原文
+            直达原文
             <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
           </a>
           <button
@@ -130,14 +128,14 @@ const structuredData = {
             hidden
           >
             <Link size={16} strokeWidth={1.8} aria-hidden="true" />
-            复制链接
+            复制链接发群里
           </button>
         </div>
         <p class="meta copy-feedback" role="status" data-link-status></p>
       </article>
 
       <aside class="source-note">
-        <h2>来源说明</h2>
+        <h2>消息来源</h2>
         <p class="source-org">
           <strong>{record.source}</strong>
           <span>{record.sourceType}</span>
@@ -145,11 +143,11 @@ const structuredData = {
         <p>{record.context}</p>
         <div class="aside-links">
           <a class="text-link" href={sitePath('/yuanbo/')}>
-            关于袁博
+            认识博哥
             <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
           </a>
           <a class="text-link" href={sitePath('/bo/')}>
-            博退休倒计时
+            去催博哥退休
             <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </div>
@@ -157,7 +155,7 @@ const structuredData = {
     </div>
 
     <section class="section">
-      <h2 class="section-title">相关阅读</h2>
+      <h2 class="section-title">接着看</h2>
       <div class="related-grid">
         {
           related.map((item) => (

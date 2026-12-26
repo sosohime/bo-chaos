@@ -5,7 +5,6 @@ import {
   categories,
   recordHref,
   recordDate,
-  dateLabel,
 } from '../../data/news';
 
 const categoryCounts = Object.fromEntries([
@@ -25,10 +24,10 @@ const categoryCounts = Object.fromEntries([
 >
   <div class="section-head">
     <div>
-      <p class="eyebrow">ARCHIVE</p>
+      <p class="eyebrow">全部追更</p>
       <h2 class="section-title" id="news-title">全部动态</h2>
       <p class="section-intro">
-        按分类或关键词筛选，标注“简报”为本站整理，“原文”直接打开来源页面。
+        按分类逛，或者直接搜关键词，想看速读还是跳原文自己选。
       </p>
     </div>
   </div>
@@ -89,12 +88,13 @@ const categoryCounts = Object.fromEntries([
             <div class="card-top">
               <div class="article-meta">
                 <span class="badge">{record.category}</span>
-                <span class="badge neutral">{isBrief ? '简报' : '原文'}</span>
+                <span class="badge neutral">
+                  {isBrief ? '站内速读' : '直达原文'}
+                </span>
               </div>
-              <span class="meta card-date num">
-                {dateLabel(record)}{' '}
-                <time datetime={recordDate(record)}>{recordDate(record)}</time>
-              </span>
+              <time class="meta card-date num" datetime={recordDate(record)}>
+                {recordDate(record)}
+              </time>
             </div>
 
             <h3>
@@ -132,7 +132,7 @@ const categoryCounts = Object.fromEntries([
                 target={isBrief ? undefined : '_blank'}
                 rel={isBrief ? undefined : 'noopener noreferrer'}
               >
-                <span>{isBrief ? '读简报' : '看原文'}</span>
+                <span>{isBrief ? '看详情' : '去原文'}</span>
                 {isBrief ? (
                   <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
                 ) : (
@@ -151,8 +151,8 @@ const categoryCounts = Object.fromEntries([
   </div>
 
   <div class="empty-state" data-empty hidden>
-    <h3>没有匹配的记录</h3>
-    <p>换个关键词，或重置筛选查看全部。</p>
+    <h3>翻了一圈，没找着这条</h3>
+    <p>换个关键词搜搜，或者重置筛选把全部动态放出来。</p>
     <button type="button" class="button secondary" data-clear>
       重置筛选
     </button>

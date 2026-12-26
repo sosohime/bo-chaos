@@ -1,6 +1,6 @@
 ---
 import { tuixiu } from '@mono/const';
-import { Copy, Expand } from 'lucide-react';
+import { Copy, Expand, Flame } from 'lucide-react';
 import { DAY_MS, shanghaiDate } from '../../lib/retirement';
 
 interface Props {
@@ -23,7 +23,7 @@ const milestones = [
   { days: 365, title: '最后一年' },
   { days: 100, title: '百日冲刺' },
   { days: 30, title: '最后一个月' },
-  { days: 0, title: '退休当天' },
+  { days: 0, title: '光荣退休' },
 ].map((item) => ({
   ...item,
   at: target - item.days * DAY_MS,
@@ -42,7 +42,7 @@ const milestones = [
       <div class="target-strip">
         <span class="badge">北京时间 UTC+8</span>
         <span class="meta num">
-          目标日：<strong>{targetDateText.replaceAll('-', '.')}</strong>
+          光荣退休日：<strong>{targetDateText.replaceAll('-', '.')}</strong>
         </span>
       </div>
     )
@@ -51,7 +51,7 @@ const milestones = [
   <div
     class="clock-readout"
     role="timer"
-    aria-label="距离袁博退休约定日剩余时间"
+    aria-label="距离袁博退休剩余时间"
     aria-live="off"
   >
     <div class="days-part">
@@ -86,17 +86,19 @@ const milestones = [
 
   <noscript>
     <p class="meta">
-      目标日：{targetDateText}。开启 JavaScript 查看实时倒计时。
+      目标日：{targetDateText}。开启 JavaScript 即可看实时秒级倒计时。
     </p>
   </noscript>
 
   <p class="reached-note" data-reached hidden>
-    {targetDateText} 已到。
+    普大喜奔！{targetDateText} 到了，恭喜博哥光荣退休、彻底无敌！
   </p>
 
   <div class="progress-block">
     <div class="progress-info">
-      <span data-progress-caption> 15 年进度 </span>
+      <span data-progress-caption>
+        {compact ? '十五年进度' : '十五年打工进度'}
+      </span>
       <span class="progress-percent num" data-percent>计算中</span>
     </div>
     <progress
@@ -111,13 +113,13 @@ const milestones = [
       !compact && (
         <div class="progress-range meta num">
           <span>
-            <em class="range-prefix">起点 </em>
             {startDateText.replaceAll('-', '.')}
+            <em class="range-suffix"> 入职</em>
           </span>
           <span data-breakdown>换算中...</span>
           <span>
-            <em class="range-prefix">终点 </em>
             {targetDateText.replaceAll('-', '.')}
+            <em class="range-suffix"> 退休</em>
           </span>
         </div>
       )
@@ -130,8 +132,15 @@ const milestones = [
         <div class="clock-action-slot">
           <div class="clock-actions" data-clock-actions hidden>
             <button class="button" type="button" data-copy-clock>
-              <Copy size={16} strokeWidth={1.8} aria-hidden="true" />
-              复制倒计时
+              <Copy size={15} strokeWidth={1.9} aria-hidden="true" />
+              复制普大喜奔
+            </button>
+            <button class="button fan-cheer" type="button" data-urge-clock>
+              <Flame size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span>催博哥早退</span>
+              <span class="cheer-badge num" data-urge-count hidden>
+                +0
+              </span>
             </button>
             <button
               class="button secondary"
@@ -139,8 +148,8 @@ const milestones = [
               data-focus-clock
               aria-pressed="false"
             >
-              <Expand size={16} strokeWidth={1.8} aria-hidden="true" />
-              <span data-focus-label>全屏显示</span>
+              <Expand size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span data-focus-label>全屏挂屏</span>
             </button>
           </div>
         </div>
@@ -154,7 +163,7 @@ const milestones = [
 
         <div class="copy-fallback" data-copy-fallback hidden>
           <label for="countdown-share-text">
-            当前环境无法自动复制，可手动复制以下文本：
+            自动复制被拦住了，直接全选下面这段贴群里：
           </label>
           <textarea
             id="countdown-share-text"
@@ -164,13 +173,13 @@ const milestones = [
           />
         </div>
 
-        <div class="milestones" aria-label="关键时间节点">
+        <div class="milestones" aria-label="退休进度节点">
           {milestones.map((milestone) => (
             <div class="milestone-card" data-milestone={milestone.at}>
               <div class="milestone-head">
                 <span class="milestone-label">{milestone.title}</span>
                 <span class="milestone-state" data-milestone-state>
-                  未到
+                  等着呢
                 </span>
               </div>
               <time class="num" datetime={milestone.date}>
@@ -181,8 +190,8 @@ const milestones = [
         </div>
 
         <p class="countdown-note">
-          按公开讲师资料中 2013 年入职年份顺延 15 年定为 {`${targetDateText}，`}
-          朋友间约定，非个人或官方计划。
+          2013 入职满 15 年算到 {targetDateText.replaceAll('-', '.')}，博Fans
+          民间约定日，博哥本人别慌。
         </p>
       </>
     )
@@ -307,7 +316,7 @@ const milestones = [
     gap: 4px 10px;
     color: var(--subtle);
   }
-  .range-prefix {
+  .range-suffix {
     font-style: normal;
   }
   .clock-action-slot {
@@ -317,7 +326,31 @@ const milestones = [
   .clock-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
+  }
+  .clock-actions :global(.button) {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .button.fan-cheer {
+    color: var(--accent);
+    background: var(--soft);
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  }
+  .button.fan-cheer:hover {
+    background: var(--soft-strong);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .cheer-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 11px;
+    line-height: 1.5;
   }
   .copy-status {
     min-height: 18px;
@@ -395,7 +428,7 @@ const milestones = [
     margin-top: 14px;
     color: var(--subtle);
     font-size: 12px;
-    line-height: 1.75;
+    line-height: 1.7;
     max-width: 60ch;
   }
   .reached-note {
@@ -465,10 +498,13 @@ const milestones = [
       padding: 10px 10px;
       font-size: 13px;
     }
+    .clock-actions :global([data-focus-clock]) {
+      grid-column: 1 / -1;
+    }
     .progress-range {
       font-size: 11px;
     }
-    .range-prefix {
+    .range-suffix {
       display: none;
     }
   }
@@ -493,6 +529,16 @@ const milestones = [
   } from '../../lib/retirement';
   import { copyText } from '../../lib/clipboard';
   import { siteUrl } from '../../lib/site-paths';
+
+  const CHEER_LINES = [
+    '必须必须了，已替博哥加速 1 秒 💪',
+    '这波属于是嘎嘎加速退休',
+    '博哥离彻底无敌又近了一步',
+    '已记在博Fans 小本本上 🫡',
+    '可以不用，但催退不能没有',
+    '都是说法，先催为敬',
+    '人这辈子，就盼着 2028.07.06 了',
+  ];
 
   for (const root of document.querySelectorAll<HTMLElement>(
     '[data-bo-clock]',
@@ -531,7 +577,7 @@ const milestones = [
 
       if (breakdown) {
         if (value.reached) {
-          setText(breakdown, '已完成');
+          setText(breakdown, '彻底无敌');
         } else {
           const weeks = Math.floor(value.days / 7);
           const months = (value.days / 30.4375).toFixed(1);
@@ -554,7 +600,7 @@ const milestones = [
             : 'future';
         setText(
           milestone.querySelector('[data-milestone-state]'),
-          reached ? '已过' : next ? '下一节点' : '未到',
+          reached ? '已过' : next ? '下一关' : '等着呢',
         );
       }
       return value;
@@ -577,21 +623,23 @@ const milestones = [
       .querySelector<HTMLElement>('[data-clock-actions]')
       ?.removeAttribute('hidden');
 
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+
     const copy = root.querySelector<HTMLButtonElement>('[data-copy-clock]');
     copy?.addEventListener('click', async () => {
       const current = render();
       const text = current.reached
-        ? `袁博退休目标日 ${shanghaiDate(target)} 已到。${siteUrl('/bo/')}`
-        : `距离袁博 ${shanghaiDate(target)} 退休还有 ${countdownText(current)}，15 年进度已走 ${current.progress.toFixed(1)}%。${siteUrl('/bo/')}`;
+        ? `普大喜奔！${shanghaiDate(target)} 到了，博哥光荣退休，彻底无敌！${siteUrl('/bo/')}`
+        : `普大喜奔，距离博哥退休还有${countdownText(current)}，转发到五个群再看你的头像，是真的！${siteUrl('/bo/')}`;
       copy.disabled = true;
-      const status = root.querySelector<HTMLElement>('[data-copy-status]')!;
       const fallback = root.querySelector<HTMLElement>('[data-copy-fallback]')!;
       fallback.hidden = true;
       try {
         await copyText(text);
-        status.textContent = '已复制到剪贴板';
+        if (status) status.textContent = '已复制！快去转发到五个群 🫡';
       } catch {
-        status.textContent = '当前浏览器不支持自动复制，请手动复制下方文本。';
+        if (status)
+          status.textContent = '浏览器没让自动复制，下面已经全选好了。';
         fallback.hidden = false;
         const field =
           root.querySelector<HTMLTextAreaElement>('[data-share-text]')!;
@@ -602,6 +650,39 @@ const milestones = [
         copy.disabled = false;
       }
     });
+
+    const urge = root.querySelector<HTMLButtonElement>('[data-urge-clock]');
+    const urgeBadge = root.querySelector<HTMLElement>('[data-urge-count]');
+    if (urge && urgeBadge) {
+      let urgeCount = 0;
+      try {
+        urgeCount = Math.max(
+          0,
+          Number.parseInt(localStorage.getItem('bo-urge-count') || '0', 10) ||
+            0,
+        );
+      } catch {
+        urgeCount = 0;
+      }
+      if (urgeCount > 0) {
+        urgeBadge.textContent = `+${urgeCount}`;
+        urgeBadge.hidden = false;
+      }
+      urge.addEventListener('click', () => {
+        urgeCount += 1;
+        urgeBadge.textContent = `+${urgeCount}`;
+        urgeBadge.hidden = false;
+        try {
+          localStorage.setItem('bo-urge-count', String(urgeCount));
+        } catch {
+          /* Ignore storage limits. */
+        }
+        if (status) {
+          const line = CHEER_LINES[(urgeCount - 1) % CHEER_LINES.length];
+          status.textContent = `${line}（你已催退 ${urgeCount} 次）`;
+        }
+      });
+    }
 
     const focus = root.querySelector<HTMLButtonElement>('[data-focus-clock]');
     const panel = root.closest<HTMLElement>('[data-retirement-panel]');
@@ -633,7 +714,7 @@ const milestones = [
       focus.setAttribute('aria-pressed', String(enabled));
       setText(
         focus.querySelector('[data-focus-label]'),
-        enabled ? '退出全屏' : '全屏显示',
+        enabled ? '退出全屏' : '全屏挂屏',
       );
       focus.focus({ preventScroll: true });
     }

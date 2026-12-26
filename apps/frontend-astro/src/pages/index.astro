@@ -18,9 +18,9 @@ import {
 } from '../data/news';
 import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
 
-const title = '博新闻｜腾讯云袁博与轻量云 Lighthouse 公开动态';
+const title = '博新闻｜博Fans 前线 · 腾讯云袁博与轻量云动态';
 const description =
-  '博Fans 维护的博新闻栏目：整理腾讯云袁博及 Lighthouse、LightVela、LoopForge、OrcaTerm 的公开动态，每条附原始出处，并连接博退休倒计时与博Fans 广场。';
+  '博Fans 维护的博新闻追更站：盯着腾讯云袁博与轻量云（Lighthouse、LightVela、LoopForge、OrcaTerm）的最新动态，直达博退休倒计时和博Fans 整活广场。';
 const canonicalUrl = `${SITE_ORIGIN}/`;
 const profileUrl = siteUrl('/yuanbo/');
 
@@ -94,23 +94,23 @@ const structuredData = {
     <section class="news-masthead" aria-labelledby="page-title">
       <div class="masthead-copy">
         <div class="masthead-kicker">
-          <span class="badge">博Fans</span>
-          <span class="meta num">更新于 {contentUpdated}</span>
+          <span class="badge">博Fans 前线</span>
+          <span class="meta num">追更至 {contentUpdated}</span>
         </div>
         <h1 id="page-title">
           博新闻<span class="edition-word" aria-hidden="true">THE BO POST</span>
         </h1>
         <p class="intro-copy">
-          整理腾讯云袁博及轻量云（Lighthouse、LightVela、LoopForge、OrcaTerm）公开动态，每条附出处。
+          盯着腾讯云袁博和轻量云（Lighthouse、LightVela、LoopForge、OrcaTerm）又整了哪些新活。
         </p>
       </div>
       <div class="masthead-actions">
         <a class="button secondary" href={sitePath('/rss.xml')}>
           <Rss size={15} strokeWidth={1.8} aria-hidden="true" />
-          RSS 订阅
+          RSS 追更
         </a>
         <a class="button" href={sitePath('/bo/')}>
-          博退休倒计时
+          去看退休倒计时
           <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
         </a>
       </div>
@@ -121,9 +121,9 @@ const structuredData = {
         <a
           href={recordHref(featuredRecord)}
           class="lead-image"
-          aria-label={`阅读简报：${featuredRecord.title}`}
+          aria-label={`阅读头条：${featuredRecord.title}`}
         >
-          <span class="lead-ribbon">焦点</span>
+          <span class="lead-ribbon">头条</span>
           <img
             src={sitePath('/editorial/lighthouse.webp')}
             srcset={`${sitePath('/editorial/lighthouse-small.webp')} 800w, ${sitePath('/editorial/lighthouse.webp')} 1200w`}
@@ -140,12 +140,9 @@ const structuredData = {
           <div class="article-meta">
             <span class="badge">{featuredRecord.category}</span>
             <span>{featuredRecord.source}</span>
-            <span class="num">
-              发布于{' '}
-              <time datetime={featuredRecord.publishedAt}>
-                {featuredRecord.publishedAt}
-              </time>
-            </span>
+            <time class="num" datetime={featuredRecord.publishedAt}>
+              {featuredRecord.publishedAt}
+            </time>
           </div>
 
           <h2>
@@ -156,7 +153,7 @@ const structuredData = {
 
           {
             featuredRecord.highlights && (
-              <ul class="takeaway-list" aria-label="核心要点">
+              <ul class="takeaway-list" aria-label="划重点">
                 {featuredRecord.highlights.map((point) => (
                   <li>{point}</li>
                 ))}
@@ -166,7 +163,7 @@ const structuredData = {
 
           <div class="lead-footer">
             <a class="button" href={recordHref(featuredRecord)}>
-              阅读简报
+              看详情
               <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
             </a>
             <a
@@ -175,23 +172,25 @@ const structuredData = {
               target="_blank"
               rel="noopener noreferrer"
             >
-              查看原文
+              直达原文
               <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
             </a>
           </div>
         </div>
       </article>
 
-      <aside class="lead-aside" aria-label="最新快讯与博退休倒计时">
+      <aside class="lead-aside" aria-label="前线快讯与博退休倒计时">
         <section class="wire-card">
           <div class="brief-head">
             <h2>
               <Sparkles size={16} strokeWidth={1.8} aria-hidden="true" />
-              最新快讯
+              前线快讯
             </h2>
             <span class="meta num">{contentUpdated}</span>
           </div>
-          <p class="brief-note">近期产品更新、开源版本与媒体报道摘要。</p>
+          <p class="brief-note">
+            最近刚冒头的新版本、新功能和媒体报道，先扫一眼。
+          </p>
           <div class="brief-list">
             {
               wireItems.map((record) => {
@@ -231,20 +230,20 @@ const structuredData = {
             }
           </div>
           <a class="text-link" href="#public-sources">
-            查看全部 {newsRecords.length} 条动态
+            刷全部 {newsRecords.length} 条动态
             <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </section>
 
         <section class="retire-teaser">
           <div class="brief-head">
-            <h2>博退休</h2>
+            <h2>博退休倒计时</h2>
             <span class="badge">2028.07.06</span>
           </div>
-          <p class="retire-note">2013 年入职算起，15 年倒计时。</p>
+          <p class="retire-note">距离博哥光荣退休、彻底无敌还剩：</p>
           <RetirementClock compact />
           <a class="text-link retire-cta" href={sitePath('/bo/')}>
-            查看完整倒计时
+            去催博哥退休 · 复制普大喜奔
             <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </section>
@@ -254,16 +253,16 @@ const structuredData = {
     <section class="section person-track" aria-labelledby="person-track-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">袁博动态</p>
+          <p class="eyebrow">博哥本尊</p>
           <h2 id="person-track-title" class="section-title">
-            袁博公开分享与报道
+            博哥亲自露面的高光动态
           </h2>
           <p class="section-intro">
-            单独列出袁博本人的公开演讲、架构实践与媒体采访，与产品动态分开归类。
+            台上讲方案、文章里署名、媒体前受访——博哥本尊出镜的单独摆一排。
           </p>
         </div>
         <a class="text-link" href={sitePath('/yuanbo/')}>
-          关于袁博
+          认识博哥
           <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
         </a>
       </div>
@@ -281,7 +280,7 @@ const structuredData = {
               <h3>{record.title}</h3>
               <p>{record.summary}</p>
               <span class="text-link">
-                阅读简报
+                看详情
                 <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
               </span>
             </a>
@@ -292,28 +291,31 @@ const structuredData = {
 
     <NewsExplorer />
 
+    <CommunityLinks />
+
     <section
       id="about"
       class="section about-section"
       aria-labelledby="about-title"
     >
       <div>
-        <p class="eyebrow">关于博新闻</p>
-        <h2 id="about-title" class="section-title">收录原则</h2>
+        <p class="eyebrow">BOFANS CLUB</p>
+        <h2 id="about-title" class="section-title">博Fans 到底是个啥站？</h2>
         <p class="section-intro">
-          博新闻是 yuanbo.online 上由博Fans
-          维护的个人栏目，记录腾讯云袁博及轻量云（Lighthouse、LightVela、LoopForge、OrcaTerm）的公开动态。
+          几个朋友给腾讯云博哥（袁博）搭的民间粉丝站：平时顺手追一追轻量云（Lighthouse、LightVela、LoopForge、OrcaTerm）和博哥的公开动态，帮他数
+          2028 年退休倒计时，再把群友做的小游戏、Codex 桌宠和博说 Skill
+          全拢在一块儿。
         </p>
         <p class="section-intro">
-          所有内容均附原始链接，产品更新与个人公开分享分开标注，不代表袁博本人或腾讯云官方立场。
+          站里新闻都带原链接，纯属粉丝自娱自乐，不代表博哥本人或腾讯云官方立场。
         </p>
         <div class="link-row about-links">
           <a class="text-link" href={sitePath('/yuanbo/')}>
-            关于袁博
+            认识博哥
             <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
           </a>
           <a class="text-link" href={sitePath('/bofans/')}>
-            博Fans 广场
+            去博Fans 广场整活
             <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </div>
@@ -322,17 +324,14 @@ const structuredData = {
       <div class="source-standard">
         <div class="stat-item">
           <span class="source-number num">{sourceCount}</span>
-          <span class="stat-label">条公开来源链接</span>
+          <span class="stat-label">条追更动态</span>
         </div>
-        <ul class="standard-list">
-          <li>每条动态均附原始出处链接</li>
-          <li>原文发布日期与本站核对日期分开标注</li>
-          <li>栏目配图为概念插画，非现场照片</li>
-        </ul>
+        <p class="fan-quote">
+          “可以不用，但不能没有。”——
+          欢迎随时来催博哥早退，或者打一把《袁博の极限售后》。
+        </p>
       </div>
     </section>
-
-    <CommunityLinks />
   </SiteShell>
 </Layout>
 
@@ -644,16 +643,13 @@ const structuredData = {
     font-weight: 700;
     color: var(--ink);
   }
-  .standard-list {
-    margin-top: 16px;
+  .fan-quote {
+    margin-top: 14px;
     padding-top: 14px;
-    padding-left: 18px;
     border-top: 1px solid var(--line);
-    display: grid;
-    gap: 7px;
     font-size: 13px;
     color: var(--muted);
-    line-height: 1.7;
+    line-height: 1.8;
   }
 
   @media (max-width: 1023px) {

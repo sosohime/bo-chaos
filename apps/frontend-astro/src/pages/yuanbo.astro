@@ -10,17 +10,41 @@ import {
 } from '../data/news';
 import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
 
-const title = '袁博｜腾讯云 Lighthouse 产品经理';
+const title = '袁博｜博Fans 主角 · 腾讯云 Lighthouse 产品经理';
 const description =
-  '关于腾讯云轻量应用服务器（Lighthouse）产品经理袁博的公开简介，整理公开演讲、技术实践、媒体采访与腾讯云官方讲师页出处。';
+  '认识大家口中的博哥（袁博）：腾讯云轻量应用服务器（Lighthouse）产品经理、腾讯云认证讲师，也是博退休倒计时、博哥小游戏和博说 Skill 的灵感本尊。';
 const canonicalUrl = siteUrl('/yuanbo/');
 const personId = `${canonicalUrl}#person`;
 
 const quickFacts = [
-  { label: '入职腾讯云', value: '2013 年' },
-  { label: '负责产品', value: 'Lighthouse' },
-  { label: '讲师身份', value: '腾讯云认证讲师' },
-  { label: '主要方向', value: '轻量云 · AI Agent' },
+  { label: '鹅厂工龄', value: '2013 至今' },
+  { label: '主战场', value: 'Lighthouse' },
+  { label: '官方身份', value: '腾讯云认证讲师' },
+  { label: '民间头衔', value: '博Fans 精神股东' },
+];
+
+const fanCreations = [
+  {
+    badge: '2028.07.06',
+    title: '博退休倒计时',
+    desc: '按 2013 入职满 15 年算出来的民间退休日，带“普大喜奔”转发和催退按钮。',
+    href: sitePath('/bo/'),
+    cta: '去催博哥退休',
+  },
+  {
+    badge: '像素 RPG',
+    title: '《袁博の极限售后》',
+    desc: '朋友做的 AI 云服务售后谈判游戏，上岗第一天就被硬核客户围攻，居然还带存档。',
+    href: sitePath('/bo/yuanbo-game/'),
+    cta: '开一把',
+  },
+  {
+    badge: '桌宠 & 嘴替',
+    title: '影流Bo 桌宠 & 博说 Skill',
+    desc: '三连影流Bo 养进 Codex，再给 AI 装上博说 Skill，写代码卡壳时来点博哥味。',
+    href: sitePath('/bofans/'),
+    cta: '去博Fans 广场',
+  },
 ];
 
 const appearances = personRecords.filter(
@@ -113,15 +137,19 @@ const structuredData = {
   <SiteShell active="profile" updated={contentUpdated}>
     <section id="profile" class="bio-header" aria-labelledby="page-title">
       <div class="bio-main">
-        <p class="eyebrow">人物简介</p>
+        <div class="bio-kicker">
+          <span class="badge">博Fans 主角</span>
+          <span class="meta">大家叫他博哥</span>
+        </div>
         <h1 id="page-title">袁博</h1>
         <p class="bio-lead">
-          腾讯云轻量应用服务器（Lighthouse）高级产品经理、腾讯云认证讲师。
+          腾讯云 Lighthouse 产品经理、腾讯云认证讲师，也是整个博Fans
+          的灵感本尊。
         </p>
         <p class="bio-summary">
           2013
-          年加入腾讯云，长期负责云计算产品策划与服务，近年工作围绕轻量应用服务器、企业上云、跨境电商及
-          AI Agent 场景展开。
+          年进腾讯云，十几年都在做云计算产品，现在主攻轻量应用服务器——台上讲跨境电商和
+          AI Agent，台下被朋友做成倒计时、小游戏、桌宠和博说 Skill。
         </p>
       </div>
 
@@ -135,19 +163,45 @@ const structuredData = {
           ))
         }
       </dl>
+    </section>
 
-      <p class="bio-note">
-        本页由博Fans 按公开资料整理，非个人主页，亦不代表腾讯云官方立场。
-      </p>
+    <section class="section" aria-labelledby="fan-lore-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">博FANS 宇宙</p>
+          <h2 id="fan-lore-title" class="section-title">
+            朋友围着博哥整出来的活
+          </h2>
+          <p class="section-intro">
+            光看正经履历哪够，来博Fans 当然要看看大家给博哥做过什么。
+          </p>
+        </div>
+      </div>
+
+      <div class="creations-grid">
+        {
+          fanCreations.map((item) => (
+            <a class="creation-card" href={item.href}>
+              <span class="badge">{item.badge}</span>
+              <h3>{item.title}</h3>
+              <p>{item.desc}</p>
+              <span class="text-link">
+                {item.cta}
+                <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+            </a>
+          ))
+        }
+      </div>
     </section>
 
     <section id="sources" class="section" aria-labelledby="appearances-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">TALKS & PRESS</p>
-          <h2 id="appearances-title" class="section-title">公开分享与报道</h2>
+          <p class="eyebrow">正经搞事业</p>
+          <h2 id="appearances-title" class="section-title">博哥公开高光</h2>
           <p class="section-intro">
-            公开演讲资料、署名架构实践与媒体采访记录，按时间排列。
+            平时被大伙调侃归调侃，台上讲方案和受访的时候还是挺稳的。
           </p>
         </div>
       </div>
@@ -173,7 +227,7 @@ const structuredData = {
                   </span>
                   <div class="link-row">
                     <a class="text-link" href={recordHref(record)}>
-                      阅读简报
+                      看详情
                       <ArrowRight
                         size={14}
                         strokeWidth={1.8}
@@ -205,11 +259,8 @@ const structuredData = {
     <section class="section" aria-labelledby="official-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">OFFICIAL LISTINGS</p>
-          <h2 id="official-title" class="section-title">官方讲师页面</h2>
-          <p class="section-intro">
-            腾讯云官网与开发者社区中的公开讲师条目，职务表述按原页面保留。
-          </p>
+          <p class="eyebrow">官网认证</p>
+          <h2 id="official-title" class="section-title">腾讯云官网里的博哥</h2>
         </div>
       </div>
 
@@ -219,13 +270,15 @@ const structuredData = {
             <article class="official-card">
               <div class="official-top">
                 <span class="badge neutral">{record.source}</span>
-                <span class="meta num">核对于 {recordDate(record)}</span>
+                <time class="meta num" datetime={recordDate(record)}>
+                  {recordDate(record)}
+                </time>
               </div>
               <h3>{record.title}</h3>
               <p>{record.summary}</p>
               <div class="link-row">
                 <a class="text-link" href={recordHref(record)}>
-                  查看说明
+                  站内速读
                   <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
                 </a>
                 <a
@@ -234,7 +287,7 @@ const structuredData = {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  官方页面
+                  去官网看
                   <ArrowUpRight
                     size={14}
                     strokeWidth={1.8}
@@ -246,34 +299,32 @@ const structuredData = {
           ))
         }
       </div>
-    </section>
 
-    <section class="section related-bar" aria-label="站内导航">
-      <div class="link-row">
-        <a class="button" href="/">
-          返回博新闻
-          <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
-        </a>
-        <a class="button secondary" href={sitePath('/bo/')}> 博退休倒计时 </a>
-        <a class="button secondary" href={sitePath('/bofans/')}>
-          博Fans 广场
-        </a>
-      </div>
+      <p class="bio-note">
+        本页由博Fans
+        朋友们按公开信息整理，非袁博个人主页，也不代表腾讯云官方立场。
+      </p>
     </section>
   </SiteShell>
 </Layout>
 
 <style>
   .bio-header {
-    padding: 34px 0 30px;
+    padding: 32px 0 28px;
   }
   .bio-main {
     max-width: 740px;
   }
+  .bio-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
   .bio-header h1 {
     font-size: clamp(38px, 4.6vw, 54px);
     line-height: 1.14;
-    margin: 10px 0 12px;
+    margin: 12px 0;
     color: var(--ink);
   }
   .bio-lead {
@@ -316,11 +367,44 @@ const structuredData = {
     color: var(--ink);
     line-height: 1.4;
   }
-  .bio-note {
-    margin-top: 14px;
-    font-size: 12px;
-    color: var(--subtle);
-    line-height: 1.7;
+
+  .creations-grid {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .creation-card {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: linear-gradient(150deg, var(--surface) 58%, var(--soft) 100%);
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .creation-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px var(--accent-glow);
+  }
+  .creation-card .badge {
+    width: fit-content;
+  }
+  .creation-card h3 {
+    margin-top: 12px;
+    font-size: 17px;
+    color: var(--ink);
+  }
+  .creation-card p {
+    margin: 8px 0 16px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--muted);
+    flex: 1;
   }
 
   .timeline-card {
@@ -378,7 +462,7 @@ const structuredData = {
   }
 
   .official-grid {
-    margin-top: 20px;
+    margin-top: 18px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
@@ -411,9 +495,11 @@ const structuredData = {
     color: var(--muted);
     flex: 1;
   }
-
-  .related-bar {
-    padding-block: 24px 36px;
+  .bio-note {
+    margin-top: 20px;
+    font-size: 12px;
+    color: var(--subtle);
+    line-height: 1.7;
   }
 
   @media (max-width: 900px) {
@@ -429,6 +515,7 @@ const structuredData = {
     .fact-cell:nth-last-child(-n + 2) {
       border-bottom: 0;
     }
+    .creations-grid,
     .official-grid {
       grid-template-columns: 1fr;
     }
@@ -460,16 +547,9 @@ const structuredData = {
     .timeline-body h3 {
       font-size: 16px;
     }
-    .official-card {
+    .official-card,
+    .creation-card {
       padding: 18px;
-    }
-    .related-bar .link-row {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
-    .related-bar :global(.button) {
-      width: 100%;
     }
   }
 </style>
