@@ -195,13 +195,14 @@ export default function BottomSheet({
     restingRef.current.windowHeight || metrics.windowHeight,
     metrics.statusBarHeight || 0,
     capsuleBottom,
+    metrics.windowHeight,
   );
   const bottomHeight = Math.min(
     (metrics.windowHeight || 0) * 0.82,
     naturalHeight || fallbackHeight,
   );
   const topScrollHeight = fixedHeight
-    ? topLayout.maxHeight
+    ? Math.min(topLayout.maxHeight, 360)
     : Math.min(topLayout.maxHeight, naturalHeight || fallbackHeight);
 
   const style: Record<string, string> = {
@@ -210,6 +211,7 @@ export default function BottomSheet({
   };
   if (isTop) {
     style["--sheet-top-offset"] = `${topLayout.top}px`;
+    style["--sheet-bottom-offset"] = `${topLayout.bottom}px`;
     style["--sheet-max-height"] = `${topLayout.maxHeight}px`;
     style["--sheet-capsule-clearance"] = topLayout.overlapsCapsule
       ? (frame as Record<string, string>)["--page-capsule-clearance"] || "0px"

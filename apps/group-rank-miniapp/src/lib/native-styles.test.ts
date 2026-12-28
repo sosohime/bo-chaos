@@ -121,7 +121,10 @@ it("gives root-portal sheets their own theme and an opaque surface above page ch
   );
   expect(
     topMask.nodes.find((item: any) => item.prop === "align-items")?.value,
-  ).toBe("flex-start");
+  ).toBe("flex-end");
+  expect(
+    topMask.nodes.find((item: any) => item.prop === "padding")?.value,
+  ).toContain("var(--sheet-bottom-offset");
   const topSheet = rules.find(
     (node: any) => node.selector === ".profile-sheet-top",
   );

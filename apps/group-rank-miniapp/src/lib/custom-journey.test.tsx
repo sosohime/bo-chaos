@@ -1093,6 +1093,10 @@ it("dismisses the search keyboard and lets a new model be confirmed with the not
     await click("推荐型号");
     const mask = container.querySelector(".profile-mask") as HTMLElement;
     expect(mask.classList.contains("profile-mask-top")).toBe(true);
+    expect(mask.style.getPropertyValue("--sheet-bottom-offset")).toBe("293px");
+    expect(
+      parseFloat(mask.style.getPropertyValue("--sheet-height")),
+    ).toBeLessThanOrEqual(360);
     // Search input lives in header outside ScrollView so typing never moves or clips it.
     expect(
       container.querySelector(".profile-sheet-header .recommendation-search"),
@@ -2451,22 +2455,32 @@ it("places input sheets in top safe zone with zero keyboard reflow while keeping
     const mask = () => container.querySelector(".profile-mask") as HTMLElement;
     expect(mask().classList.contains("profile-mask-top")).toBe(true);
     const initialTop = mask().style.getPropertyValue("--sheet-top-offset");
+    const initialBottom = mask().style.getPropertyValue(
+      "--sheet-bottom-offset",
+    );
     const initialMax = mask().style.getPropertyValue("--sheet-max-height");
     expect(parseFloat(initialTop)).toBeGreaterThanOrEqual(71);
-    expect(parseFloat(initialTop) + parseFloat(initialMax)).toBeLessThanOrEqual(
-      852 - 360,
-    );
+    expect(parseFloat(initialBottom)).toBe(344);
+    expect(
+      parseFloat(initialTop) +
+        parseFloat(initialMax) +
+        parseFloat(initialBottom),
+    ).toBeLessThanOrEqual(852);
 
     await act(async () => state.keyboardChanged({ height: 336 }));
     expect(mask().style.getPropertyValue("--sheet-top-offset")).toBe(
       initialTop,
+    );
+    expect(mask().style.getPropertyValue("--sheet-bottom-offset")).toBe(
+      initialBottom,
     );
     expect(mask().style.getPropertyValue("--sheet-max-height")).toBe(
       initialMax,
     );
     expect(mask().classList.contains("profile-keyboard-open")).toBe(false);
 
-    // An Android host shrinking the window while keyboard is open must not shrink the top sheet.
+    // An Android host shrinking the window while keyboard is open keeps maxHeight steady
+    // and reduces --sheet-bottom-offset by the shrink so the card stays at the same screen Y.
     state.windowInfo.mockReturnValue({
       windowHeight: 516,
       windowWidth: 393,
@@ -2478,6 +2492,7 @@ it("places input sheets in top safe zone with zero keyboard reflow while keeping
     expect(mask().style.getPropertyValue("--sheet-max-height")).toBe(
       initialMax,
     );
+    expect(mask().style.getPropertyValue("--sheet-bottom-offset")).toBe("8px");
 
     await act(async () =>
       (container.querySelector(".profile-backdrop") as HTMLElement).click(),

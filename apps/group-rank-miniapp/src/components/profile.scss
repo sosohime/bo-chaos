@@ -33,8 +33,8 @@
   align-items: flex-end;
 }
 .profile-mask-top {
-  align-items: flex-start;
-  padding: var(--sheet-top-offset, 16px) 10px 12px;
+  align-items: flex-end;
+  padding: var(--sheet-top-offset, 16px) 10px var(--sheet-bottom-offset, 12px);
 }
 .profile-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; background: rgba(0, 0, 0, 0.68); animation: sheet-backdrop-in 160ms ease-out; }
 .profile-sheet {
@@ -75,7 +75,7 @@
 .profile-sheet-top .profile-sheet-footer { padding: 10px 20px 12px; }
 @keyframes sheet-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-surface-in { from { transform: translateY(14px); } to { transform: translateY(0); } }
-@keyframes sheet-top-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes sheet-top-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .profile-sheet-body {
   flex: 1;
   height: 0;
