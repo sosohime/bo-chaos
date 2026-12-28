@@ -19,9 +19,12 @@ try {
 }
 const failures = [];
 
-async function runPage(name, viewport, flow) {
-  const page = await browser.newPage({ viewport });
+async function runPage(name, viewport, flow, deviceScaleFactor = 1) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor });
   const consoleErrors = [];
+  await page.route('https://www.googletagmanager.com/**', (route) =>
+    route.fulfill({ contentType: 'application/javascript', body: '' }),
+  );
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
@@ -73,24 +76,29 @@ async function assertCanvasPresentation(page, name, viewport) {
       top: rect.top,
       attrWidth: element.width,
       attrHeight: element.height,
+      dpr: window.devicePixelRatio,
     };
   });
   assert(canvas, `${name}: expected canvas`);
-  if (viewport.width >= 900) {
+  if (viewport.width > 720 || viewport.width >= viewport.height) {
+    const width = Math.min(viewport.width, (viewport.height * 21) / 9);
+    const height = Math.min(viewport.height, (viewport.width * 10) / 16);
     assert(
-      canvas.width >= viewport.width * 0.9,
-      `${name}: desktop canvas is too narrow (${canvas.width} in ${viewport.width}px viewport)`,
+      Math.abs(canvas.width - width) <= 1,
+      `${name}: desktop canvas is too narrow or wide (${canvas.width}, expected ${width})`,
     );
     assert(
-      canvas.height >= viewport.height * 0.82,
-      `${name}: desktop canvas is too short (${canvas.height} in ${viewport.height}px viewport)`,
+      Math.abs(canvas.height - height) <= 1,
+      `${name}: desktop canvas height ${canvas.height}, expected ${height}`,
     );
     assert(
-      canvas.top <= viewport.height * 0.09,
-      `${name}: desktop canvas should not float like a small embedded card (top=${canvas.top})`,
+      Math.abs(canvas.left - (viewport.width - width) / 2) <= 1 &&
+        Math.abs(canvas.top - (viewport.height - height) / 2) <= 1,
+      `${name}: desktop canvas should not float like a small embedded card (left=${canvas.left}, top=${canvas.top})`,
     );
     assert(
-      canvas.width / canvas.attrWidth <= 1.35,
+      Math.abs(canvas.attrWidth / canvas.attrHeight - canvas.width / canvas.height) < 0.003 &&
+        Math.min(width * canvas.dpr, 3840) / canvas.attrWidth <= 1.35,
       `${name}: desktop canvas is over-stretched and will blur (${canvas.width}/${canvas.attrWidth})`,
     );
   } else {
@@ -569,12 +577,12 @@ function assertBoThought(snap, name) {
   if (snap.mode === 'map' && (snap.canvas?.width || 0) >= 720) {
     assert(snap.boThoughtBox, `${name}: desktop map should render Bo thought bubble`);
     assert(
-      snap.boThoughtBox?.x >= 90 && snap.boThoughtBox?.x <= 870,
+      snap.boThoughtBox?.x > 118 && snap.boThoughtBox?.x + 118 < snap.canvas.width - 118,
       `${name}: Bo thought bubble x should stay inside map, got ${snap.boThoughtBox?.x}`,
     );
     assert(
-      snap.boThoughtBox?.y >= 120 && snap.boThoughtBox?.y <= 560,
-      `${name}: Bo thought bubble y should stay inside map, got ${snap.boThoughtBox?.y}`,
+      snap.boThoughtBox?.y >= 16 && snap.boThoughtBox?.y + 16 <= snap.desktopMap.floor.y,
+      `${name}: Bo thought bubble should stay above the floor, got ${snap.boThoughtBox?.y}`,
     );
   }
 }
@@ -638,12 +646,41 @@ function assertTargetGuide(snap, name, target) {
   }
 }
 
+async function assertJournalLayout(page, name) {
+  const dialog = page.getByRole('dialog', { name: '今日资料' });
+  await dialog.waitFor({ timeout: 5000 });
+  const fit = await dialog.evaluate((element) => {
+    const body = element.querySelector('article');
+    const footer = element.querySelector('footer');
+    const bounds = body.getBoundingClientRect();
+    body.scrollTop = body.scrollHeight;
+    const last = body.lastElementChild.getBoundingClientRect();
+    const buttons = [...footer.querySelectorAll('button')];
+    return body.clientHeight > 0 &&
+      body.scrollWidth <= body.clientWidth + 1 &&
+      body.textContent.includes('章节复盘') &&
+      last.bottom <= bounds.bottom + 1 &&
+      bounds.bottom <= footer.getBoundingClientRect().top + 1 &&
+      buttons.length === 4 &&
+      buttons.every((button) => {
+        const box = button.getBoundingClientRect();
+        return box.top >= bounds.bottom && box.bottom <= innerHeight &&
+          box.left >= 0 && box.right <= innerWidth;
+      });
+  });
+  assert(fit, `${name}: journal text must scroll clear of all four actions`);
+  await dialog.getByRole('button', { name: '继续' }).click();
+  await page.waitForFunction(
+    () => !window.__YUANBO_PROLOGUE_QA__.snapshot().modalTitle,
+  );
+}
+
 async function assertCanvasClickWalk(page, name) {
   const before = await snapshot(page);
   const point = await page.evaluate(() => {
     const rect = document.querySelector('canvas').getBoundingClientRect();
     return {
-      x: rect.left + rect.width * 0.72,
+      x: rect.left + rect.width * (rect.width > 720 ? 0.56 : 0.92),
       y: rect.top + rect.height * 0.54,
     };
   });
@@ -684,8 +721,9 @@ async function assertClickTargetApproach(page, name) {
   const farPoint = await page.evaluate(() => {
     const rect = document.querySelector('canvas').getBoundingClientRect();
     return {
-      x: rect.left + rect.width * 0.88,
-      y: rect.top + rect.height * 0.68,
+      x: rect.left + rect.width * (rect.width > 720 ? 0.57 : 0.88),
+      // On short phones, use the open floor above the desk.
+      y: rect.top + rect.height * (rect.height < 700 ? 0.21 : 0.68),
     };
   });
   await page.mouse.click(farPoint.x, farPoint.y);
@@ -1670,6 +1708,13 @@ async function storyFlow(page, name) {
   assertMilestones(snap, `${name} act1`, ['open', 'act1']);
   assertSceneCue(snap, name, '账单拍桌');
   assertStoryCard(snap, `${name} finance`, 'finance');
+  // Hit-test the right half of the HUD control independently of camera offset.
+  const canvas = await page.locator('canvas').boundingBox();
+  await page.mouse.click(
+    canvas.x + canvas.width * (1 - 32 / snap.canvas.width),
+    canvas.y + canvas.height * (33 / snap.canvas.height),
+  );
+  await assertJournalLayout(page, name);
   await completeLedgerSorting(page, `${name}-ledger`);
   await interactWith(page, 'ledger', 0, `${name}-ledger-card-2`, {
     expectForecast: true,
@@ -2179,11 +2224,85 @@ async function noTimeFreshClueFlow(page, name) {
   await choose(page, 0);
 }
 
+// Reproduce the high-resolution report with actual pointer input on the finance map.
+await runPage('finance-layout', { width: 2000, height: 984 }, async (page) => {
+  const inbox = (await snapshot(page)).openingTargets.find((row) => row.id === 'finance');
+  const message = await screenPointForWorld(page, {
+    x: inbox.x + inbox.w / 2, y: inbox.y + inbox.h / 2,
+  });
+  await page.mouse.click(message.x, message.y);
+  await choose(page);
+  await choose(page);
+  const before = await snapshot(page);
+  assert(before.beat === 'finance' && !before.modalTitle, 'finance: expected the map');
+  const { floor, side } = before.desktopMap;
+  assert(
+    floor.x + floor.width < side.x && side.x + side.width < before.canvas.width &&
+      floor.y === side.y && floor.height === side.height,
+    'finance: scene and instructions must have separate, aligned bounds',
+  );
+  const canvas = await page.locator('canvas').boundingBox();
+  await page.mouse.click(
+    canvas.x + canvas.width * (side.x + side.width / 2) / before.canvas.width,
+    canvas.y + canvas.height * (side.y + 165) / before.canvas.height,
+  );
+  assert(!(await snapshot(page)).clickMoveActive, 'finance: clicking labels must not move the player');
+
+  const point = await screenPointForWorld(page, { x: 494, y: 426 });
+  await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(() => {
+    const snap = window.__YUANBO_PROLOGUE_QA__.snapshot();
+    return !snap.clickMoveActive && Math.hypot(snap.player.x - 494, snap.player.y - 426) < 15;
+  }, null, { timeout: 4000 });
+  await page.screenshot({ path: `${outDir}/finance-layout-walk.png` });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(() => window.__YUANBO_PROLOGUE_QA__.snapshot().canvas.height === 800);
+  const board = await screenPointForWorld(page, { x: 386, y: 258 });
+  await page.mouse.click(board.x, board.y);
+  await page.waitForFunction(
+    () => window.__YUANBO_PROLOGUE_QA__.snapshot().modalTitle.startsWith('账单拆包'),
+    null, { timeout: 4000 },
+  );
+  await page.keyboard.press('Escape');
+  const actor = await screenPointForWorld(page, { x: 370, y: 330 });
+  await page.mouse.click(actor.x, actor.y);
+  await page.waitForFunction(
+    () => window.__YUANBO_PROLOGUE_QA__.snapshot().modalTitle.startsWith('财务姐：'),
+    null, { timeout: 4000 },
+  );
+});
+await runPage('large-desktop', { width: 3840, height: 2160 }, async (page) => {
+  await page.keyboard.press('m');
+  await page.waitForFunction(
+    () => window.__YUANBO_PROLOGUE_QA__.snapshot().modalTitle === '今日资料',
+  );
+  const wide = { width: 3440, height: 1440 };
+  await page.setViewportSize(wide);
+  await page.waitForFunction(
+    () => window.__YUANBO_PROLOGUE_QA__.snapshot().canvas.width === 1680,
+  );
+  await assertCanvasPresentation(page, 'ultrawide', wide);
+  assert(
+    (await snapshot(page)).modalTitle === '今日资料',
+    'desktop resize closed the menu',
+  );
+  await assertJournalLayout(page, 'ultrawide');
+  await assertOpeningMessageClick(page, 'ultrawide');
+});
+await runPage(
+  'high-dpi',
+  { width: 1920, height: 1080 },
+  (page) => assertOpeningMessageClick(page, 'high-dpi'),
+  2,
+);
 await runPage('desktop', { width: 1280, height: 800 }, (page) =>
   storyFlow(page, 'desktop'),
 );
 await runPage('mobile', { width: 390, height: 844, isMobile: true }, (page) =>
   storyFlow(page, 'mobile'),
+);
+await runPage('short-mobile', { width: 360, height: 640 }, (page) =>
+  storyFlow(page, 'short-mobile'),
 );
 await runPage('debt', { width: 1280, height: 800 }, (page) =>
   debtPressureFlow(page, 'debt'),

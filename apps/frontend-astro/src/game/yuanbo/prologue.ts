@@ -1605,7 +1605,7 @@ const PREP_OPTIONS: PrepOption[] = [
 
 export function startYuanboGame(root: HTMLElement): () => void {
   let state = loadState();
-  const size = getInitialGameSize();
+  const size = getInitialGameSize(state.mode);
   const shared: Shared = {
     boWalk: root.dataset.boWalkSrc || '/codex-pets/yuanbo-source2-walk-v2.png',
     boPortraits:
@@ -1631,23 +1631,15 @@ export function startYuanboGame(root: HTMLElement): () => void {
       default: 'arcade',
       arcade: { debug: false },
     },
-    scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: size.width,
-      height: size.height,
-    },
+    scale: { mode: Phaser.Scale.FIT },
     scene: [new BootScene(shared), new PrologueScene(shared)],
   });
 
   const touch = createTouchControls(root, game);
   const resize = () => {
-    const next = getInitialGameSize();
-    game.scale.resize(next.width, next.height);
-    const scene = game.scene.getScene('PrologueScene') as
-      | PrologueScene
-      | undefined;
-    scene?.redraw();
+    if (!game.scene.isActive('PrologueScene')) return;
+    const scene = game.scene.getScene('PrologueScene') as PrologueScene;
+    scene.resizeCanvas();
   };
   window.addEventListener('resize', resize);
   persistState(state);
@@ -1734,7 +1726,7 @@ class PrologueScene extends Phaser.Scene {
       },
     );
     this.installQa();
-    this.redraw();
+    this.resizeCanvas(true);
     if (!this.state().log.length) this.playOpening();
   }
 
@@ -1748,7 +1740,58 @@ class PrologueScene extends Phaser.Scene {
     this.tryPendingInteraction();
   }
 
+  resizeCanvas(initial = false): void {
+    const reopen = this.modal?.getData('reopen');
+    // A blocking sequence owns its callbacks until the next scene redraw.
+    const size = this.modal && !reopen ? this.scale : getInitialGameSize(this.state().mode);
+    const layoutChanged = this.applyCanvasSize(size.width, size.height);
+    if (initial || layoutChanged) {
+      this.redraw();
+      reopen?.();
+    } else this.updateCameraBounds();
+  }
+
+  private applyCanvasSize(width: number, height: number): boolean {
+    const layoutChanged = width !== this.scale.width || height !== this.scale.height;
+    if (layoutChanged) this.scale.setGameSize(width, height);
+
+    // Keep the backing resolution separate from world and interface coordinates.
+    const zoom = getRenderResolution({ width, height });
+    const { baseSize, canvas } = this.scale;
+    if (baseSize.width !== width * zoom || baseSize.height !== height * zoom) {
+      baseSize.resize(width * zoom, height * zoom);
+      canvas.width = baseSize.width;
+      canvas.height = baseSize.height;
+    }
+    this.scale.getParentBounds();
+    this.scale.refresh();
+    this.cameras.main
+      .setSize(baseSize.width, baseSize.height)
+      .setOrigin(0)
+      .setZoom(zoom);
+    return layoutChanged;
+  }
+
+  private updateCameraBounds(): void {
+    const camera = this.cameras.main;
+    const { width, height } = this.scale;
+    const map = this.state().mode === 'map';
+    if (map && !this.isPortrait()) {
+      const { originX, originY } = desktopMapLayout(this.scale);
+      camera.removeBounds().setScroll(-originX, -originY);
+      return;
+    }
+    // Phaser clamps relative to the camera center even for a top-left zoom origin.
+    camera.setBounds(
+      (camera.width - width) / 2,
+      (camera.height - height) / 2,
+      map ? GAME_W : width,
+      map ? WORLD_H : height,
+    );
+  }
+
   redraw(): void {
+    this.modal?.destroy();
     this.children.removeAll();
     this.modal = undefined;
     this.modalTitle = '';
@@ -1767,6 +1810,10 @@ class PrologueScene extends Phaser.Scene {
     this.targetGuideText = undefined;
     this.boThought = undefined;
     const state = this.state();
+    const { width, height } = getInitialGameSize(state.mode);
+    if (width !== this.scale.width || height !== this.scale.height) {
+      this.applyCanvasSize(width, height);
+    }
     if (state.mode === 'battle') {
       this.drawBattle();
       return;
@@ -1838,10 +1885,11 @@ class PrologueScene extends Phaser.Scene {
 
   private drawWorld(): void {
     document.querySelector('.yrpg-touch-bridge')?.removeAttribute('hidden');
-    this.cameras.main.setBackgroundColor('#122f30');
+    this.cameras.main.setBackgroundColor('#07191b');
     this.cameras.main.stopFollow();
     this.cameras.main.setScroll(0, 0);
-    this.physics.world.setBounds(0, 0, GAME_W, WORLD_H);
+    if (this.isPortrait()) this.physics.world.setBounds(0, 0, GAME_W, WORLD_H);
+    else this.physics.world.setBounds(62, 144, GAME_W - 124, 450);
     this.drawOffice();
     this.drawSceneStage();
     this.drawHotspots();
@@ -1853,22 +1901,25 @@ class PrologueScene extends Phaser.Scene {
 
   private drawOffice(): void {
     const state = this.state();
+    if (!this.isPortrait()) this.drawDesktopOffice();
     if (state.beat === 'wake') {
       this.drawWakeOffice();
       return;
     }
     const activeZone = activeZoneForBeat(state.beat);
     const visibleZones = visibleStageZones(state.beat);
-    const g = this.add.graphics();
-    const stageColor = stageBackdropColor(activeZone);
-    g.fillStyle(0x0b2022, 1).fillRect(0, 0, GAME_W, WORLD_H);
-    g.fillStyle(stageColor.dark, 1).fillRoundedRect(42, 82, 876, 512, 14);
-    g.fillStyle(stageColor.floor, 1).fillRoundedRect(58, 98, 844, 470, 12);
-    g.lineStyle(1, stageColor.grid, 0.16);
-    for (let x = 86; x <= 874; x += 58) g.lineBetween(x, 112, x, 548);
-    for (let y = 128; y <= 536; y += 58) g.lineBetween(72, y, 888, y);
-    g.fillStyle(0x071719, 0.2).fillRoundedRect(78, 116, 804, 414, 12);
-    g.lineStyle(2, stageColor.accent, 0.3).strokeRoundedRect(78, 116, 804, 414, 12);
+    if (this.isPortrait()) {
+      const g = this.add.graphics();
+      const stageColor = stageBackdropColor(activeZone);
+      g.fillStyle(0x0b2022, 1).fillRect(0, 0, GAME_W, WORLD_H);
+      g.fillStyle(stageColor.dark, 1).fillRoundedRect(42, 82, 876, 512, 14);
+      g.fillStyle(stageColor.floor, 1).fillRoundedRect(58, 98, 844, 470, 12);
+      g.lineStyle(1, stageColor.grid, 0.16);
+      for (let x = 86; x <= 874; x += 58) g.lineBetween(x, 112, x, 548);
+      for (let y = 128; y <= 536; y += 58) g.lineBetween(72, y, 888, y);
+      g.fillStyle(0x071719, 0.2).fillRoundedRect(78, 116, 804, 414, 12);
+      g.lineStyle(2, stageColor.accent, 0.3).strokeRoundedRect(78, 116, 804, 414, 12);
+    }
     this.drawStageComposition(state);
     this.drawActSpine(activeZone);
     visibleZones.forEach((zone) =>
@@ -1882,36 +1933,96 @@ class PrologueScene extends Phaser.Scene {
     this.drawFloorActTrail(activeZone);
   }
 
+  private drawDesktopOffice(): void {
+    const { floor, originX, originY } = desktopMapLayout(this.scale);
+    const x = floor.x - originX;
+    const y = floor.y - originY;
+    const w = floor.width;
+    const h = floor.height;
+    const g = this.add.graphics();
+    const beat = this.state().beat;
+    const zone = activeZoneForBeat(beat);
+    const { accent } = stageBackdropColor(zone);
+    // Background furniture stays on the perimeter, away from walk targets.
+    g.fillStyle(0x112d30).fillRoundedRect(x, y, w, h, 12);
+    g.fillStyle(0x1a393b).fillRoundedRect(x + 8, y + 8, w - 16, h - 16, 8);
+    g.lineStyle(1, 0x93c8bc, 0.08);
+    for (let i = 40; i < w - 12; i += 48) g.lineBetween(x + i, y + 12, x + i, y + h - 12);
+    for (let i = 40; i < h - 12; i += 48) g.lineBetween(x + 12, y + i, x + w - 12, y + i);
+    g.lineStyle(1, 0x78c2b1, 0.28).strokeRoundedRect(x, y, w, h, 12);
+
+    for (const left of [x + 40, x + w - 196]) {
+      g.fillStyle(0x0a2125).fillRoundedRect(left, y + 18, 156, 60, 5);
+      for (let pane = 0; pane < 4; pane++) {
+        const px = left + 6 + pane * 37;
+        g.fillStyle(0x366168).fillRect(px, y + 24, 33, 46);
+        g.fillStyle(0x55858a).fillRect(px, y + 24, 33, 13);
+        g.fillStyle(0x244c53).fillRect(px, y + 54 - (pane % 2) * 10, 16, 16 + (pane % 2) * 10);
+      }
+      g.fillStyle(0x719b8c).fillRoundedRect(left - 3, y + 74, 162, 5, 2);
+    }
+    for (const px of [x + 50, x + w - 50]) {
+      const py = y + h - 52;
+      g.fillStyle(0x0b2021, 0.55).fillEllipse(px, py + 20, 60, 14);
+      g.fillStyle(0xb87747).fillRoundedRect(px - 15, py - 8, 30, 30, 5);
+      g.fillStyle(0xf3c678).fillRoundedRect(px - 18, py - 8, 36, 7, 3);
+      g.fillStyle(0x348164).fillCircle(px - 12, py - 20, 16).fillCircle(px + 12, py - 17, 14);
+      g.fillStyle(0x68b28d).fillCircle(px, py - 32, 15);
+    }
+    // Unlit furniture gives the room a consistent scale across the three acts.
+    const workstation = (px: number, py: number) => {
+      g.fillStyle(0x0a2124, 0.6).fillRoundedRect(px, py + 8, 142, 66, 7);
+      g.fillStyle(0x375557).fillRoundedRect(px, py, 142, 66, 7);
+      g.fillStyle(0x233e41).fillRoundedRect(px + 10, py + 6, 122, 52, 5);
+      g.fillStyle(0x091f23).fillRoundedRect(px + 25, py - 16, 62, 43, 5);
+      g.fillStyle(0x3d6e71).fillRect(px + 30, py - 11, 52, 32);
+      g.fillStyle(0x6c9d98).fillRect(px + 36, py - 5, 30, 4).fillRect(px + 36, py + 4, 19, 4);
+      g.fillStyle(0x5b7b79).fillRoundedRect(px + 32, py + 36, 48, 10, 2);
+      g.fillStyle(0x6d8076).fillRoundedRect(px + 98, py + 12, 20, 29, 2);
+      g.fillStyle(0x102b2e).fillRoundedRect(px + 28, py + 64, 58, 28, 9);
+      g.fillStyle(0x436263).fillRoundedRect(px + 30, py + 76, 54, 14, 7);
+    };
+    if (zone !== 'desk') workstation(96, 270);
+    if (zone !== 'boss') {
+      workstation(410, 116);
+      workstation(567, 116);
+    }
+    if (zone !== 'customer') {
+      g.fillStyle(0x112e34).fillRoundedRect(700, 358, 176, 94, 12);
+      g.fillStyle(0x31585d).fillRoundedRect(700, 350, 176, 90, 12);
+      for (const px of [712, 789]) {
+        g.fillStyle(0x487175).fillRoundedRect(px, 364, 74, 60, 8);
+        g.fillStyle(0x558284).fillRoundedRect(px, 355, 74, 24, 8);
+      }
+      g.fillStyle(0x142f32).fillRoundedRect(720, 474, 136, 48, 10);
+      g.fillStyle(0x5c7067).fillRoundedRect(720, 468, 136, 48, 10);
+      g.fillStyle(0xa5b59d).fillRoundedRect(742, 478, 32, 22, 3).fillCircle(822, 488, 7);
+    }
+    if (zone !== 'desk') {
+      const center = zoneCenter(zone);
+      const radius = Math.min(142, center.x - x - 8, x + w - center.x - 8);
+      g.fillStyle(accent, 0.11).fillEllipse(center.x, center.y + 15, radius * 2, 174);
+    }
+  }
+
   private drawWakeOffice(): void {
     const mobile = this.isPortrait();
     const layout = this.openingStageLayout();
     const worldW = mobile ? this.scale.width : GAME_W;
     const g = this.add.graphics();
-    g.fillStyle(0x071719, 1).fillRect(0, 0, worldW, WORLD_H);
-    g.fillStyle(0x0e292b, 1).fillRoundedRect(
-      mobile ? 18 : 58,
-      mobile ? 94 : 104,
-      mobile ? worldW - 36 : 844,
-      mobile ? 466 : 456,
-      14,
-    );
-    g.lineStyle(1, 0x7be0c6, 0.08);
-    for (let x = mobile ? 42 : 82; x <= worldW - 28; x += 58)
-      g.lineBetween(x, 122, x, 544);
-    for (let y = 128; y <= 536; y += 58) g.lineBetween(70, y, 890, y);
-
-    if (!mobile) {
-      g.fillStyle(0x051112, 0.52).fillRoundedRect(452, 136, 310, 106, 12);
-      g.fillStyle(0x102b2e, 0.52).fillRoundedRect(468, 152, 278, 72, 8);
-      g.fillStyle(0x051112, 0.42).fillRoundedRect(612, 356, 228, 92, 12);
-      g.fillStyle(0x102b2e, 0.44).fillRoundedRect(628, 372, 196, 54, 8);
+    if (mobile) {
+      g.fillStyle(0x071719, 1).fillRect(0, 0, worldW, WORLD_H);
+      g.fillStyle(0x0e292b, 1).fillRoundedRect(18, 94, worldW - 36, 466, 14);
+      g.lineStyle(1, 0x7be0c6, 0.08);
+      for (let x = 42; x <= worldW - 28; x += 58) g.lineBetween(x, 122, x, 544);
+      for (let y = 128; y <= 536; y += 58) g.lineBetween(70, y, worldW - 28, y);
     }
 
     const desk = layout.desk;
     g.fillStyle(0xffdf86, 0.12).fillEllipse(
       desk.x + desk.w / 2,
       desk.y + desk.h * 0.68,
-      mobile ? 260 : 318,
+      260,
       mobile ? 128 : 150,
     );
     g.lineStyle(3, 0xffdf86, 0.46).strokeRoundedRect(
@@ -1941,6 +2052,7 @@ class PrologueScene extends Phaser.Scene {
       .setDepth(6);
     this.drawOpeningPressureSources(layout);
     this.drawOpeningPressureStage();
+    this.drawActSpine('desk');
   }
 
   private drawOpeningPressureStage(): void {
@@ -1959,11 +2071,11 @@ class PrologueScene extends Phaser.Scene {
     this.add
       .text(
         x + 24,
-        y + 74,
+        y + (mobile ? 74 : 70),
         mobile
-          ? wrapCjk('玩家不是在逛办公室，而是在决定第一句话先救钱、救上线，还是先稳客户。', 17)
-          : '玩家不是在逛办公室，而是在决定第一句话先救钱、救上线，还是先稳客户。',
-        textStyle(mobile ? 10 : 12, '#e9f8df', '900'),
+          ? '先回哪一条？救钱、救上线，还是先稳住客户？'
+          : wrapCjk('玩家不是在逛办公室，而是在决定第一句话先救钱、救上线，还是先稳客户。', 20),
+        textStyle(mobile ? 11 : 13, '#e9f8df', '900'),
       )
       .setDepth(6)
       .setLineSpacing(mobile ? 2 : 4)
@@ -1988,27 +2100,34 @@ class PrologueScene extends Phaser.Scene {
         pointer.event?.stopPropagation();
         this.chooseOpeningMessage(item.id);
       });
-      g.fillStyle(item.color, 0.95).fillCircle(item.x + 14, item.y + item.h / 2, 5);
+      this.add.circle(item.x + 14, item.y + item.h / 2, 4, item.color).setDepth(7);
       this.add
         .text(
           item.x + 28,
-          item.y + 5,
-          mobile
-            ? wrapCjk(`${item.from}：${item.line}`, 15)
-            : `${item.from}：${item.line}`,
-          textStyle(mobile ? 9 : 10, '#fff8dc', '950'),
+          item.y + item.h / 2,
+          `${item.from}：${item.line}`,
+          textStyle(mobile ? 11 : 14, '#fff8dc', '950'),
         )
-        .setDepth(6)
-        .setWordWrapWidth(item.w - (mobile ? 82 : 112));
+        .setOrigin(0, 0.5)
+        .setDepth(7)
+        .setWordWrapWidth(item.w - 48);
       this.add
         .text(
           item.x + item.w - 12,
-          item.y + 6,
-          mobile ? '回' : '点击回复',
-          textStyle(mobile ? 8 : 9, '#102526', '950', colorTextBg(item.color)),
+          item.y + (mobile ? item.h / 2 : 20),
+          mobile ? '回复' : '点击回复',
+          textStyle(10, '#102526', '950', colorTextBg(item.color)),
         )
-        .setOrigin(1, 0)
+        .setOrigin(1, 0.5)
         .setDepth(7);
+      if (!mobile) {
+        this.add.text(item.x + 28, item.y + 12, item.title, textStyle(14, '#ffe6a8', '950')).setDepth(7);
+        const choice = OPENING_INBOX_CHOICES.find((entry) => entry.id === item.id);
+        if (choice) {
+          this.add.text(item.x + 28, item.y + 64, choice.gain, textStyle(12, '#92cbbd', '850')).setDepth(7);
+        }
+        return;
+      }
       g.lineStyle(1, item.color, 0.42).lineBetween(
         item.x,
         item.y + item.h / 2,
@@ -2017,10 +2136,11 @@ class PrologueScene extends Phaser.Scene {
       );
     });
 
+    if (mobile) return;
     const callout = this.add.container(layout.callout.x, layout.callout.y).setDepth(7);
     callout.add(
       this.add
-        .rectangle(0, 0, mobile ? 214 : 194, 44, 0x0b2224, 0.96)
+        .rectangle(0, 0, 194, 44, 0x0b2224, 0.96)
         .setOrigin(0, 0)
         .setStrokeStyle(1, 0x7be0c6, 0.74),
     );
@@ -2032,15 +2152,16 @@ class PrologueScene extends Phaser.Scene {
     callout.add(
       this.add
         .text(14, 25, '先读工位屏幕，选第一句话。', textStyle(9, '#d7f3e9', '850'))
-        .setWordWrapWidth(mobile ? 186 : 166),
+        .setWordWrapWidth(166),
     );
   }
 
   private openingStageLayout(): OpeningStageLayout {
     const mobile = this.isPortrait();
-    const w = mobile ? Math.min(this.scale.width - 36, 354) : 386;
-    const x = mobile ? Math.max(18, (this.scale.width - w) / 2) : 402;
-    const y = mobile ? 116 : 166;
+    const { side, originX, originY } = desktopMapLayout(this.scale);
+    const w = mobile ? Math.min(this.scale.width - 36, 380) : side.width;
+    const x = mobile ? (this.scale.width - w) / 2 : side.x - originX;
+    const y = mobile ? 110 : side.y - originY;
     const deskW = mobile ? 176 : 178;
     const deskX = mobile ? Math.max(44, this.scale.width / 2 - deskW / 2) : 92;
     const deskY = mobile ? 338 : 342;
@@ -2048,36 +2169,26 @@ class PrologueScene extends Phaser.Scene {
       x,
       y,
       w,
-      h: mobile ? 188 : 226,
+      h: mobile ? 192 : side.height,
       desk: {
         x: deskX,
         y: deskY,
         w: deskW,
         h: 94,
       },
-      callout: {
-        x: mobile ? Math.max(28, this.scale.width / 2 - 107) : 118,
-        y: mobile ? deskY - 22 : 252,
-      },
+      callout: { x: 118, y: 242 },
     };
   }
 
   private drawOpeningPressureSources(layout: OpeningStageLayout): void {
-    const mobile = this.isPortrait();
-    if (!mobile) return;
-    const sources = OPENING_INBOX.map((item, index) => ({
-      ...item,
-      x: mobile
-        ? layout.desk.x + [8, layout.desk.w / 2 - 34, layout.desk.w - 76][index]
-        : [326, 404, 482][index],
-      y: mobile
-        ? layout.desk.y + layout.desk.h + 30 + (index % 2) * 36
-        : [356, 402, 356][index],
-    }));
-    sources.forEach((item) => {
-      const cardW = mobile ? 76 : 92;
-      const cardH = mobile ? 34 : 42;
-      const card = this.add.container(item.x, item.y).setDepth(8);
+    // The controls and interaction hint occupy the bottom of a short screen.
+    if (!this.isPortrait() || this.scale.height < 690) return;
+    const cardW = (layout.w - 16) / 3;
+    const cardH = 42;
+    OPENING_INBOX.forEach((item, index) => {
+      const x = layout.x + index * (cardW + 8);
+      const y = layout.desk.y + layout.desk.h + 32;
+      const card = this.add.container(x, y).setDepth(8);
       card.add(
         this.add
           .rectangle(0, 0, cardW, cardH, 0x071719, 0.96)
@@ -2087,16 +2198,16 @@ class PrologueScene extends Phaser.Scene {
       card.add(this.add.circle(10, 12, 5, item.color, 0.95));
       card.add(
         this.add
-          .text(20, 5, item.from, textStyle(mobile ? 8 : 9, '#ffe6a8', '950'))
+          .text(20, 5, item.from, textStyle(10, '#ffe6a8', '950'))
           .setWordWrapWidth(cardW - 26),
       );
       card.add(
         this.add
           .text(
             8,
-            mobile ? 19 : 22,
-            mobile ? wrapCjk(item.title, 4) : item.title,
-            textStyle(mobile ? 8 : 9, '#d7f3e9', '850'),
+            22,
+            item.title,
+            textStyle(10, '#d7f3e9', '850'),
           )
           .setWordWrapWidth(cardW - 16),
       );
@@ -2104,8 +2215,8 @@ class PrologueScene extends Phaser.Scene {
         .setDepth(7)
         .lineStyle(1, item.color, 0.34)
         .lineBetween(
-          item.x + cardW / 2,
-          item.y,
+          x + cardW / 2,
+          y,
           layout.desk.x + layout.desk.w / 2,
           layout.desk.y + 70,
         );
@@ -2118,9 +2229,9 @@ class PrologueScene extends Phaser.Scene {
     return OPENING_INBOX.map((item, index) => ({
       ...item,
       x: layout.x + 24,
-      y: layout.y + (mobile ? 106 : 122) + index * (mobile ? 25 : 30),
+      y: layout.y + (mobile ? 96 : 154) + index * (mobile ? 30 : 112),
       w: layout.w - 48,
-      h: 24,
+      h: mobile ? 26 : 94,
       decision: `opening:${item.id}` as OpeningMessageTarget['decision'],
     }));
   }
@@ -2165,7 +2276,7 @@ class PrologueScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setStrokeStyle(2, 0xf7d66d, 0.9),
     );
-    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 26, 104, 'bo'));
+    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 18, 96, 'bo', true));
     const textX = mobile ? x + 22 : x + 148;
     const textW = mobile ? boxW - 44 : boxW - 170;
     c.add(
@@ -2263,10 +2374,7 @@ class PrologueScene extends Phaser.Scene {
         .setWordWrapWidth(cardW - 36);
       fitText(result, cardW - 36, cardH - (mobile ? 96 : 128), mobile ? 9 : 10, 7);
       card.add(result);
-      card.setSize(cardW, cardH).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, cardW, cardH),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(card, cardW, cardH);
       card.on('pointerover', () => card.setScale(1.01));
       card.on('pointerout', () => card.setScale(1));
       card.on('pointerdown', () => {
@@ -2278,104 +2386,73 @@ class PrologueScene extends Phaser.Scene {
   }
 
   private drawStageComposition(state: PrologueState): void {
-    const cue = SCENE_CUES[state.beat];
-    if (!cue || state.beat === 'wake') return;
-    const mobile = this.isPortrait();
-    if (mobile) return;
+    if (!SCENE_CUES[state.beat] || state.beat === 'wake') return;
     const composition = stageComposition(state);
+    const set = storySetPieceForBeat(state.beat);
     const accent = setPieceColor(composition.tone);
-    const memories = composition.residue.slice(0, mobile ? 1 : 3);
-    const panelW = mobile ? 254 : 286;
-    const panelH = mobile ? 118 : 144;
-    const leftSide = cue.focus.x + cue.focus.w / 2 > GAME_W / 2;
-    const x = mobile
-      ? clamp(cue.focus.x - 18, 28, GAME_W - panelW - 28)
-      : leftSide
-        ? 118
-        : GAME_W - panelW - 118;
-    const y = mobile
-      ? Math.max(142, cue.focus.y - 88)
-      : clamp(cue.focus.y + cue.focus.h / 2 - panelH / 2, 126, 430);
-    const g = this.add.graphics().setDepth(4);
-    g.fillStyle(0x061718, 0.58).fillRoundedRect(x - 10, y - 10, panelW + 20, panelH + 20, 12);
-    g.fillStyle(0x0b2224, 0.95).fillRoundedRect(x, y, panelW, panelH, 10);
-    g.lineStyle(2, accent, 0.68).strokeRoundedRect(x, y, panelW, panelH, 10);
-    g.fillStyle(accent, 0.92).fillRoundedRect(x + 12, y + 12, panelW - 24, 12, 4);
-    this.add
-      .text(x + 18, y + 32, composition.title, textStyle(mobile ? 12 : 13, '#ffe6a8', '950'))
-      .setDepth(5)
-      .setWordWrapWidth(panelW - 36);
-    this.add
-      .text(
-        x + 18,
-        y + (mobile ? 53 : 55),
-        `${composition.antagonist}：${composition.conflict}`,
-        textStyle(mobile ? 9 : 10, '#f4f1d9', '900'),
-      )
-      .setDepth(5)
-      .setLineSpacing(3)
-      .setWordWrapWidth(panelW - 36);
-    this.add
-      .text(
-        x + 18,
-        y + (mobile ? 82 : 86),
-        `博哥要做：${composition.playerTask}`,
-        textStyle(mobile ? 9 : 10, '#9ee8d1', '900'),
-      )
-      .setDepth(5)
-      .setLineSpacing(3)
-      .setWordWrapWidth(panelW - 36);
-    if (!mobile) {
-      this.add
-        .text(
-          x + 18,
-          y + 116,
-          `证据：${composition.evidence}`,
-          textStyle(9, '#fff3c9', '850'),
-        )
-        .setDepth(5)
-        .setWordWrapWidth(panelW - 36);
-    }
-    memories.forEach((memory, index) => {
-      const chipW = mobile ? 116 : 84;
-      const chipX = x + panelW - 18 - chipW - index * (chipW + 6);
-      const chipY = y + panelH + 12;
-      this.drawSetTag(chipX, chipY, memory, accent, chipW, 8);
-    });
-    g.lineStyle(2, accent, 0.36).lineBetween(
-      x + (leftSide ? panelW : 0),
-      y + panelH / 2,
-      cue.focus.x + cue.focus.w / 2,
-      cue.focus.y + cue.focus.h / 2,
+    const mobile = this.isPortrait();
+    const { side } = desktopMapLayout(this.scale);
+    const boss = state.beat === 'boss' || state.beat === 'bossRehearsal';
+    const w = mobile ? this.scale.width - 36 : side.width;
+    const h = mobile ? 70 : side.height;
+    const x = mobile ? 18 : side.x;
+    const y = mobile ? (boss ? this.scale.height - 342 : 96) : side.y;
+    const panel = this.add.container(x, y).setScrollFactor(0).setDepth(70);
+    panel.add(
+      this.add.rectangle(0, 0, w, h, 0x102b2e, 0.98)
+        .setOrigin(0).setStrokeStyle(1, 0x50887f, 0.7),
     );
+    const text = (left: number, top: number, line: string, size: number, color: string) => {
+      const label = this.add.text(left, top, line, textStyle(size, color, '850')).setLineSpacing(3);
+      panel.add(label);
+      return label;
+    };
+    if (mobile) {
+      panel.add(this.add.rectangle(0, 0, 6, h, accent).setOrigin(0));
+      text(18, 12, composition.title, 13, '#ffe6a8');
+      const line = wrapCjk(set?.subtitle || composition.playerTask, Math.floor((w - 36) / 11) - 1);
+      fitText(text(18, 34, line, 11, '#f4f1d9'), w - 36, 30, 11, 9);
+    } else {
+      panel.add(this.add.rectangle(0, 0, w, 5, accent).setOrigin(0));
+      text(22, 22, STORY_BEATS[state.beat].act, 14, '#94d8c9');
+      text(22, 48, set?.title || composition.title, 24, '#ffe6a8');
+      const copyWidth = w - 44;
+      const paragraph = (top: number, line: string) => {
+        const copy = text(22, top, wrapCjk(line, Math.floor(copyWidth / 14) - 1), 14, '#f5f3df');
+        fitText(copy, copyWidth, 46, 14, 12);
+      };
+      paragraph(90, `${composition.antagonist}：${composition.conflict}`);
+      const labels = set?.props || [];
+      const tagW = (copyWidth - 16) / 3;
+      labels.forEach((label, index) => {
+        const left = 22 + index * (tagW + 8);
+        panel.add(this.add.rectangle(left, 150, tagW, 30, 0x091f23)
+          .setOrigin(0).setStrokeStyle(1, accent, 0.8));
+        text(left + tagW / 2, 165, label, 12, '#ffe6a8').setOrigin(0.5);
+      });
+      text(22, 206, '博哥要做：', 14, '#94d8c9');
+      paragraph(231, composition.playerTask);
+      text(22, 294, '证据', 14, '#94d8c9');
+      paragraph(319, composition.evidence);
+    }
+    this.drawSceneMemoryProps(panel, w, h, sceneMemoryProps(state));
   }
 
   private drawActSpine(activeZone: ZoneId): void {
-    const g = this.add.graphics().setDepth(1);
-    const x = 96;
-    const y = 586;
-    const w = 768;
-    const h = 34;
-    g.fillStyle(0x061718, 0.72).fillRoundedRect(x, y, w, h, 8);
-    g.lineStyle(1, 0x7be0c6, 0.28).strokeRoundedRect(x, y, w, h, 8);
-    const zones: ZoneId[] = ['desk', 'finance', 'boss', 'customer', 'briefing'];
-    zones.forEach((id, index) => {
-      const zone = STAGE_ZONES.find((item) => item.id === id)!;
-      const cx = x + 42 + index * 172;
-      const active = id === activeZone;
-      const done = zoneCompleted(id, this.state().beat);
-      g.fillStyle(active ? zone.accent : done ? 0x7be0c6 : 0x38595a, active ? 1 : 0.68)
-        .fillCircle(cx, y + h / 2, active ? 6 : 4);
-      if (index < zones.length - 1) {
-        g.lineStyle(2, done ? 0x7be0c6 : 0x38595a, done ? 0.62 : 0.3)
-          .lineBetween(cx + 12, y + h / 2, cx + 150, y + h / 2);
-      }
-      if (active) {
-        this.add
-          .text(cx + 14, y + 8, `${zone.act}：${zone.title}`, textStyle(10, '#fff8dc', '950'))
-          .setDepth(2)
-          .setWordWrapWidth(130);
-      }
+    if (this.isPortrait()) return;
+    const { floor } = desktopMapLayout(this.scale);
+    const bar = this.add.container(floor.x, floor.bottom + 16).setScrollFactor(0).setDepth(75);
+    const step = floor.width / STAGE_ZONES.length;
+    bar.add(this.add.rectangle(0, 0, floor.width, 48, 0x102b2e).setOrigin(0));
+    STAGE_ZONES.forEach((zone, index) => {
+      const cx = 22 + index * step;
+      const active = zone.id === activeZone;
+      const done = zoneCompleted(zone.id, this.state().beat);
+      if (active) bar.add(this.add.rectangle(index * step, 0, step, 3, zone.accent).setOrigin(0));
+      bar.add(this.add.circle(cx, 24, active ? 6 : 4, active ? zone.accent : done ? 0x7be0c6 : 0x567879));
+      bar.add(this.add.text(cx + 14, 24, zone.title,
+        textStyle(14, active ? '#ffe6a8' : done ? '#9ee8d1' : '#a7bbba', '900'),
+      ).setOrigin(0, 0.5));
     });
   }
 
@@ -2384,8 +2461,10 @@ class PrologueScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(2);
     const active = STAGE_ZONES.find((zone) => zone.id === activeZone);
     g.fillStyle(0xffdf86, 0.12).fillEllipse(current.x, current.y + 62, 220, 34);
-    g.lineStyle(3, active?.accent || 0xffdf86, 0.34);
-    g.strokeRoundedRect(current.x - 118, current.y - 74, 236, 132, 14);
+    if (this.isPortrait()) {
+      g.lineStyle(3, active?.accent || 0xffdf86, 0.34);
+      g.strokeRoundedRect(current.x - 118, current.y - 74, 236, 132, 14);
+    }
   }
 
   private drawStageZone(
@@ -2419,7 +2498,10 @@ class PrologueScene extends Phaser.Scene {
     } else if (completed) {
       g.fillStyle(0x7be0c6, 0.62).fillCircle(zone.x + zone.w - 16, zone.y + 18, 4);
     }
-    this.drawZoneArt(zone, active, completed || !unlocked);
+    // The portrait set already includes the desk artwork.
+    if (!mobile || !active || !storySetPieceForBeat(beat)) {
+      this.drawZoneArt(zone, active, completed || !unlocked);
+    }
     if (active && !mobile && !storySetPieceForBeat(beat)) {
       const titleStyle = textStyle(
         13,
@@ -2446,7 +2528,7 @@ class PrologueScene extends Phaser.Scene {
         .setWordWrapWidth(zone.w - 32)
         .setDepth(12);
     }
-    if (active) {
+    if (active && mobile) {
       const pulse = this.add
         .rectangle(zone.x + zone.w / 2, zone.y + zone.h / 2, zone.w + 16, zone.h + 16, 0xffdf86, 0.08)
         .setStrokeStyle(2, 0xffdf86, 0.72)
@@ -2498,7 +2580,11 @@ class PrologueScene extends Phaser.Scene {
   private drawSceneStage(): void {
     const state = this.state();
     const cue = SCENE_CUES[state.beat];
-    if (!cue) return;
+    if (!cue || cue.prop === 'messages') return;
+    if (!this.isPortrait()) {
+      this.drawStorySetPiece(state.beat, cue);
+      return;
+    }
     this.drawSceneMask(cue.focus);
     const hasSetPiece = Boolean(storySetPieceForBeat(state.beat));
     this.drawStorySetPiece(state.beat, cue);
@@ -2520,7 +2606,6 @@ class PrologueScene extends Phaser.Scene {
       repeat: -1,
       duration: 900,
     });
-    if (cue.prop === 'messages') return;
     if (!hasSetPiece) this.drawSceneProp(cue);
     if (!hasSetPiece) this.drawSceneCard(cue);
     if (!hasSetPiece)
@@ -2545,25 +2630,29 @@ class PrologueScene extends Phaser.Scene {
     if (cue.prop === 'messages') return;
     const setPiece = storySetPieceForBeat(beat);
     if (!setPiece) return;
-    const mobile = this.isPortrait();
+    if (!this.isPortrait()) {
+      const id = setPiece.tone === 'money' ? 'ledger' : setPiece.tone === 'launch' ? 'whiteboard' : 'contract';
+      const spot = HOTSPOTS.find((item) => item.id === id)!;
+      const { x, y, w, h } = spot;
+      const g = this.add.graphics().setDepth(5);
+      g.fillStyle(0x0c2023, 0.7).fillRoundedRect(x, y + 5, w, h, 6);
+      g.fillStyle(0xe8d6a5).fillRoundedRect(x, y, w, h, 6);
+      g.fillStyle(0x193c3e).fillRoundedRect(x + 4, y + 4, w - 8, h - 8, 4);
+      this.add.text(x + 12, y + 10, spot.label, textStyle(14, '#fff4c9', '900')).setDepth(6);
+      g.fillStyle(setPieceColor(setPiece.tone)).fillRoundedRect(x + 12, y + 36, w * 0.45, 6, 2);
+      g.fillStyle(0x75ccbb).fillRoundedRect(x + 12, y + 48, w * 0.28, 5, 2);
+      return;
+    }
     const accent = setPieceColor(setPiece.tone);
-    const boxW = mobile ? Math.min(344, cue.focus.w + 118) : Math.max(360, cue.focus.w + 178);
-    const boxH = mobile ? Math.max(206, cue.focus.h + 112) : 220;
-    const x = clamp(
-      cue.focus.x + cue.focus.w / 2 - boxW / 2,
-      mobile ? 18 : 54,
-      GAME_W - boxW - (mobile ? 18 : 54),
-    );
-    const y = clamp(
-      cue.focus.y + cue.focus.h / 2 - boxH / 2,
-      mobile ? 118 : 108,
-      WORLD_H - boxH - 24,
-    );
+    const boxW = Math.min(this.scale.width - 36, 314);
+    const boxH = 182;
+    const x = clamp(cue.focus.x + cue.focus.w / 2 - boxW / 2, 18, GAME_W - boxW - 18);
+    const y = Math.max(110, cue.focus.y + cue.focus.h / 2 - 92);
     const g = this.add.graphics().setDepth(5);
     g.fillStyle(0x061718, 0.78).fillRoundedRect(x - 10, y - 10, boxW + 20, boxH + 20, 14);
     g.fillStyle(0x102b2e, 0.96).fillRoundedRect(x, y, boxW, boxH, 12);
     g.lineStyle(3, accent, 0.82).strokeRoundedRect(x, y, boxW, boxH, 12);
-    g.fillStyle(accent, 0.94).fillRoundedRect(x + 14, y + 14, boxW - 28, 18, 5);
+    g.fillStyle(accent, 0.94).fillRoundedRect(x + 14, y + 10, boxW - 28, 5, 2);
     g.fillStyle(0xffdf86, 0.12).fillEllipse(
       cue.focus.x + cue.focus.w / 2,
       cue.focus.y + cue.focus.h + 50,
@@ -2571,79 +2660,31 @@ class PrologueScene extends Phaser.Scene {
       36,
     );
 
-    this.add
-      .text(x + 24, y + 42, setPiece.title, textStyle(mobile ? 14 : 16, '#ffe6a8', '950'))
-      .setDepth(6)
-      .setWordWrapWidth(boxW - 48);
-    const subtitle = this.add
-      .text(
-        x + 24,
-        y + (mobile ? 62 : 64),
-        mobile ? wrapCjk(setPiece.subtitle, 20) : setPiece.subtitle,
-        textStyle(mobile ? 10 : 11, '#d7f3e9', '900'),
-      )
-      .setDepth(6)
-      .setLineSpacing(3)
-      .setWordWrapWidth(boxW - 48);
-    fitText(subtitle, boxW - 48, mobile ? 36 : 28, mobile ? 10 : 11, 8);
-
-    this.drawStorySetProps(x, y, boxW, setPiece, cue);
-    this.drawSceneMemoryProps(x, y, boxW, boxH, sceneMemoryProps(this.state()));
+    this.drawStorySetProps(x, y, boxW, setPiece);
   }
 
   private drawSceneMemoryProps(
-    boxX: number,
-    boxY: number,
-    boxW: number,
-    boxH: number,
+    panel: Phaser.GameObjects.Container,
+    width: number,
+    height: number,
     props: SceneMemoryProp[],
   ): void {
     if (!props.length) return;
     const mobile = this.isPortrait();
-    if (mobile) {
-      const visible = props.slice(-2);
-      const gap = 6;
-      const chipW = (boxW - 42 - gap * (visible.length - 1)) / visible.length;
-      visible.forEach((prop, index) => {
-        const x = boxX + 21 + index * (chipW + gap);
-        const y = boxY + boxH - 34;
-        this.drawSetTag(x, y, prop.label, prop.color, chipW, 7);
-      });
-      return;
-    }
-    const cardW = 164;
-    const cardH = 38;
-    const sideX =
-      boxX + boxW + cardW + 18 <= GAME_W - 36
-        ? boxX + boxW + 16
-        : boxX - cardW - 16;
-    const startY = clamp(
-      boxY + (props.length >= 3 ? 36 : 86),
-      118,
-      WORLD_H - props.length * (cardH + 8) - 24,
-    );
+    const cardW = mobile ? (width - 8 * (props.length - 1)) / props.length : width - 44;
     props.forEach((prop, index) => {
-      const x = sideX;
-      const y = startY + index * (cardH + 8);
-      const c = this.add.container(x, y).setDepth(9);
-      c.add(
-        this.add
-          .rectangle(0, 0, cardW, cardH, 0x0b2224, 0.96)
-          .setOrigin(0, 0)
-          .setStrokeStyle(1, prop.color, 0.78),
+      const x = mobile ? index * (cardW + 8) : 22;
+      const y = mobile ? height + 8 : 374 + index * 36;
+      const card = this.add.container(x, y);
+      card.add(
+        this.add.rectangle(0, 0, cardW, mobile ? 24 : 30, 0x0b2224, 0.96)
+          .setOrigin(0).setStrokeStyle(1, prop.color, 0.88),
       );
-      c.add(this.add.rectangle(0, 0, 5, cardH, prop.color, 0.92).setOrigin(0, 0));
-      c.add(
-        this.add
-          .text(12, 5, prop.label, textStyle(9, '#ffe6a8', '950'))
-          .setWordWrapWidth(cardW - 24),
-      );
-      const line = this.add
-        .text(12, 19, wrapCjk(prop.line, 12), textStyle(8, '#d7f3e9', '850'))
-        .setLineSpacing(1)
-        .setWordWrapWidth(cardW - 24);
-      fitText(line, cardW - 24, 15, 8, 6);
-      c.add(line);
+      card.add(this.add.text(12, mobile ? 5 : 7, prop.label, textStyle(mobile ? 11 : 12, '#ffe6a8', '950')));
+      if (!mobile) {
+        card.add(this.add.text(78, 7, prop.line, textStyle(12, '#d7f3e9', '850')));
+      }
+      panel.add(card);
     });
   }
 
@@ -2652,97 +2693,38 @@ class PrologueScene extends Phaser.Scene {
     y: number,
     boxW: number,
     setPiece: StorySetPiece,
-    cue: SceneCue,
   ): void {
-    const mobile = this.isPortrait();
-    const accent = setPieceColor(setPiece.tone);
     const g = this.add.graphics().setDepth(6);
-    const propY = y + (mobile ? 106 : 108);
+    const propY = y + 62;
     if (setPiece.tone === 'money') {
       const paperW = Math.min(168, boxW * 0.44);
       g.fillStyle(0xfff0b8, 0.96).fillRoundedRect(x + 24, propY, paperW, 64, 6);
       g.lineStyle(3, 0xe26b4d, 0.9).lineBetween(x + 42, propY + 48, x + paperW - 18, propY + 18);
       g.fillStyle(0x8f3e2d, 0.92).fillRoundedRect(x + 40, propY + 18, 52, 8, 2);
       g.fillStyle(0x2d83a5, 0.88).fillRoundedRect(x + 40, propY + 34, 88, 8, 2);
-      if (mobile) return;
-      this.drawSetTag(x + boxW - 150, propY + 4, setPiece.props[0], accent);
-      this.drawSetTag(x + boxW - 150, propY + 38, setPiece.props[1], 0xe26b4d);
-      this.drawSetTag(x + boxW - 150, propY + 72, setPiece.props[2], 0x2d83a5);
       return;
     }
     if (setPiece.tone === 'launch') {
       g.fillStyle(0x0b2224, 0.98).fillRoundedRect(x + 24, propY, boxW - 48, 70, 6);
       g.lineStyle(2, 0x7be0c6, 0.72).strokeRoundedRect(x + 24, propY, boxW - 48, 70, 6);
-      const lanes = cue.prop === 'launch'
-        ? ['今天上线', '小范围试点', '验收说法']
-        : ['试点范围', '失败退路', '别说太满'];
-      lanes.forEach((label, index) => {
+      setPiece.props.forEach((_, index) => {
         const lx = x + 44 + index * ((boxW - 88) / 3);
         g.fillStyle(index === 0 ? 0x315f9f : index === 1 ? 0x2d7163 : 0x8f6828, 0.92)
           .fillRoundedRect(lx, propY + 22, (boxW - 124) / 3, 18, 4);
-        this.add
-          .text(lx + 8, propY + 25, label, textStyle(9, '#fff8dc', '950'))
-          .setDepth(7)
-          .setWordWrapWidth((boxW - 142) / 3);
       });
-      if (mobile) return;
-      this.drawSetTag(x + 34, propY + 86, setPiece.props[0], accent);
-      this.drawSetTag(x + boxW / 2 - 66, propY + 86, setPiece.props[1], 0xffdf86);
-      this.drawSetTag(x + boxW - 166, propY + 86, setPiece.props[2], 0x7be0c6);
       return;
     }
     if (setPiece.tone === 'customer') {
       const tableW = Math.min(boxW - 70, 260);
-      const tableY = propY + (mobile ? 44 : 26);
-      const bubbleY = propY + (mobile ? -16 : 7);
+      const tableY = propY + 44;
       g.fillStyle(0xf6c77b, 0.96).fillRoundedRect(x + boxW / 2 - tableW / 2, tableY, tableW, 50, 8);
       g.fillStyle(0x102526, 0.92).fillRoundedRect(x + boxW / 2 - tableW / 2 + 20, tableY + 16, 66, 9, 3);
       g.fillStyle(0x2d8f73, 0.92).fillRoundedRect(x + boxW / 2 + 24, tableY + 16, 74, 9, 3);
-      g.lineStyle(2, cue.prop === 'reversal' ? 0xe26b4d : 0x2d8f73, 0.9)
-        .strokeRoundedRect(x + boxW / 2 - 74, bubbleY, 148, 34, 8);
-      this.add
-        .text(
-          x + boxW / 2,
-          bubbleY + 9,
-          cue.prop === 'reversal' ? '顺手全部上线？' : '再梳一次？',
-          textStyle(mobile ? 10 : 12, '#fff8dc', '950'),
-        )
-        .setOrigin(0.5)
-        .setDepth(23);
-      if (mobile) return;
-      this.drawSetTag(x + 24, propY + 88, setPiece.props[0], accent);
-      this.drawSetTag(x + boxW / 2 - 66, propY + 88, setPiece.props[1], 0x8f6828);
-      this.drawSetTag(x + boxW - 156, propY + 88, setPiece.props[2], 0x315f9f);
       return;
     }
     g.fillStyle(0x6b4b35, 0.96).fillRoundedRect(x + 30, propY + 20, boxW - 60, 54, 8);
-    if (mobile) return;
-    this.drawSetTag(x + 42, propY + 88, setPiece.props[0], accent);
-    this.drawSetTag(x + boxW / 2 - 58, propY + 88, setPiece.props[1], 0xffdf86);
-    this.drawSetTag(x + boxW - 146, propY + 88, setPiece.props[2], 0x7be0c6);
   }
 
-  private drawSetTag(
-    x: number,
-    y: number,
-    label: string,
-    color: number,
-    width = 128,
-    fontSize = 9,
-  ): void {
-    const tag = this.add.container(x, y).setDepth(7);
-    tag.add(
-      this.add
-        .rectangle(0, 0, width, 26, 0x0b2224, 0.96)
-        .setOrigin(0, 0)
-        .setStrokeStyle(1, color, 0.76),
-    );
-    tag.add(
-      this.add
-        .text(8, 6, label, textStyle(fontSize, '#fff8dc', '950'))
-        .setWordWrapWidth(width - 16),
-    );
-  }
 
   private drawSceneCard(cue: SceneCue): void {
     const mobile = this.isPortrait();
@@ -2994,7 +2976,7 @@ class PrologueScene extends Phaser.Scene {
         spot.kind === 'prep' ||
         (spot.kind === 'clue' && state.timeLeft > 0 && !readClue) ||
         (spot.id === 'desk' && state.beat === 'wake');
-      const visualTarget = isTarget && spot.kind !== 'clue';
+      const visualTarget = isTarget && spot.kind !== 'clue' && spot.kind !== 'desk';
       const rect = this.add
         .rectangle(
           spot.x + spot.w / 2,
@@ -3005,7 +2987,7 @@ class PrologueScene extends Phaser.Scene {
           visualTarget ? 0.13 : spot.kind === 'clue' ? 0.005 : active ? 0.045 : 0.01,
         )
         .setStrokeStyle(
-          spot.kind === 'clue' ? 0 : 2,
+          spot.kind === 'clue' || spot.kind === 'desk' ? 0 : 2,
           visualTarget ? 0xffdf86 : active ? 0x72e0c2 : 0xffffff,
           visualTarget ? 0.78 : active ? 0.34 : 0.08,
         )
@@ -3024,7 +3006,8 @@ class PrologueScene extends Phaser.Scene {
         !readClue &&
         state.timeLeft > 0
       ) {
-        const badge = this.add.container(spot.x + spot.w - 32, spot.y + 10).setDepth(8);
+        const badgeY = spot.id === 'contract' ? spot.y + spot.h - 20 : spot.y + 21;
+        const badge = this.add.container(spot.x + spot.w - 32, badgeY).setDepth(8);
         badge.add(
           this.add
             .rectangle(0, 0, 46, 22, 0x102b2e, 0.92)
@@ -3085,11 +3068,9 @@ class PrologueScene extends Phaser.Scene {
           .setOrigin(0.5);
         c.add(name);
       }
-      c.setSize(86, 142)
-        .setInteractive(
-          new Phaser.Geom.Rectangle(-43, -118, 86, 154),
-          Phaser.Geom.Rectangle.Contains,
-        )
+      // The container is centered on the NPC, including its name below the sprite.
+      c.setSize(70, 108)
+        .setInteractive()
         .on('pointerover', () => {
           this.input.setDefaultCursor('pointer');
           c.setScale(1.04);
@@ -3118,33 +3099,31 @@ class PrologueScene extends Phaser.Scene {
     this.player.body?.setSize(48, 28).setOffset(40, 126);
     this.player.setCollideWorldBounds(true);
     this.drawBoThought(state);
-    this.cameras.main.startFollow(this.player, true, 0.08, 0.08, 0, 36);
-    this.cameras.main.setBounds(0, 0, GAME_W, WORLD_H);
+    if (this.isPortrait()) {
+      const offsetX = this.scale.width / 2;
+      const offsetY = this.scale.height / 2 + 36;
+      this.cameras.main
+        .startFollow(this.player, true, 0.08, 0.08, offsetX, offsetY)
+        .setScroll(this.player.x - offsetX, this.player.y - offsetY);
+    }
+    this.updateCameraBounds();
   }
 
   private drawBoThought(state: PrologueState): void {
     if (this.isPortrait() || state.mode !== 'map') return;
     const line = boThoughtLine(state);
-    const placement = boThoughtPlacement(state);
-    const c = this.add.container(placement.x, placement.y).setDepth(24);
+    const placement = boThoughtPlacement(this.scale.width);
+    const c = this.add.container(placement.x, placement.y).setScrollFactor(0).setDepth(81);
     c.add(
       this.add
-        .rectangle(0, 0, 176, 38, 0x0b2224, 0.94)
+        .rectangle(0, 0, 236, 32, 0x0b2224, 0.94)
         .setOrigin(0.5, 0.5)
         .setStrokeStyle(1, 0x7be0c6, 0.74),
     );
-    c.add(
-      this.add
-        .triangle(placement.tailX, 22, -8, 0, 8, 0, 0, 12, 0x0b2224, 0.94)
-        .setStrokeStyle(1, 0x7be0c6, 0.52),
-    );
     const text = this.add
-      .text(0, -12, wrapCjk(line, 12), textStyle(10, '#fff8dc', '900'))
-      .setOrigin(0.5, 0)
-      .setAlign('center')
-      .setLineSpacing(2)
-      .setWordWrapWidth(152);
-    fitText(text, 152, 26, 10, 8);
+      .text(0, 0, `博哥：${line}`, textStyle(13, '#fff8dc', '900'))
+      .setOrigin(0.5);
+    fitText(text, 216, 26, 13, 11);
     c.add(text);
     this.tweens.add({
       targets: c,
@@ -3163,63 +3142,40 @@ class PrologueScene extends Phaser.Scene {
     const hud = this.add.container(0, 0).setDepth(80).setScrollFactor(0);
     const w = this.scale.width;
     const mobile = this.isPortrait();
-    const topH = mobile ? 86 : 92;
-    if (state.beat === 'wake') {
+    const wake = state.beat === 'wake';
+    const topH = mobile ? 86 : 72;
+    const left = mobile ? 18 : 24;
+    hud.add(this.add.rectangle(0, 0, w, topH, 0x0c2427).setOrigin(0));
+    hud.add(this.add.text(left, 10, '袁博の极限售后', textStyle(22, '#ffe6a8', '950')));
+    if (wake) {
       this.drawWakeHud(hud, state, w);
-      return;
+    } else {
+      hud.add(this.add.text(left, 42,
+        `序章 ${beatStep(state.beat)}/${BEAT_ORDER.length} · ${story.clock} ${story.place}`,
+        textStyle(mobile ? 11 : 14, '#d8f4e8', '900'),
+      ));
+      if (mobile) {
+        hud.add(this.add.text(left, 62,
+          `行动 ${state.timeLeft}/${STARTING_TIME} · 资料 ${state.clues.length} · 遗留 ${state.debts.length}`,
+          textStyle(11, '#fff7d8', '900'),
+        ));
+      }
+      this.drawTargetGuide(hud, state, w, topH);
+      this.drawHudCausalStrip(hud, state, w);
     }
-    hud.add(
-      this.add.rectangle(0, 0, w, topH, 0x071719, 0.9).setOrigin(0, 0),
-    );
-    hud.add(
-      this.add
-        .text(16, 12, '袁博の极限售后', textStyle(mobile ? 22 : 24, '#ffe6a8', '950'))
-        .setOrigin(0, 0),
-    );
-    hud.add(
-      this.add
-        .text(
-          18,
-          mobile ? 42 : 48,
-          `序章 ${beatStep(state.beat)}/${BEAT_ORDER.length} · ${story.clock} ${story.place}`,
-          textStyle(mobile ? 11 : 13, '#d8f4e8', '900'),
-        )
-        .setWordWrapWidth(mobile ? w - 134 : 330),
-    );
-    const metrics = mobile
-      ? `行动 ${state.timeLeft}/${STARTING_TIME} · 资料 ${state.clues.length} · 遗留 ${state.debts.length}`
-      : `行动 ${state.timeLeft}/${STARTING_TIME} · 资料 ${state.clues.length} · 准备 ${state.preps.length} · 遗留 ${state.debts.length} · 钱 ${state.metrics.cash}`;
-    hud.add(
-      this.add
-        .text(
-          mobile ? 18 : 18,
-          mobile ? 62 : 64,
-          metrics,
-          textStyle(mobile ? 11 : 12, '#fff7d8', '900'),
-        )
-        .setWordWrapWidth(mobile ? w - 36 : 340),
-    );
-    this.drawHudStoryRail(hud, state, w);
-    this.drawTargetGuide(hud, state, w, topH);
-    this.drawHudCausalStrip(hud, state, w);
-    const menu = makeButton(
-      this,
-      w - 104,
-      14,
-      88,
-      38,
-      '资料',
-      () => this.showMenu(),
-      0x28566a,
-      12,
-    );
-    hud.add(menu);
+    if (!mobile) this.drawHudStoryRail(hud, state, w);
+    if (!mobile || !wake) {
+      hud.add(makeButton(
+        this, w - (mobile ? 104 : 118), mobile ? 14 : 16, mobile ? 88 : 94, 40,
+        '资料', () => this.showMenu(), 0x28566a, mobile ? 12 : 14,
+      ));
+    }
     this.hint = this.add
       .text(
-        w / 2,
-        this.scale.height - (mobile ? 158 : 22),
-        mobile ? '点地面或拖动摇杆移动，右下互动' : '点击地面或 WASD 移动，E/空格互动',
-        textStyle(13, '#fff3d0', '900', '#13292c'),
+        mobile ? w / 2 : desktopMapLayout(this.scale).side.centerX,
+        this.scale.height - (mobile ? 158 : 40),
+        '',
+        textStyle(mobile ? 13 : 14, '#fff3d0', '900', '#13292c'),
       )
       .setOrigin(0.5)
       .setScrollFactor(0)
@@ -3233,35 +3189,11 @@ class PrologueScene extends Phaser.Scene {
   ): void {
     const mobile = this.isPortrait();
     const story = STORY_BEATS[state.beat];
-    const topH = mobile ? 84 : 76;
-    hud.add(
-      this.add.rectangle(0, 0, w, topH, 0x071719, 0.92).setOrigin(0, 0),
-    );
-    hud.add(
-      this.add
-        .text(16, 12, '袁博の极限售后', textStyle(mobile ? 21 : 23, '#ffe6a8', '950'))
-        .setOrigin(0, 0),
-    );
-    hud.add(
-      this.add
-        .text(
-          18,
-          mobile ? 43 : 46,
-          `${story.clock} / ${story.place} · 三条未读同时弹出`,
-          textStyle(mobile ? 11 : 13, '#d8f4e8', '900'),
-        )
-        .setWordWrapWidth(mobile ? w - 132 : 420),
-    );
-    this.hint = this.add
-      .text(
-        w / 2,
-        this.scale.height - (mobile ? 158 : 22),
-        mobile ? '点亮工位屏幕，然后点互动' : '点击工位或按 E，先选第一句话',
-        textStyle(13, '#fff3d0', '900', '#13292c'),
-      )
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(90);
+    hud.add(this.add.text(
+      mobile ? 18 : 24, 43,
+      `${story.clock} / ${story.place} · 三条未读同时弹出`,
+      textStyle(mobile ? 11 : 14, '#d8f4e8', '900'),
+    ).setWordWrapWidth(mobile ? w - 36 : 290));
   }
 
   private drawTargetGuide(
@@ -3272,16 +3204,17 @@ class PrologueScene extends Phaser.Scene {
   ): void {
     if (state.mode !== 'map') return;
     const mobile = this.isPortrait();
-    const guideW = mobile ? w - 36 : 286;
-    const guideH = mobile ? 34 : 38;
-    const x = mobile ? 18 : w - guideW - 18;
-    const y = mobile ? Math.max(topH + 96, this.scale.height - 334) : this.scale.height - 78;
+    const { side } = desktopMapLayout(this.scale);
+    const guideW = mobile ? w - 36 : side.width - 44;
+    const guideH = mobile ? 34 : 42;
+    const x = mobile ? 18 : side.x + 22;
+    const y = mobile ? Math.max(topH + 112, this.scale.height - 206) : side.bottom - 62;
     this.targetGuideBox = this.add
       .rectangle(x, y, guideW, guideH, 0x0b2224, 0.94)
       .setOrigin(0, 0)
       .setStrokeStyle(1, 0xffdf86, 0.72);
     this.targetGuideText = this.add
-      .text(x + 14, y + (mobile ? 8 : 9), '', textStyle(mobile ? 11 : 12, '#fff3d0', '950'))
+      .text(x + 14, y + (mobile ? 8 : 12), '', textStyle(mobile ? 11 : 13, '#fff3d0', '950'))
       .setWordWrapWidth(guideW - 28)
       .setLineSpacing(2);
     hud.add([this.targetGuideBox, this.targetGuideText]);
@@ -3293,63 +3226,18 @@ class PrologueScene extends Phaser.Scene {
     state: PrologueState,
     w: number,
   ): void {
-    const mobile = this.isPortrait();
-    if (mobile) return;
-    const story = STORY_BEATS[state.beat];
-    const x = 318;
-    const y = 14;
-    const cardW = Math.min(522, w - 438);
-    const cardH = 58;
-    const g = this.add.graphics();
-    g.fillStyle(0x102b2e, 0.94).fillRoundedRect(x, y, cardW, cardH, 8);
-    g.lineStyle(1, 0x7be0c6, 0.56).strokeRoundedRect(x, y, cardW, cardH, 8);
-    hud.add(g);
-    hud.add(
-      this.add
-        .text(
-          x + 14,
-          y + 9,
-          `${story.clock} · ${story.place} · ${story.act}`,
-          textStyle(12, '#ffe6a8', '950'),
-        )
-        .setWordWrapWidth(cardW - 28),
-    );
-    const current = this.add
-      .text(
-        x + 14,
-        y + 30,
-        `现在：${story.current}`,
-        textStyle(11, '#e9f8df', '900'),
-      )
-      .setLineSpacing(2)
-      .setWordWrapWidth(cardW - 28);
-    fitText(current, cardW - 28, 16, 11, 9);
-    hud.add(current);
-    const next = this.add
-      .text(
-        x + 14,
-        y + 45,
-        `下一步：${story.next}`,
-        textStyle(10, '#9ee8d1', '900'),
-      )
-      .setLineSpacing(2)
-      .setWordWrapWidth(cardW - 28);
-    fitText(next, cardW - 28, 12, 10, 8);
-    hud.add(next);
-    const dotX = 18;
-    const dotY = 80;
-    BEAT_ORDER.forEach((beat, index) => {
-      const active = beat === state.beat;
-      const done = beatStep(beat) < beatStep(state.beat);
-      hud.add(
-        this.add.circle(
-          dotX + index * 14,
-          dotY,
-          active ? 4 : 3,
-          active ? 0xffdf86 : done ? 0x7be0c6 : 0x38595a,
-          1,
-        ),
-      );
+    const values = [
+      ['行动', `${state.timeLeft}/${STARTING_TIME}`],
+      ['资料', state.clues.length],
+      ['准备', state.preps.length],
+      ['遗留', state.debts.length],
+      ['钱', state.metrics.cash],
+    ];
+    const step = Math.min(116, (w - 720) / values.length);
+    values.forEach(([label, value], index) => {
+      const x = 326 + step * index;
+      hud.add(this.add.text(x, 14, String(label), textStyle(12, '#94d8c9', '850')));
+      hud.add(this.add.text(x, 34, String(value), textStyle(18, '#fff8dc', '950')));
     });
   }
 
@@ -3427,21 +3315,22 @@ class PrologueScene extends Phaser.Scene {
       y: Math.round(this.player.y),
     };
     this.shadow?.setPosition(this.player.x, this.player.y + 4);
-    if (this.boThought) {
-      const placement = boThoughtPlacement(state);
-      this.boThought.setPosition(placement.x, placement.y);
-    }
     this.shared.setState(state);
     this.updateTargetGuide();
   }
 
   private setClickTarget(pointer: Phaser.Input.Pointer): void {
     if (this.state().mode !== 'map' || this.modal || !this.player) return;
-    const topHud = this.isPortrait() ? 110 : 116;
-    if (pointer.y <= topHud) return;
-    if (this.isPortrait() && pointer.y >= this.scale.height - 184) return;
-    const x = clamp(pointer.worldX, 58, GAME_W - 58);
-    const y = clamp(pointer.worldY, 118, WORLD_H - 42);
+    const mobile = this.isPortrait();
+    const screenY = pointer.y / this.cameras.main.zoom;
+    if (mobile) {
+      if (screenY <= 110 || screenY >= this.scale.height - 184) return;
+    } else {
+      const { floor } = desktopMapLayout(this.scale);
+      if (!floor.contains(pointer.x / this.cameras.main.zoom, screenY)) return;
+    }
+    const x = clamp(pointer.worldX, mobile ? 58 : 78, GAME_W - (mobile ? 58 : 78));
+    const y = clamp(pointer.worldY, mobile ? 118 : 164, mobile ? WORLD_H - 42 : 578);
     this.setWalkTarget(x, y);
   }
 
@@ -3741,7 +3630,7 @@ class PrologueScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setStrokeStyle(2, 0xf7d66d, 0.9),
     );
-    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 30, 112, 'system'));
+    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 18, 96, 'system', true));
     const textX = mobile ? x + 22 : x + 158;
     const textW = mobile ? boxW - 44 : boxW - 180;
     c.add(
@@ -3880,10 +3769,7 @@ class PrologueScene extends Phaser.Scene {
         .setWordWrapWidth(w - 36);
       fitText(result, w - 36, cardH - (mobile ? 75 : 72), mobile ? 9 : 10, 7);
       card.add(result);
-      card.setSize(w, cardH).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, w, cardH),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(card, w, cardH);
       card.on('pointerover', () => card.setScale(1.01));
       card.on('pointerout', () => card.setScale(1));
       card.on('pointerdown', () => {
@@ -4108,10 +3994,7 @@ class PrologueScene extends Phaser.Scene {
         .setWordWrapWidth(ticketW - (mobile ? 112 : 32));
       fitText(source, ticketW - (mobile ? 112 : 32), ticketH - (mobile ? 10 : 38), mobile ? 9 : 10, 7);
       card.add(source);
-      card.setSize(ticketW, ticketH).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, ticketW, ticketH),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(card, ticketW, ticketH);
       card.on('pointerover', () => card.setScale(1.012));
       card.on('pointerout', () => card.setScale(1));
       card.on('pointerdown', () => {
@@ -4370,7 +4253,7 @@ class PrologueScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setStrokeStyle(2, 0x5ca7ff, 0.88),
     );
-    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 28, 112, 'boss'));
+    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 18, 96, 'boss', true));
     const textX = mobile ? x + 22 : x + 156;
     const textW = mobile ? boxW - 44 : boxW - 178;
     c.add(
@@ -4391,20 +4274,22 @@ class PrologueScene extends Phaser.Scene {
       .setWordWrapWidth(textW);
     fitText(intro, textW, mobile ? 44 : 30, mobile ? 11 : 12, 8);
     c.add(intro);
+    const pressureH = mobile ? Math.min(230, boxH - 426) : 118;
+    const routesY = mobile ? 118 + pressureH : 266;
     this.drawBossLaunchPressures(
       c,
       x + 22,
       y + (mobile ? 104 : 126),
       boxW - 44,
-      mobile ? 230 : 118,
+      pressureH,
       mobile,
     );
     this.drawBossLaunchRoutes(
       c,
       x + 22,
-      y + (mobile ? 358 : 266),
+      y + routesY,
       boxW - 44,
-      mobile ? boxH - 408 : 126,
+      mobile ? boxH - routesY - 50 : 126,
       mobile,
     );
     const hint = this.add
@@ -4449,25 +4334,25 @@ class PrologueScene extends Phaser.Scene {
       );
       parent.add(
         this.add
-          .text(px + 16, py + (mobile ? 23 : 28), pressure.quote, textStyle(mobile ? 12 : 14, '#ffe6a8', '950'))
+          .text(px + (mobile ? 68 : 16), py + (mobile ? 8 : 28), pressure.quote, textStyle(mobile ? 12 : 14, '#ffe6a8', '950'))
           .setWordWrapWidth(cardW - 32),
       );
       const line = this.add
         .text(
           px + 16,
-          py + (mobile ? 45 : 58),
-          mobile ? wrapCjk(pressure.pressure, 22) : wrapCjk(pressure.pressure, 15),
+          py + (mobile ? 28 : 58),
+          mobile ? pressure.pressure : wrapCjk(pressure.pressure, 15),
           textStyle(mobile ? 9 : 10, '#d7f3e9', '850'),
         )
         .setLineSpacing(3)
         .setWordWrapWidth(cardW - 32);
-      fitText(line, cardW - 32, cardH - (mobile ? 52 : 70), mobile ? 9 : 10, 7);
+      fitText(line, cardW - 32, cardH - (mobile ? 32 : 70), mobile ? 9 : 10, 7);
       parent.add(line);
       parent.add(
         this.add
           .text(
             px + cardW - 12,
-            py + cardH - 20,
+            py + (mobile ? 8 : cardH - 20),
             `压到：${pressure.lane}`,
             textStyle(8, '#102526', '950', colorTextBg(pressure.color)),
           )
@@ -4508,7 +4393,7 @@ class PrologueScene extends Phaser.Scene {
       const bo = this.add
         .text(
           18,
-          mobile ? 30 : 34,
+          mobile ? 24 : 34,
           `博哥：${mobile ? wrapCjk(route.boLine, 23) : route.boLine}`,
           textStyle(mobile ? 10 : 11, '#fff8dc', '900'),
         )
@@ -4519,18 +4404,15 @@ class PrologueScene extends Phaser.Scene {
       const result = this.add
         .text(
           18,
-          mobile ? 58 : 70,
+          mobile ? 52 : 70,
           `${route.gain}\n代价：${route.risk}`,
           textStyle(mobile ? 9 : 10, '#d7f3e9', '850'),
         )
         .setLineSpacing(2)
         .setWordWrapWidth(cardW - 36);
-      fitText(result, cardW - 36, cardH - (mobile ? 65 : 76), mobile ? 9 : 10, 7);
+      fitText(result, cardW - 36, cardH - (mobile ? 56 : 76), mobile ? 9 : 10, 7);
       card.add(result);
-      card.setSize(cardW, cardH).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, cardW, cardH),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(card, cardW, cardH);
       card.on('pointerover', () => card.setScale(1.01));
       card.on('pointerout', () => card.setScale(1));
       card.on('pointerdown', () => {
@@ -4620,7 +4502,7 @@ class PrologueScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setStrokeStyle(2, 0x2d8f73, 0.88),
     );
-    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 28, 112, 'customer'));
+    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 18, 96, 'customer', true));
     const textX = mobile ? x + 22 : x + 156;
     const textW = mobile ? boxW - 44 : boxW - 178;
     c.add(
@@ -4700,19 +4582,19 @@ class PrologueScene extends Phaser.Scene {
       const pressure = this.add
         .text(
           fx + 16,
-          fy + (mobile ? 31 : 40),
-          mobile ? wrapCjk(fragment.pressure, 20) : wrapCjk(fragment.pressure, 15),
+          fy + (mobile ? 28 : 40),
+          mobile ? fragment.pressure : wrapCjk(fragment.pressure, 15),
           textStyle(mobile ? 9 : 10, '#d7f3e9', '850'),
         )
         .setLineSpacing(3)
         .setWordWrapWidth(cardW - 32);
-      fitText(pressure, cardW - 32, cardH - (mobile ? 38 : 54), mobile ? 9 : 10, 7);
+      fitText(pressure, cardW - 32, cardH - (mobile ? 32 : 54), mobile ? 9 : 10, 7);
       parent.add(pressure);
       parent.add(
         this.add
           .text(
             fx + cardW - 12,
-            fy + cardH - 20,
+            fy + (mobile ? 8 : cardH - 20),
             `归到：${fragment.lane}`,
             textStyle(8, '#102526', '950', colorTextBg(fragment.color)),
           )
@@ -4753,7 +4635,7 @@ class PrologueScene extends Phaser.Scene {
       const bo = this.add
         .text(
           18,
-          mobile ? 31 : 34,
+          mobile ? 24 : 34,
           `博哥：${mobile ? wrapCjk(route.boLine, 23) : route.boLine}`,
           textStyle(mobile ? 10 : 11, '#fff8dc', '900'),
         )
@@ -4764,18 +4646,15 @@ class PrologueScene extends Phaser.Scene {
       const result = this.add
         .text(
           18,
-          mobile ? 61 : 72,
+          mobile ? 52 : 72,
           `${route.gain}\n代价：${route.risk}`,
           textStyle(mobile ? 9 : 10, '#d7f3e9', '850'),
         )
         .setLineSpacing(2)
         .setWordWrapWidth(cardW - 36);
-      fitText(result, cardW - 36, cardH - (mobile ? 68 : 78), mobile ? 9 : 10, 7);
+      fitText(result, cardW - 36, cardH - (mobile ? 56 : 78), mobile ? 9 : 10, 7);
       card.add(result);
-      card.setSize(cardW, cardH).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, cardW, cardH),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(card, cardW, cardH);
       card.on('pointerover', () => card.setScale(1.01));
       card.on('pointerout', () => card.setScale(1));
       card.on('pointerdown', () => {
@@ -4822,7 +4701,7 @@ class PrologueScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setStrokeStyle(2, 0x2d8f73, 0.9),
     );
-    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 28, 112, 'customer'));
+    if (!mobile) c.add(this.drawDialogSpeaker(x + 22, y + 18, 96, 'customer', true));
     const textX = mobile ? x + 22 : x + 156;
     const textW = mobile ? boxW - 44 : boxW - 178;
     c.add(
@@ -4845,20 +4724,22 @@ class PrologueScene extends Phaser.Scene {
       .setWordWrapWidth(textW);
     fitText(intro, textW, mobile ? 44 : 30, mobile ? 11 : 12, 8);
     c.add(intro);
+    const pressureH = mobile ? Math.min(246, boxH - 426) : 118;
+    const routesY = mobile ? 118 + pressureH : 274;
     this.drawCustomerReversalPressures(
       c,
       x + 22,
       y + (mobile ? 104 : 126),
       boxW - 44,
-      mobile ? 246 : 118,
+      pressureH,
       mobile,
     );
     this.drawCustomerReversalRoutes(
       c,
       x + 22,
-      y + (mobile ? 372 : 274),
+      y + routesY,
       boxW - 44,
-      mobile ? boxH - 422 : 132,
+      mobile ? boxH - routesY - 50 : 132,
       mobile,
     );
     const hint = this.add
@@ -4903,25 +4784,25 @@ class PrologueScene extends Phaser.Scene {
       );
       parent.add(
         this.add
-          .text(px + 16, py + (mobile ? 24 : 30), pressure.quote, textStyle(mobile ? 12 : 14, '#ffe6a8', '950'))
+          .text(px + (mobile ? 68 : 16), py + (mobile ? 8 : 30), pressure.quote, textStyle(mobile ? 12 : 14, '#ffe6a8', '950'))
           .setWordWrapWidth(cardW - 32),
       );
       const line = this.add
         .text(
           px + 16,
-          py + (mobile ? 47 : 60),
-          mobile ? wrapCjk(pressure.pressure, 22) : wrapCjk(pressure.pressure, 15),
+          py + (mobile ? 28 : 60),
+          mobile ? pressure.pressure : wrapCjk(pressure.pressure, 15),
           textStyle(mobile ? 9 : 10, '#d7f3e9', '850'),
         )
         .setLineSpacing(3)
         .setWordWrapWidth(cardW - 32);
-      fitText(line, cardW - 32, cardH - (mobile ? 54 : 72), mobile ? 9 : 10, 7);
+      fitText(line, cardW - 32, cardH - (mobile ? 32 : 72), mobile ? 9 : 10, 7);
       parent.add(line);
       parent.add(
         this.add
           .text(
             px + cardW - 12,
-            py + cardH - 20,
+            py + (mobile ? 8 : cardH - 20),
             `压到：${pressure.lane}`,
             textStyle(8, '#102526', '950', colorTextBg(pressure.color)),
           )
@@ -4962,7 +4843,7 @@ class PrologueScene extends Phaser.Scene {
       const bo = this.add
         .text(
           18,
-          mobile ? 30 : 34,
+          mobile ? 24 : 34,
           `博哥：${mobile ? wrapCjk(route.boLine, 24) : route.boLine}`,
           textStyle(mobile ? 10 : 11, '#fff8dc', '900'),
         )
@@ -4973,18 +4854,15 @@ class PrologueScene extends Phaser.Scene {
       const result = this.add
         .text(
           18,
-          mobile ? 62 : 72,
+          mobile ? 52 : 72,
           `${route.gain}\n代价：${route.risk}`,
           textStyle(mobile ? 9 : 10, '#d7f3e9', '850'),
         )
         .setLineSpacing(2)
         .setWordWrapWidth(cardW - 36);
-      fitText(result, cardW - 36, cardH - (mobile ? 70 : 78), mobile ? 9 : 10, 7);
+      fitText(result, cardW - 36, cardH - (mobile ? 56 : 78), mobile ? 9 : 10, 7);
       card.add(result);
-      card.setSize(cardW, cardH).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, cardW, cardH),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(card, cardW, cardH);
       card.on('pointerover', () => card.setScale(1.01));
       card.on('pointerout', () => card.setScale(1));
       card.on('pointerdown', () => {
@@ -5367,14 +5245,14 @@ class PrologueScene extends Phaser.Scene {
     this.drawOutcomeChips(
       c,
       x + 22,
-      y + (mobile ? 252 : 252),
+      y + (mobile ? 252 : 260),
       boxW - 44,
       this.activeOutcome.chips,
       mobile,
     );
 
     const buttonY = y + boxH - 56;
-    const nextY = y + (mobile ? 332 : 314);
+    const nextY = y + (mobile ? 332 : 292);
     const nextH = Math.min(mobile ? 132 : 78, Math.max(70, buttonY - nextY - 12));
     c.add(
       this.add
@@ -5654,7 +5532,7 @@ class PrologueScene extends Phaser.Scene {
     document.querySelector('.yrpg-touch-bridge')?.setAttribute('hidden', '');
     this.cameras.main.stopFollow();
     this.cameras.main.setScroll(0, 0);
-    this.cameras.main.setBounds(0, 0, this.scale.width, this.scale.height);
+    this.updateCameraBounds();
     const state = this.state();
     const battle = state.battle;
     if (!battle) {
@@ -5674,7 +5552,7 @@ class PrologueScene extends Phaser.Scene {
     this.add
       .text(
         26,
-        mobile ? 72 : 56,
+        mobile ? 50 : 56,
         `${STORY_BEATS.battle.clock} ${STORY_BEATS.battle.place} · 第 ${battle.round}/9 回合 · ${battlePhaseLine(battle.phase)}`,
         textStyle(mobile ? 12 : 14, '#d6f5e8', '900'),
       )
@@ -5696,27 +5574,27 @@ class PrologueScene extends Phaser.Scene {
   private drawMobileBattle(state: PrologueState, battle: BattleState): void {
     const w = this.scale.width;
     const h = this.scale.height;
-    const cramped = h < 780;
+    const cramped = h < 790;
     const side = 26;
-    const goalsY = cramped ? 94 : 96;
-    const portraitY = cramped ? 132 : 136;
+    const goalsY = 72;
+    const portraitY = 114;
     const portraitW = cramped ? 108 : 122;
-    const portraitH = cramped ? 128 : 144;
+    const portraitH = cramped ? Math.min(128, h - 540) : 144;
     const customerW = cramped ? 104 : 118;
-    const customerH = cramped ? 122 : 138;
-    const tableY = cramped ? 266 : 284;
+    const customerH = portraitH - 6;
+    const tableY = portraitY + portraitH + 8;
     const tableH = cramped ? 132 : 146;
     const skillPanelH = cramped ? 170 : 184;
     const skillY = h - skillPanelH - (cramped ? 28 : 34);
     const focusY = tableY + tableH + 10;
-    const focusH = Math.max(54, Math.min(168, skillY - focusY - 10));
+    const focusH = Math.min(168, skillY - focusY - 10);
 
     this.drawBattleClosingGoals(side + 2, goalsY, w - side * 2 - 4, cramped ? 32 : 34, state, battle, true);
     addBoPortrait(this, side + 2, portraitY, portraitW, portraitH, 'talk');
     this.drawCustomerPortrait(w - side - customerW, portraitY + 2, customerW, customerH);
     this.drawBattleActionFx(side + portraitW + 6, portraitY + portraitH - 26, w - side - customerW, portraitY + customerH - 28, battle, true);
     this.drawNegotiationTableScene(side + 2, tableY, w - side * 2 - 4, tableH, state, battle, true);
-    if (cramped) {
+    if (focusH < 168) {
       this.drawMobileBattleCompactFocus(side + 2, focusY, w - side * 2 - 4, focusH, state, battle);
     } else {
       this.drawBattleDuelFocus(side + 2, focusY, w - side * 2 - 4, focusH, state, battle, true);
@@ -5920,12 +5798,12 @@ class PrologueScene extends Phaser.Scene {
       fitText(label, propW - 8, compact ? 9 : 10, compact ? 8 : 9, 7);
       const line = this.add
         .text(
-          px + 5,
+          px + propW / 2,
           y + (compact ? 14 : 16),
-          wrapCjk(prop.line, compact ? 9 : 12),
+          prop.line,
           textStyle(compact ? 7 : 8, '#d6f5e8', '850'),
         )
-        .setLineSpacing(1)
+        .setOrigin(0.5, 0)
         .setWordWrapWidth(propW - 10)
         .setAlign('center');
       fitText(line, propW - 10, compact ? 11 : 13, compact ? 7 : 8, 6);
@@ -6035,13 +5913,15 @@ class PrologueScene extends Phaser.Scene {
     this.add
       .text(x + 12, y + 7, '收桌目标', textStyle(10, '#ffe6a8', '950'))
       .setWordWrapWidth(w - 24);
+    const barW = 40;
+    const barX = x + w - 12 - barW;
     goals.forEach((goal, index) => {
       const rowY = y + 26 + index * 20;
       this.add
-        .rectangle(x + 12, rowY + 13, w - 24, 4, 0x071719, 0.92)
+        .rectangle(barX, rowY + 3, barW, 4, 0x071719, 0.92)
         .setOrigin(0, 0);
       this.add
-        .rectangle(x + 12, rowY + 13, (w - 24) * goal.progress, 4, goal.color, 0.95)
+        .rectangle(barX, rowY + 3, barW * goal.progress, 4, goal.color, 0.95)
         .setOrigin(0, 0);
       this.add
         .circle(x + 18, rowY + 6, 4, goal.color, goal.done ? 1 : 0.72)
@@ -6053,8 +5933,8 @@ class PrologueScene extends Phaser.Scene {
           `${goal.label}：${goal.status}`,
           textStyle(8, goal.done ? '#d7fff5' : '#fff8dc', '950'),
         )
-        .setWordWrapWidth(w - 40);
-      fitText(title, w - 40, 10, 8, 7);
+        .setWordWrapWidth(w - 46 - barW);
+      fitText(title, w - 46 - barW, 10, 8, 7);
       const line = this.add
         .text(x + 28, rowY + 10, goal.line, textStyle(7, '#d7f3e9', '850'))
         .setWordWrapWidth(w - 40);
@@ -6096,8 +5976,9 @@ class PrologueScene extends Phaser.Scene {
       .setWordWrapWidth(w - (compact ? 114 : 128));
     fitText(title, w - (compact ? 114 : 128), 18, compact ? 11 : 12, 9);
 
-    const customerY = y + (compact ? 34 : 36);
-    const customerH = compact ? 42 : 46;
+    const gap = compact ? 8 : 4;
+    const customerY = y + (compact ? 34 : 28);
+    const customerH = compact ? 42 : 36;
     this.add
       .rectangle(x + 16, customerY, w - 32, customerH, 0x143332, 0.96)
       .setOrigin(0, 0)
@@ -6116,8 +5997,8 @@ class PrologueScene extends Phaser.Scene {
       .setWordWrapWidth(w - (compact ? 124 : 140));
     fitText(customer, w - (compact ? 124 : 140), customerH - 12, compact ? 10 : 11, 8);
 
-    const boY = customerY + customerH + 8;
-    const boH = compact ? 40 : 40;
+    const boY = customerY + customerH + gap;
+    const boH = compact ? 40 : 36;
     this.add
       .rectangle(x + 16, boY, w - 32, boH, 0x102b2e, 0.96)
       .setOrigin(0, 0)
@@ -6136,7 +6017,7 @@ class PrologueScene extends Phaser.Scene {
       .setWordWrapWidth(w - (compact ? 124 : 140));
     fitText(bo, w - (compact ? 124 : 140), boH - 12, compact ? 10 : 11, 8);
 
-    const footerY = boY + boH + 8;
+    const footerY = boY + boH + gap;
     const rec = focus.recommended.length
       ? `推荐：${focus.recommended.join(' / ')}`
       : '看清这一问再出牌';
@@ -6161,7 +6042,7 @@ class PrologueScene extends Phaser.Scene {
       .rectangle(0, 0, w, h, 0x17373b, 1)
       .setOrigin(0, 0)
       .setStrokeStyle(2, 0xffdf86, 0.82);
-    const npcScale = Math.min((w - 18) / 128, (h - 22) / 160);
+    const npcScale = Math.min((w - 18) / 128, (h - 40) / 160);
     const npc = this.add
       .sprite(w / 2, h / 2 + 16, 'speaker-customer')
       .setScale(npcScale);
@@ -6304,10 +6185,7 @@ class PrologueScene extends Phaser.Scene {
         .setWordWrapWidth(w - 24);
       fitText(tag, w - 24, 10, 8, 7);
       c.add(tag);
-      c.setSize(w, h).setInteractive(
-        new Phaser.Geom.Rectangle(0, 0, w, h),
-        Phaser.Geom.Rectangle.Contains,
-      );
+      setScreenHitArea(c, w, h);
       c.on('pointerover', () => c.setScale(1.01));
       c.on('pointerout', () => c.setScale(1));
       c.on('pointerdown', () => {
@@ -6357,10 +6235,7 @@ class PrologueScene extends Phaser.Scene {
       .setWordWrapWidth(w - 28);
     fitText(effect, w - 28, 12, 9, 7);
     c.add(effect);
-    c.setSize(w, h).setInteractive(
-      new Phaser.Geom.Rectangle(0, 0, w, h),
-      Phaser.Geom.Rectangle.Contains,
-    );
+    setScreenHitArea(c, w, h);
     c.on('pointerover', () => c.setScale(1.01));
     c.on('pointerout', () => c.setScale(1));
     c.on('pointerdown', () => {
@@ -6729,7 +6604,7 @@ class PrologueScene extends Phaser.Scene {
     document.querySelector('.yrpg-touch-bridge')?.setAttribute('hidden', '');
     this.cameras.main.stopFollow();
     this.cameras.main.setScroll(0, 0);
-    this.cameras.main.setBounds(0, 0, this.scale.width, this.scale.height);
+    this.updateCameraBounds();
     const state = this.state();
     const w = this.scale.width;
     const h = this.scale.height;
@@ -6751,12 +6626,12 @@ class PrologueScene extends Phaser.Scene {
       const buttonGap = 10;
       const buttonY = h - 76;
       const buttonW = (width - buttonGap) / 2;
-      const timelineH = h < 760 ? 64 : 78;
+      const timelineH = 78;
       const timelineY = Math.min(buttonY - timelineH - 14, 538);
       const closingY = 238;
       const closingH = clamp(timelineY - closingY - 14, 204, 286);
       this.add
-        .text(152, 42, wrapCjk(endingTitle(state.ending), 10), textStyle(21, '#ffe6a8', '950'))
+        .text(152, 42, wrapCjk(endingTitle(state.ending), Math.floor((w - 180) / 21)), textStyle(21, '#ffe6a8', '950'))
         .setLineSpacing(5)
         .setWordWrapWidth(w - 180);
       this.drawEndingBadge(x, 178, width, report, state);
@@ -6852,17 +6727,18 @@ class PrologueScene extends Phaser.Scene {
     this.add
       .text(x + 14, y + 8, `路线徽章：${report.title}`, textStyle(13, '#ffe6a8', '950'))
       .setWordWrapWidth(w - 88);
+    const mobile = this.isPortrait();
     this.add
-      .text(x + w - 18, y + 10, report.grade, textStyle(18, '#fff8dc', '950'))
+      .text(x + w - 18, y + (mobile ? 6 : 10), report.grade, textStyle(mobile ? 14 : 18, '#fff8dc', '950'))
       .setOrigin(1, 0);
-    this.add
-      .text(
-        x + 14,
-        y + 27,
-        `${STORY_BEATS.ending.clock} ${STORY_BEATS.ending.place} · 剩余行动 ${state.timeLeft}/${STARTING_TIME} · ${prepSummary(state)}`,
-        textStyle(10, '#9ee8d1', '900'),
-      )
-      .setWordWrapWidth(w - 28);
+    const prep = mobile ? `战前准备 ${state.preps.length}/3` : prepSummary(state);
+    const summary = this.add.text(
+      x + 14,
+      y + 27,
+      `${STORY_BEATS.ending.clock} ${STORY_BEATS.ending.place} · 剩余行动 ${state.timeLeft}/${STARTING_TIME} · ${prep}`,
+      textStyle(10, '#9ee8d1', '900'),
+    );
+    fitText(summary, w - 28, 16, 10, 8);
   }
 
   private drawEndingScoreChips(
@@ -6905,7 +6781,7 @@ class PrologueScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setStrokeStyle(1, 0x5ea99a, 0.62);
     const line = mobile
-      ? wrapCjk(storyCausalLine(state, true), 22)
+      ? wrapCjk(storyCausalLine(state, true), Math.floor((w - 28) / 10))
       : storyCausalLine(state, true);
     this.add
       .text(x + 14, y + 8, '今日因果', textStyle(11, '#ffe6a8', '950'))
@@ -6948,7 +6824,7 @@ class PrologueScene extends Phaser.Scene {
     let echoX = x + 14;
     let echoW = w - 28;
     if (mobile) {
-      const propY = y + 52;
+      const propY = y + 62;
       ['账单', '范围单', '试点记录'].forEach((label, index) => {
         const propW = (w - 44) / 3;
         const px = x + 14 + index * (propW + 8);
@@ -6981,8 +6857,8 @@ class PrologueScene extends Phaser.Scene {
           .rectangle(px, py, 48, 18, 0xfff0b8, 0.9)
           .setStrokeStyle(1, 0x6b4b35, 0.52);
         this.add
-          .text(px + 24, py + 4, label, textStyle(8, '#173331', '950'))
-          .setOrigin(0.5, 0)
+          .text(px, py, label, textStyle(8, '#173331', '950'))
+          .setOrigin(0.5)
           .setWordWrapWidth(42)
           .setAlign('center');
       });
@@ -7027,7 +6903,7 @@ class PrologueScene extends Phaser.Scene {
 
   private showMenu(): void {
     const state = this.state();
-    this.showDialog(
+    this.showNotes(
       '今日资料',
       `${BEAT_LABEL[state.beat]}\n时间地点：${STORY_BEATS[state.beat].clock} / ${STORY_BEATS[state.beat].place}\n\n当前冲突：${STORY_BEATS[state.beat].current}\n本幕目标：${STORY_BEATS[state.beat].goal}\n赢法：${STORY_BEATS[state.beat].win}\n失败代价：${STORY_BEATS[state.beat].fail}\n终幕影响：${STORY_BEATS[state.beat].endgame}\n\n今日因果：${storyCausalLine(state)}\n\n章节：${milestoneSummary(state)}\n剩余行动：${state.timeLeft}/${STARTING_TIME}\n${prepSummary(state)}\n${evidenceSummary(state)}\n${debtSummary(state)}\n行动花费：${timeSpendSummary(state)}\n选择：${state.decisions.map(decisionLabel).join(' / ') || '暂无'}\n\n这版是单日序章，重点是把“收钱、补一次、拉倒”的冲突打完整。`,
       [
@@ -7052,10 +6928,11 @@ class PrologueScene extends Phaser.Scene {
   private showExportCode(): void {
     const code = encodeSave(this.state());
     navigator.clipboard?.writeText(code).catch(() => undefined);
-    this.showDialog(
+    this.showNotes(
       '存档迁移码',
-      `${code}\n\n已经尝试复制到剪贴板。复制失败也没事，这里整段就是存档。`,
+      '已尝试复制到剪贴板，也可以选中上面的完整存档码手动复制。',
       [{ label: '收起', action: () => this.closeModal(true) }],
+      code,
     );
   }
 
@@ -7072,12 +6949,72 @@ class PrologueScene extends Phaser.Scene {
     }
   }
 
-  private showDialog(
+  // The journal and save code can grow without bound. Give them native
+  // scrolling and selection while keeping the same scene/choice lifecycle.
+  private showNotes(
     title: string,
     body: string,
     choices: DialogChoice[],
-    speaker: SpeakerId = 'system',
+    code?: string,
   ): void {
+    const dialog = document.querySelector<HTMLDialogElement>('.yrpg-notes')!;
+    const article = dialog.querySelector('article')!;
+    const footer = dialog.querySelector('footer')!;
+    const modal = this.beginDialog(title, code ? `${code}\n\n${body}` : body, choices);
+    modal.setData('reopen', () => this.showNotes(title, body, choices, code));
+    dialog.querySelector('h2')!.textContent = title;
+    article.replaceChildren();
+    if (code) {
+      const field = document.createElement('textarea');
+      field.readOnly = true;
+      field.setAttribute('aria-label', title);
+      field.value = code;
+      field.onfocus = () => field.select();
+      article.append(field);
+    }
+    for (const block of body.split('\n\n')) {
+      const section = document.createElement('section');
+      for (const line of block.split('\n')) {
+        const row = document.createElement('p');
+        const divider = line.indexOf('：');
+        if (divider > 0 && divider <= 5) {
+          const label = document.createElement('b');
+          label.textContent = line.slice(0, divider + 1);
+          row.append(label, line.slice(divider + 1));
+        } else {
+          row.textContent = line;
+        }
+        section.append(row);
+      }
+      article.append(section);
+    }
+    footer.replaceChildren(...choices.map((choice, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice.label;
+      button.onclick = () => this.chooseDialog(index);
+      return button;
+    }));
+    dialog.onkeydown = (event) => event.stopPropagation();
+    dialog.oncancel = (event) => {
+      event.preventDefault();
+      this.closeModal();
+    };
+    modal.once('destroy', () => {
+      dialog.close();
+      article.replaceChildren();
+      footer.replaceChildren();
+    });
+    dialog.showModal();
+    article.scrollTop = 0;
+    footer.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  private beginDialog(
+    title: string,
+    body: string,
+    choices: DialogChoice[],
+  ): Phaser.GameObjects.Container {
     this.setTouchBridgeHidden(true);
     this.modal?.destroy();
     this.modalBlocking = false;
@@ -7087,6 +7024,19 @@ class PrologueScene extends Phaser.Scene {
     this.modalTitle = title;
     this.modalBody = body;
     this.modalChoices = choices;
+    this.modalManagementHint = undefined;
+    this.modal = this.add.container(0, 0).setDepth(500).setScrollFactor(0);
+    return this.modal;
+  }
+
+  private showDialog(
+    title: string,
+    body: string,
+    choices: DialogChoice[],
+    speaker: SpeakerId = 'system',
+  ): void {
+    const c = this.beginDialog(title, body, choices);
+    c.setData('reopen', () => this.showDialog(title, body, choices, speaker));
     const w = this.scale.width;
     const h = this.scale.height;
     const mobile = this.isPortrait();
@@ -7095,18 +7045,17 @@ class PrologueScene extends Phaser.Scene {
       ? dialogManagementHint(title, this.state(), choices)
       : undefined;
     this.modalManagementHint = managementHint;
-    const boxW = Math.min(w - 32, mobile ? 430 : 720);
-    const forecastBoxH = mobile
-      ? choices.length >= 3
-        ? 650
-        : 552
-      : choices.length >= 3
-        ? 560
-        : 486;
-    const boxH = Math.min(h - 64, hasForecast ? forecastBoxH : mobile ? 460 : 380);
+    const boxW = Math.min(w - 32, mobile ? 430 : hasForecast ? 820 : 720);
+    const choiceH = hasForecast ? 92 : 40;
+    const choiceGap = 8;
+    const actionsH = choices.length * (choiceH + choiceGap) - choiceGap;
+    const longBody = body.length > 100 || body.includes('\n');
+    const contentH = hasForecast
+      ? (mobile ? 326 : 216)
+      : (longBody ? 310 : 248);
+    const boxH = Math.min(h - 32, contentH + actionsH);
     const x = (w - boxW) / 2;
     const y = (h - boxH) / 2;
-    const c = this.add.container(0, 0).setDepth(500).setScrollFactor(0);
     c.add(this.add.rectangle(0, 0, w, h, 0x020808, 0.62).setOrigin(0, 0));
     c.add(
       this.add
@@ -7114,21 +7063,20 @@ class PrologueScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setStrokeStyle(2, 0xffdf86, 0.86),
     );
-    const portraitW = mobile ? 88 : 124;
+    const portraitW = hasForecast ? 110 : 124;
     const textX = mobile ? x + 22 : x + portraitW + 42;
     const textW = mobile ? boxW - 44 : boxW - portraitW - 64;
     if (!mobile)
-      c.add(this.drawDialogSpeaker(x + 22, y + 26, portraitW, speaker));
-    c.add(
-      this.add
-        .text(
-          textX,
-          y + 20,
-          wrapCjk(title, mobile ? 14 : 20),
-          textStyle(mobile ? 21 : 25, '#ffe6a8', '950'),
-        )
-        .setWordWrapWidth(textW),
+      c.add(this.drawDialogSpeaker(x + 22, y + 22, portraitW, speaker, hasForecast));
+    const titleSize = mobile ? 19 : 25;
+    const heading = this.add.text(
+      textX,
+      y + (mobile ? 16 : 20),
+      wrapCjk(title, Math.floor(textW / titleSize)),
+      textStyle(titleSize, '#ffe6a8', '950'),
     );
+    fitText(heading, textW, mobile ? 46 : 34, titleSize, mobile ? 16 : 20);
+    c.add(heading);
     if (mobile) {
       const profile = SPEAKERS[speaker];
       c.add(
@@ -7142,9 +7090,7 @@ class PrologueScene extends Phaser.Scene {
           .setWordWrapWidth(textW),
       );
     }
-    const choiceH = hasForecast ? (mobile ? 92 : 92) : 40;
-    const choiceGap = hasForecast ? 8 : 8;
-    const buttonY = y + boxH - choices.length * (choiceH + choiceGap) + choiceGap - 18;
+    const buttonY = y + boxH - actionsH - 18;
     const hintY = y + (mobile ? 92 : 58);
     if (managementHint) {
       c.add(
@@ -7159,21 +7105,23 @@ class PrologueScene extends Phaser.Scene {
         ),
       );
     }
-    const bodyY = y + (mobile ? (managementHint ? 142 : 94) : managementHint ? 104 : 86);
+    const bodyY = managementHint ? hintY + (mobile ? 50 : 46) : y + (mobile ? 94 : 72);
+    const size = mobile ? 14 : 15;
+    const lines = hasForecast || mobile ? body.replace(/\n\n/g, '\n') : body;
     const bodyText = this.add
       .text(
         textX,
         bodyY,
-        wrapCjk(body, mobile ? 22 : 40),
-        textStyle(mobile ? 13 : 15, '#f4f1d9', '850'),
+        wrapCjk(lines, Math.floor(textW / size) - 1),
+        textStyle(size, '#f4f1d9', '850'),
       )
-      .setLineSpacing(7)
+      .setLineSpacing(hasForecast ? 3 : 5)
       .setWordWrapWidth(textW);
     fitText(
       bodyText,
       textW,
-      Math.max(managementHint ? 38 : 72, buttonY - bodyY - 14),
-      mobile ? 13 : 15,
+      buttonY - bodyY - 12,
+      size,
       mobile ? 10 : 11,
     );
     c.add(bodyText);
@@ -7197,7 +7145,7 @@ class PrologueScene extends Phaser.Scene {
         makeButton(
           this,
           x + 22,
-          buttonY + index * 48,
+          buttonY + index * (choiceH + choiceGap),
           boxW - 44,
           40,
           choice.detail ? `${choice.label} | ${choice.detail}` : choice.label,
@@ -7207,7 +7155,6 @@ class PrologueScene extends Phaser.Scene {
         ),
       );
     });
-    this.modal = c;
   }
 
   private drawDialogSpeaker(
@@ -7215,12 +7162,13 @@ class PrologueScene extends Phaser.Scene {
     y: number,
     size: number,
     speaker: SpeakerId,
+    compact = false,
   ): Phaser.GameObjects.Container {
     const profile = SPEAKERS[speaker];
     const c = this.add.container(x, y);
     c.add(
       this.add
-        .rectangle(0, 0, size, size + 58, 0x0b2022, 1)
+        .rectangle(0, 0, size, compact ? size : size + 58, 0x0b2022, 1)
         .setOrigin(0, 0)
         .setStrokeStyle(2, profile.color, 0.9),
     );
@@ -7235,6 +7183,7 @@ class PrologueScene extends Phaser.Scene {
       sprite.setScale(Math.min((size - 10) / 128, (size - 8) / 160));
       c.add(sprite);
     }
+    if (compact) return c;
     c.add(
       this.add
         .text(size / 2, size + 10, profile.name, textStyle(13, '#fff8dc', '950'))
@@ -7576,6 +7525,9 @@ class PrologueScene extends Phaser.Scene {
             scrollY: Math.round(this.cameras.main.scrollY),
           },
           canvas: { width: this.scale.width, height: this.scale.height },
+          desktopMap: state.mode === 'map' && !this.isPortrait()
+            ? desktopMapLayout(this.scale)
+            : null,
         };
       },
       reset: () => {
@@ -7647,18 +7599,40 @@ class PrologueScene extends Phaser.Scene {
   }
 }
 
-function getInitialGameSize(): { width: number; height: number } {
+// World positions and save data stay in the original 960×650 coordinate space.
+function desktopMapLayout({ width, height }: { width: number; height: number }) {
+  const sideW = clamp(Math.round(width * 0.265), 340, 400);
+  const side = new Phaser.Geom.Rectangle(width - sideW - 24, 92, sideW, height - 172);
+  const floor = new Phaser.Geom.Rectangle(24, side.y, side.left - 44, side.height);
+  return {
+    floor,
+    side,
+    originX: Math.round(floor.centerX - GAME_W / 2),
+    originY: Math.round(floor.centerY - 350),
+  };
+}
+
+function getInitialGameSize(mode?: Mode): { width: number; height: number } {
   if (window.innerWidth <= 720 && window.innerHeight > window.innerWidth) {
     return {
       width: Math.max(360, Math.min(540, window.innerWidth)),
       height: Math.max(640, Math.min(960, window.innerHeight)),
     };
   }
+  if (mode === 'map') {
+    const ratio = window.innerWidth / window.innerHeight;
+    return {
+      width: clamp(Math.round(720 * ratio), 1280, 1680),
+      height: clamp(Math.round(1280 / ratio), 720, 800),
+    };
+  }
   return { width: GAME_W, height: GAME_H };
 }
 
-function getRenderResolution(): number {
-  return Math.max(1, Math.min(2.5, window.devicePixelRatio || 1));
+function getRenderResolution({ width, height } = getInitialGameSize()): number {
+  const fit = Math.min(window.innerWidth / width, window.innerHeight / height);
+  // Integer zoom keeps the camera pixel-aligned on high-DPI displays.
+  return clamp(Math.ceil(fit * (window.devicePixelRatio || 1)), 1, Math.min(4, Math.ceil(3840 / width)));
 }
 
 function createTouchControls(
@@ -8744,7 +8718,7 @@ function addBoPortrait(
   );
   c.add(scene.add.ellipse(w / 2, h - 20, w * 0.5, 16, 0x000000, 0.22));
   const sprite = scene.add.sprite(w / 2, h / 2 + 12, 'boPortraits', frame);
-  sprite.setScale(Math.min((w - 14) / BO_PORTRAIT_W, (h - 16) / BO_PORTRAIT_H));
+  sprite.setScale(Math.min((w - 14) / BO_PORTRAIT_W, (h - 32) / BO_PORTRAIT_H));
   c.add(sprite);
   c.add(
     scene.add
@@ -8770,6 +8744,19 @@ function textStyle(
     padding: backgroundColor ? { x: 5, y: 3 } : undefined,
     resolution: getRenderResolution(),
   };
+}
+
+function setScreenHitArea(
+  control: Phaser.GameObjects.Container,
+  width: number,
+  height: number,
+): void {
+  // Fixed controls draw from (0, 0). Giving the container a size would shift
+  // its input origin by half that size, and the map scroll must not move it.
+  control.setScrollFactor(0).setInteractive(
+    new Phaser.Geom.Rectangle(0, 0, width, height),
+    Phaser.Geom.Rectangle.Contains,
+  );
 }
 
 function makeChoiceCard(
@@ -8804,9 +8791,11 @@ function makeChoiceCard(
       textStyle(10, '#102526', '950', colorTextBg(color)),
     )
     .setOrigin(0, 0);
+  const titleX = 26 + route.width;
+  const titleW = w - titleX - (!mobile && choice.detail ? 186 : 12);
   const title = scene.add
-    .text(mobile ? 86 : 94, 8, `博哥说：${speechLine}`, textStyle(mobile ? 12 : 14, '#ffe6a8', '950'))
-    .setWordWrapWidth(w - (mobile ? 104 : 112));
+    .text(titleX, 8, `博哥说：${speechLine}`, textStyle(mobile ? 12 : 14, '#ffe6a8', '950'))
+    .setWordWrapWidth(titleW);
   const gain = scene.add
     .text(
       18,
@@ -8831,6 +8820,7 @@ function makeChoiceCard(
       textStyle(mobile ? 9 : 10, '#9ee8d1', '850'),
     )
     .setWordWrapWidth(w - 36);
+  c.add([bg, stripe, route, title, gain, risk, final]);
   if (!mobile && choice.detail) {
     const detail = scene.add
       .text(w - 14, 10, choice.detail, textStyle(10, '#9ee8d1', '900'))
@@ -8839,15 +8829,11 @@ function makeChoiceCard(
       .setAlign('right');
     c.add(detail);
   }
-  fitText(title, w - (mobile ? 104 : 112), mobile ? 20 : 22, mobile ? 12 : 14, 9);
+  fitText(title, titleW, mobile ? 20 : 22, mobile ? 12 : 14, 9);
   fitText(gain, mobile ? w - 36 : Math.floor((w - 42) / 2), mobile ? 17 : 24, mobile ? 9 : 10, 8);
   fitText(risk, mobile ? w - 36 : Math.floor(w / 2) - 24, mobile ? 17 : 24, mobile ? 9 : 10, 8);
   fitText(final, w - 36, mobile ? 16 : 18, mobile ? 9 : 10, 8);
-  c.add([bg, stripe, route, title, gain, risk, final]);
-  c.setSize(w, h).setInteractive(
-    new Phaser.Geom.Rectangle(0, 0, w, h),
-    Phaser.Geom.Rectangle.Contains,
-  );
+  setScreenHitArea(c, w, h);
   c.on('pointerover', () => c.setScale(1.01));
   c.on('pointerout', () => c.setScale(1));
   c.on('pointerdown', () => {
@@ -9106,10 +9092,7 @@ function makeButton(
     .setWordWrapWidth(w - 12);
   fitText(text, w - 12, h - 8, fontSize, 8);
   c.add([bg, text]);
-  c.setSize(w, h).setInteractive(
-    new Phaser.Geom.Rectangle(0, 0, w, h),
-    Phaser.Geom.Rectangle.Contains,
-  );
+  setScreenHitArea(c, w, h);
   c.on('pointerdown', () => {
     scene.tweens.add({ targets: c, scaleX: 0.97, scaleY: 0.97, yoyo: true, duration: 70 });
     onClick();
@@ -10447,24 +10430,8 @@ function boThoughtLine(state: PrologueState): string {
   return '收工要看还剩什么。';
 }
 
-function boThoughtPlacement(state: PrologueState): { x: number; y: number; tailX: number } {
-  const actor = ACTORS.find((item) => item.beat === state.beat);
-  let offsetX = state.player.x < GAME_W / 2 ? 118 : -118;
-  let offsetY = -72;
-  if (actor) {
-    const nearActor =
-      Phaser.Math.Distance.Between(state.player.x, state.player.y, actor.x, actor.y) < 190;
-    offsetX = state.player.x <= actor.x ? -122 : 122;
-    offsetY = nearActor ? -58 : -72;
-  }
-  if (state.beat === 'wake') {
-    offsetX = state.player.x < 260 ? 120 : -120;
-    offsetY = -64;
-  }
-  const x = clamp(state.player.x + offsetX, 112, GAME_W - 112);
-  const y = clamp(state.player.y + offsetY, 142, WORLD_H - 82);
-  const tailX = clamp(state.player.x - x, -70, 70);
-  return { x, y, tailX };
+function boThoughtPlacement(width: number): { x: number; y: number } {
+  return { x: width - 260, y: 36 };
 }
 
 function actorLine(actor: ActorDefinition, state: PrologueState): string {
