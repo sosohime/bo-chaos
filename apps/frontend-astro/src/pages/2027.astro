@@ -924,62 +924,51 @@ const structuredData = {
         }
       };
 
-      const enterLandscapeMode = async (autoPlay = false) => {
+      const enterLandscapeMode = (autoPlay = false) => {
         updateViewportVars();
         if (errorOverlay) errorOverlay.hidden = true;
 
-        // Try native Fullscreen + ScreenOrientation lock first when available on real devices.
-        let lockedNatively = false;
-        const canNativeFullscreen =
-          typeof stage.requestFullscreen === 'function' &&
-          document.fullscreenEnabled !== false;
+        // Immediately enter theater mode synchronously so iOS Safari, WeChat,
+        // and embedded webviews never block on Fullscreen/Orientation promises.
+        orientationMode = isPortraitViewport()
+          ? 'landscape-rotated'
+          : 'landscape-fit';
+        syncModeUI();
+
+        if (autoPlay && video.paused) {
+          if (bigPlayBtn) bigPlayBtn.hidden = true;
+          void video.play().catch(() => {});
+        }
+
+        // Progressive enhancement on touch devices that support native orientation lock:
+        // if physical orientation locks to landscape, handleViewportChange seamlessly
+        // drops CSS 90deg rotation and switches to landscape-fit.
         const orientationApi = screen.orientation as ScreenOrientation & {
           lock?: (orientation: string) => Promise<void>;
           unlock?: () => void;
         };
-
         if (
-          canNativeFullscreen &&
+          navigator.maxTouchPoints > 0 &&
           isPortraitViewport() &&
-          orientationApi?.lock
+          typeof stage.requestFullscreen === 'function' &&
+          document.fullscreenEnabled !== false &&
+          typeof orientationApi?.lock === 'function'
         ) {
-          try {
-            await stage.requestFullscreen();
-            try {
-              await orientationApi.lock('landscape');
-              lockedNatively = true;
-            } catch {
-              // Orientation lock rejected (e.g. desktop emulation or browser policy):
-              // exit fullscreen so our CSS 90deg rotation cleanly fills portrait viewport.
+          void stage
+            .requestFullscreen()
+            .then(() => orientationApi.lock?.('landscape'))
+            .catch(() => {
               if (document.fullscreenElement === stage) {
-                await document.exitFullscreen().catch(() => {});
+                void document.exitFullscreen().catch(() => {});
               }
-            }
-          } catch {
-            /* Fall back to CSS theater mode below. */
-          }
-        } else if (canNativeFullscreen && !isPortraitViewport()) {
-          try {
-            await stage.requestFullscreen();
-            lockedNatively = true;
-          } catch {
-            /* Fall back to fixed full-viewport landscape fit. */
-          }
-        }
-
-        if (lockedNatively || !isPortraitViewport()) {
-          orientationMode = 'landscape-fit';
-        } else {
-          orientationMode = 'landscape-rotated';
-        }
-        syncModeUI();
-
-        if (autoPlay && video.paused) {
-          void video.play().catch(() => {});
+            });
         }
       };
 
-      const exitLandscapeMode = async () => {
+      const exitLandscapeMode = () => {
+        orientationMode = 'portrait';
+        syncModeUI();
+
         const orientationApi = screen.orientation as ScreenOrientation & {
           unlock?: () => void;
         };
@@ -989,19 +978,13 @@ const structuredData = {
           /* Ignore unsupported unlock. */
         }
         if (document.fullscreenElement) {
-          try {
-            await document.exitFullscreen();
-          } catch {
-            /* Ignore exit errors. */
-          }
+          void document.exitFullscreen().catch(() => {});
         }
-        orientationMode = 'portrait';
-        syncModeUI();
       };
 
       const openNativeFullscreen = async () => {
         if (orientationMode !== 'portrait') {
-          await exitLandscapeMode();
+          exitLandscapeMode();
         }
         if (typeof video.webkitEnterFullscreen === 'function') {
           try {
@@ -1015,7 +998,7 @@ const structuredData = {
           try {
             await video.requestFullscreen();
           } catch {
-            void enterLandscapeMode(false);
+            enterLandscapeMode(false);
           }
         }
       };
@@ -2365,12 +2348,15 @@ const structuredData = {
       padding: 4px 9px;
       font-size: 12px;
     }
+    .stage-big-play {
+      padding-bottom: 44px;
+    }
     .big-play-ring {
-      width: 56px;
-      height: 56px;
+      width: 52px;
+      height: 52px;
     }
     .big-play-label {
-      font-size: 12px;
+      display: none;
     }
     .lyrics-card {
       max-height: 360px;
