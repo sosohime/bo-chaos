@@ -132,13 +132,37 @@ const structuredData = {
         </p>
       </div>
       <div class="hub-actions">
-        <a class="button" href={sitePath('/bo/yuanbo-game/')}>
-          玩《袁博の极限售后》
+        <a class="button" href={sitePath('/2027/')}>
+          看 2027 贺岁 MV
           <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
         </a>
-        <a class="button secondary" href={sitePath('/bo/')}> 去催博哥退休 </a>
+        <a class="button secondary" href={sitePath('/bo/yuanbo-game/')}>
+          玩《袁博の极限售后》
+        </a>
       </div>
     </section>
+
+    <a class="ny27-feature" href={sitePath('/2027/')}>
+      <img
+        src={sitePath('/2027/four-corners-small.webp')}
+        width="768"
+        height="432"
+        alt="2027 博哥贺岁曲四人版画面预览"
+        decoding="async"
+      />
+      <div class="ny27-feature-body">
+        <span class="badge ny27-badge">2027 迎新</span>
+        <h2>必须必须了！2027 博哥彻底无敌</h2>
+        <p>
+          给博哥做的 2027 跨年贺岁曲 MV，有四人版、纯歌词版和
+          MP3，手机横竖屏都能切。
+        </p>
+        <span class="text-link">
+          去 2027 迎新页
+          <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+        </span>
+      </div>
+    </a>
 
     <section class="section" aria-labelledby="games-title">
       <div class="section-head">
@@ -307,6 +331,58 @@ const structuredData = {
     display: flex;
     flex-wrap: nowrap;
     gap: 10px;
+  }
+
+  .ny27-feature {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(200, 30, 30, 0.28);
+    background: linear-gradient(
+      135deg,
+      rgba(200, 30, 30, 0.08) 0%,
+      var(--surface) 55%,
+      var(--soft) 100%
+    );
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .ny27-feature:hover {
+    border-color: #c81e1e;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(200, 30, 30, 0.12);
+    color: inherit;
+  }
+  .ny27-feature img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .ny27-badge {
+    background: #c81e1e;
+    color: #fff;
+  }
+  .ny27-feature-body h2 {
+    margin-top: 10px;
+    font-size: 20px;
+    line-height: 1.38;
+    color: var(--ink);
+  }
+  .ny27-feature-body p {
+    margin: 8px 0 12px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--muted);
   }
 
   .games-grid {
@@ -482,7 +558,8 @@ const structuredData = {
     }
     .games-grid,
     .tools-grid,
-    .friends-grid {
+    .friends-grid,
+    .ny27-feature {
       grid-template-columns: 1fr;
     }
   }

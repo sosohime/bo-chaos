@@ -4,7 +4,7 @@ import { sitePath } from '../../lib/site-paths';
 import '../../styles/editorial.css';
 
 interface Props {
-  active?: 'news' | 'retire' | 'bofans' | 'profile';
+  active?: 'news' | 'newyear2027' | 'retire' | 'bofans' | 'profile';
   updated?: string;
 }
 
@@ -23,6 +23,12 @@ const { active = 'news', updated } = Astro.props;
       <nav class="main-nav" aria-label="主导航">
         <a href="/" aria-current={active === 'news' ? 'page' : undefined}
           >博新闻</a
+        >
+        <a
+          class="nav-festive"
+          href={sitePath('/2027/')}
+          aria-current={active === 'newyear2027' ? 'page' : undefined}
+          >2027 迎新</a
         >
         <a
           href={sitePath('/bo/')}
@@ -69,6 +75,7 @@ const { active = 'news', updated } = Astro.props;
       </div>
       <div class="footer-links">
         <a href="/">博新闻</a>
+        <a href={sitePath('/2027/')}>2027 迎新</a>
         <a href={sitePath('/bo/')}>博退休</a>
         <a href={sitePath('/bofans/')}>博Fans 广场</a>
         <a href={sitePath('/yuanbo/')}>关于袁博</a>

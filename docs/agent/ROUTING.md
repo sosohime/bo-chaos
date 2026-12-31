@@ -24,7 +24,7 @@ Use this file to locate the right code area before broad search.
 
 ## Routing Rules
 
-- Bo news, BoFans playground hub (`/bofans/`), source records, RSS and public editorial redesign: start in `apps/frontend-astro/src/data/news.ts`, `src/components/editorial/`, `src/pages/bofans.astro`, and `src/pages/news/[slug].astro`. Bo countdown behavior lives in `src/lib/retirement.ts` and `src/components/editorial/RetirementClock.astro`; other countdown pages retain their existing component.
+- Bo news, 2027 New Year landing page (`/2027/`), BoFans playground hub (`/bofans/`), source records, RSS and public editorial redesign: start in `apps/frontend-astro/src/data/news.ts`, `src/data/newyear2027.ts`, `src/components/editorial/`, `src/pages/2027.astro`, `src/pages/bofans.astro`, and `src/pages/news/[slug].astro`. Bo countdown behavior lives in `src/lib/retirement.ts` and `src/components/editorial/RetirementClock.astro`; other countdown pages retain their existing component.
 
 - Prefer the narrow app/package from the table before running wide searches.
 - If changing an API, inspect both caller and server endpoint.

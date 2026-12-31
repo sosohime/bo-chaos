@@ -3,6 +3,7 @@ import { contentUpdated, editorialRecords } from '../data/news';
 
 const publicUrls: { url: string; lastModified?: string }[] = [
   { url: `${SITE_ORIGIN}/`, lastModified: contentUpdated },
+  { url: siteUrl('/2027/'), lastModified: '2026-12-31' },
   { url: siteUrl('/bo/'), lastModified: contentUpdated },
   { url: siteUrl('/bofans/'), lastModified: contentUpdated },
   { url: siteUrl('/yuanbo/'), lastModified: contentUpdated },

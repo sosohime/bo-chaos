@@ -1,0 +1,2413 @@
+---
+import {
+  ArrowRight,
+  Copy,
+  Check,
+  Maximize,
+  Minimize,
+  RotateCw,
+  Smartphone,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Music,
+  Download,
+  Sparkles,
+  Film,
+  RefreshCw,
+} from 'lucide-react';
+import Layout from '../layouts/Layout.astro';
+import SiteShell from '../components/editorial/SiteShell.astro';
+import RetirementClock from '../components/editorial/RetirementClock.astro';
+import {
+  NEWYEAR_2027_AUDIO_URL,
+  NEWYEAR_2027_BLESSING,
+  NEWYEAR_2027_UPDATED,
+  formatMediaTime,
+  getNewYearCast,
+  getNewYearCuts,
+  newYearChapters,
+  newYearLyrics,
+} from '../data/newyear2027';
+import { SITE_ORIGIN, sitePath, siteUrl } from '../lib/site-paths';
+
+const cuts = getNewYearCuts();
+const defaultCut = cuts[0];
+const cast = getNewYearCast();
+
+const title = '2027 迎新｜必须必须了！博哥贺岁曲 MV · 博Fans';
+const description =
+  '2027 博哥跨年贺岁曲《必须必须了！2027 博哥彻底无敌》完整 MV，支持手机横竖屏切换、四人版和纯歌词版、720P/1080P 清晰度切换与同步歌词跳转。';
+const canonicalUrl = siteUrl('/2027/');
+const profileUrl = siteUrl('/yuanbo/');
+
+const playerBootstrap = {
+  cuts,
+  lyrics: newYearLyrics.map((cue) => ({
+    id: cue.id,
+    start: cue.start,
+    end: cue.end,
+    text: cue.text,
+  })),
+  blessing: NEWYEAR_2027_BLESSING,
+};
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_ORIGIN}/#website`,
+      url: `${SITE_ORIGIN}/`,
+      name: '博新闻',
+      alternateName: ['博Fans', 'BoFans'],
+      inLanguage: 'zh-CN',
+    },
+    {
+      '@type': 'Person',
+      '@id': `${profileUrl}#person`,
+      url: profileUrl,
+      name: '袁博',
+      alternateName: ['腾讯云袁博'],
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonicalUrl}#webpage`,
+      url: canonicalUrl,
+      name: title,
+      description,
+      inLanguage: 'zh-CN',
+      dateModified: NEWYEAR_2027_UPDATED,
+      isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+      about: { '@id': `${profileUrl}#person` },
+    },
+    {
+      '@type': 'VideoObject',
+      '@id': `${canonicalUrl}#video`,
+      name: '必须必须了！2027 博哥彻底无敌（博Fans 跨年贺岁曲 MV）',
+      description,
+      thumbnailUrl: [
+        siteUrl('/2027/four-corners.webp'),
+        siteUrl('/2027/cover.webp'),
+      ],
+      uploadDate: NEWYEAR_2027_UPDATED,
+      duration: 'PT3M0S',
+      contentUrl: `${SITE_ORIGIN}${defaultCut.sources['720p']}`,
+      inLanguage: 'zh-CN',
+    },
+  ],
+};
+---
+
+<Layout
+  {title}
+  {description}
+  {canonicalUrl}
+  {structuredData}
+  editorial
+  siteName="博Fans"
+  image={siteUrl('/2027/cover.webp')}
+>
+  <SiteShell active="newyear2027" updated={NEWYEAR_2027_UPDATED}>
+    <div class="ny27">
+      <section class="ny-hero" aria-labelledby="ny27-title">
+        <div class="ny-hero-copy">
+          <div class="ny-kicker">
+            <span class="festive-badge">
+              <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
+              2027 迎新
+            </span>
+            <span class="year-pill num">2026 → 2027</span>
+            <span class="meta">博哥跨年贺岁曲 MV</span>
+          </div>
+          <h1 id="ny27-title">必须必须了！2027 博哥彻底无敌</h1>
+          <p class="ny-lead">
+            2026
+            总算熬完了，给博哥整了首跨年贺岁曲。手机竖着看能点歌词跳转，点一下按钮就能切横屏。
+          </p>
+        </div>
+
+        <div class="ny-hero-actions">
+          <button
+            type="button"
+            class="button festive-btn"
+            data-hero-landscape-btn
+          >
+            <RotateCw size={15} strokeWidth={2} aria-hidden="true" />
+            横屏看 MV
+          </button>
+          <button type="button" class="button secondary" data-copy-blessing-btn>
+            <span class="btn-icon-copy" aria-hidden="true">
+              <Copy size={15} strokeWidth={1.8} />
+            </span>
+            <span class="btn-icon-done" aria-hidden="true" hidden>
+              <Check size={15} strokeWidth={2} />
+            </span>
+            <span data-copy-blessing-label>复制发群里</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="ny-theater" aria-label="2027 贺岁曲 MV 播放器与同步歌词">
+        <div class="player-card">
+          <div
+            class="player-stage"
+            data-player-stage
+            data-orientation-mode="portrait"
+            data-controls-visible="true"
+            data-playing="false"
+          >
+            <video
+              data-mv-video
+              class="mv-video"
+              src={defaultCut.sources['720p']}
+              poster={defaultCut.poster}
+              playsinline
+              webkit-playsinline="true"
+              x5-playsinline="true"
+              x5-video-player-type="h5-page"
+              preload="metadata"
+              controls
+            >
+              你的浏览器暂不支持 HTML5 视频播放，可以直接下载下方 MP3
+              或视频文件观看。
+            </video>
+
+            <button
+              type="button"
+              class="stage-big-play"
+              data-big-play-btn
+              aria-label="开始播放 2027 博哥贺岁曲 MV"
+            >
+              <span class="big-play-ring">
+                <Play
+                  size={28}
+                  strokeWidth={2.2}
+                  fill="currentColor"
+                  aria-hidden="true"
+                />
+              </span>
+              <span class="big-play-label">开看（03:00）</span>
+            </button>
+
+            <button
+              type="button"
+              class="stage-quick-rotate"
+              data-stage-rotate-btn
+              aria-label="切换横屏观看"
+              title="切换横屏观看"
+            >
+              <RotateCw size={14} strokeWidth={2} aria-hidden="true" />
+              <span>横屏</span>
+            </button>
+
+            <div
+              class="stage-status"
+              data-player-status
+              hidden
+              role="status"
+              aria-live="polite"
+            >
+              正在缓冲视频…
+            </div>
+
+            <div class="stage-error" data-player-error hidden role="alert">
+              <p data-player-error-text>视频加载失败，请检查网络后重试。</p>
+              <button type="button" class="button festive-btn" data-retry-btn>
+                <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+                重新加载
+              </button>
+            </div>
+
+            <div class="theater-hud" data-theater-hud aria-hidden="true">
+              <div class="hud-top">
+                <div class="hud-title-wrap">
+                  <span class="hud-badge">2027 迎新</span>
+                  <span class="hud-title">必须必须了！2027 博哥彻底无敌</span>
+                </div>
+                <div class="hud-top-actions">
+                  <button type="button" class="hud-pill" data-hud-cut-toggle>
+                    四人版
+                  </button>
+                  <button
+                    type="button"
+                    class="hud-pill num"
+                    data-hud-quality-toggle
+                  >
+                    720P
+                  </button>
+                  <button
+                    type="button"
+                    class="hud-pill hud-exit"
+                    data-exit-landscape-btn
+                    aria-label="退出横屏切回竖屏"
+                  >
+                    <Minimize size={14} strokeWidth={2} aria-hidden="true" />
+                    切回竖屏
+                  </button>
+                </div>
+              </div>
+
+              <div class="hud-lyric" data-theater-lyric hidden></div>
+
+              <div class="hud-bottom">
+                <button
+                  type="button"
+                  class="hud-icon-btn"
+                  data-hud-play-btn
+                  aria-label="播放或暂停"
+                >
+                  <span data-hud-icon-play>
+                    <Play
+                      size={18}
+                      strokeWidth={2}
+                      fill="currentColor"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span data-hud-icon-pause hidden>
+                    <Pause
+                      size={18}
+                      strokeWidth={2}
+                      fill="currentColor"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+
+                <span class="hud-time num" data-hud-current>00:00</span>
+
+                <div
+                  class="hud-scrub"
+                  data-hud-scrub
+                  role="slider"
+                  tabindex="0"
+                  aria-label="视频播放进度"
+                  aria-valuemin="0"
+                  aria-valuemax="180"
+                  aria-valuenow="0"
+                >
+                  <div class="hud-scrub-track">
+                    <div class="hud-scrub-fill" data-hud-fill></div>
+                    <div class="hud-scrub-thumb" data-hud-thumb></div>
+                  </div>
+                </div>
+
+                <span class="hud-time num" data-hud-duration>03:00</span>
+
+                <button
+                  type="button"
+                  class="hud-icon-btn"
+                  data-hud-mute-btn
+                  aria-label="静音或取消静音"
+                >
+                  <span data-hud-icon-vol>
+                    <Volume2 size={17} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <span data-hud-icon-muted hidden>
+                    <VolumeX size={17} strokeWidth={2} aria-hidden="true" />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  class="hud-icon-btn"
+                  data-hud-native-fs-btn
+                  aria-label="系统原生全屏"
+                  title="系统原生全屏"
+                >
+                  <Maximize size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-dock">
+            <div class="dock-row dock-orientation">
+              <div
+                class="orientation-group"
+                role="group"
+                aria-label="横竖屏观看模式"
+              >
+                <span class="dock-label">
+                  <Smartphone size={14} strokeWidth={1.9} aria-hidden="true" />
+                  横竖屏
+                </span>
+                <div class="segmented">
+                  <button
+                    type="button"
+                    class="seg-btn is-active"
+                    data-mode-btn="portrait"
+                    aria-pressed="true"
+                  >
+                    竖屏
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn"
+                    data-mode-btn="landscape"
+                    aria-pressed="false"
+                  >
+                    <RotateCw size={13} strokeWidth={2} aria-hidden="true" />
+                    横屏
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="dock-chip"
+                  data-native-fs-btn
+                  title="用系统自带播放器全屏"
+                >
+                  <Maximize size={13} strokeWidth={2} aria-hidden="true" />
+                  系统全屏
+                </button>
+              </div>
+              <p class="orientation-hint" data-orientation-hint>
+                点「横屏」可以直接转过来全屏看，手机横着拿也会自动切
+              </p>
+            </div>
+
+            <div class="dock-row dock-streams">
+              <div class="stream-group" role="group" aria-label="视频版本切换">
+                <span class="dock-label">
+                  <Film size={14} strokeWidth={1.9} aria-hidden="true" />
+                  版本
+                </span>
+                <div class="segmented">
+                  {
+                    cuts.map((cut, index) => (
+                      <button
+                        type="button"
+                        class:list={['seg-btn', { 'is-active': index === 0 }]}
+                        data-cut-btn={cut.id}
+                        aria-pressed={index === 0 ? 'true' : 'false'}
+                      >
+                        {cut.label}
+                        <span class="seg-tag">{cut.badge}</span>
+                      </button>
+                    ))
+                  }
+                </div>
+              </div>
+
+              <div
+                class="stream-group"
+                role="group"
+                aria-label="视频清晰度切换"
+              >
+                <span class="dock-label">清晰度</span>
+                <div class="segmented">
+                  <button
+                    type="button"
+                    class="seg-btn is-active num"
+                    data-quality-btn="720p"
+                    aria-pressed="true"
+                  >
+                    720P 流畅
+                  </button>
+                  <button
+                    type="button"
+                    class="seg-btn num"
+                    data-quality-btn="1080p"
+                    aria-pressed="false"
+                  >
+                    1080P 高清
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <p class="stream-note" data-stream-note>
+              四人版 · 720P（33 MB · 省流）— {defaultCut.summary}
+            </p>
+
+            <div class="chapters-bar" aria-label="快速跳转章节">
+              <span class="chapters-label">直接跳</span>
+              <div class="chapters-scroll">
+                {
+                  newYearChapters.map((chapter) => (
+                    <button
+                      type="button"
+                      class="chapter-chip"
+                      data-chapter-time={chapter.time}
+                    >
+                      <span class="num chapter-time">{chapter.tag}</span>
+                      <span>{chapter.label}</span>
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+
+            <div class="audio-strip">
+              <div class="audio-head">
+                <span class="audio-title">
+                  <Music size={15} strokeWidth={2} aria-hidden="true" />
+                  只听歌（MP3 · 6.9 MB）
+                </span>
+                <a
+                  class="text-link audio-dl"
+                  href={NEWYEAR_2027_AUDIO_URL}
+                  download="2027-boge-newyear-mix.mp3"
+                >
+                  <Download size={14} strokeWidth={2} aria-hidden="true" />
+                  下载 MP3
+                </a>
+              </div>
+              <audio
+                data-mv-audio
+                class="mv-audio"
+                controls
+                preload="none"
+                src={NEWYEAR_2027_AUDIO_URL}
+              >
+                你的浏览器不支持音频播放，请点击右侧下载 MP3。
+              </audio>
+            </div>
+          </div>
+        </div>
+
+        <aside class="lyrics-card" aria-labelledby="lyrics-heading">
+          <div class="lyrics-head">
+            <div>
+              <h2 id="lyrics-heading">歌词</h2>
+              <p class="lyrics-sub">点哪句跳哪句</p>
+            </div>
+            <button
+              type="button"
+              class="dock-chip is-on"
+              data-lyrics-follow-btn
+              aria-pressed="true"
+            >
+              跟着滚
+            </button>
+          </div>
+
+          <div class="lyric-now" data-lyric-now aria-live="polite">
+            <span class="lyric-now-tag">正在唱</span>
+            <span class="lyric-now-text" data-lyric-now-text>
+              点了播放，这里会跟着走字
+            </span>
+          </div>
+
+          <div class="lyrics-scroll" data-lyrics-scroll>
+            {
+              newYearLyrics.map((cue, index) => (
+                <>
+                  {cue.section && (
+                    <div class="lyric-section-title">{cue.section}</div>
+                  )}
+                  <button
+                    type="button"
+                    class="lyric-row"
+                    data-lyric-index={index}
+                    data-lyric-start={cue.start}
+                  >
+                    <span class="lyric-ts num">
+                      {formatMediaTime(cue.start)}
+                    </span>
+                    <span class="lyric-text">{cue.text}</span>
+                  </button>
+                </>
+              ))
+            }
+          </div>
+        </aside>
+      </section>
+
+      <section class="section cast-section" aria-labelledby="cast-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">四个角都是谁</p>
+            <h2 id="cast-title" class="section-title">画面里的四位</h2>
+            <p class="section-intro">
+              四人版视频四个角上跟着节奏跳的贴纸，分别是这四位。
+            </p>
+          </div>
+          <button
+            type="button"
+            class="text-link cast-jump-btn"
+            data-jump-four-corners
+          >
+            切到四人版
+            <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div class="cast-grid">
+          {
+            cast.map((member) => (
+              <article class="cast-card">
+                <div class="cast-stage">
+                  <span class="cast-corner">
+                    {member.corner} · {member.role}
+                  </span>
+                  <img
+                    src={member.gif}
+                    alt={`${member.name} 动态贴纸`}
+                    width="240"
+                    height="240"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <div class="cast-body">
+                  <h3>{member.name}</h3>
+                  <p>{member.caption}</p>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="section ny-bridge" aria-labelledby="bridge-title">
+        <div class="bridge-retire">
+          <div class="bridge-head">
+            <div>
+              <p class="eyebrow">博退休倒计时</p>
+              <h2 id="bridge-title" class="section-title">
+                又熬完一年，离博哥退休更近了
+              </h2>
+            </div>
+            <span class="badge num">2028.07.06</span>
+          </div>
+          <p class="bridge-note">2028 年 7 月 6 日的倒计时还在哗哗往下掉：</p>
+          <RetirementClock compact />
+          <a class="text-link bridge-cta" href={sitePath('/bo/')}>
+            去看退休倒计时
+            <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+          </a>
+        </div>
+
+        <div class="bridge-links">
+          <p class="eyebrow">顺手再看看</p>
+          <h3>站里还有这些</h3>
+          <div class="bridge-link-list">
+            <a href="/">
+              <div>
+                <strong>博新闻</strong>
+                <span>博哥和轻量云最近有什么动静</span>
+              </div>
+              <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+            <a href={sitePath('/bofans/')}>
+              <div>
+                <strong>博Fans 广场</strong>
+                <span>小游戏、Codex 桌宠、博说 Skill</span>
+              </div>
+              <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+            <a href={sitePath('/bo/yuanbo-game/')}>
+              <div>
+                <strong>袁博の极限售后</strong>
+                <span>浏览器里直接玩的像素售后 RPG</span>
+              </div>
+              <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+            <a href={sitePath('/yuanbo/')}>
+              <div>
+                <strong>关于袁博</strong>
+                <span>博哥公开资料和露面记录</span>
+              </div>
+              <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script
+      id="ny27-bootstrap"
+      type="application/json"
+      set:html={JSON.stringify(playerBootstrap)}
+    />
+  </SiteShell>
+</Layout>
+
+<script>
+  import { copyText } from '../lib/clipboard';
+  import {
+    findActiveLyricIndex,
+    formatMediaTime,
+    type LyricCue,
+    type VideoCut,
+    type VideoCutId,
+    type VideoQualityId,
+  } from '../data/newyear2027';
+
+  interface BootstrapPayload {
+    cuts: VideoCut[];
+    lyrics: LyricCue[];
+    blessing: string;
+  }
+
+  interface WebkitVideoElement extends HTMLVideoElement {
+    webkitEnterFullscreen?: () => void;
+    webkitExitFullscreen?: () => void;
+    webkitDisplayingFullscreen?: boolean;
+  }
+
+  const bootstrapEl = document.getElementById('ny27-bootstrap');
+  if (bootstrapEl?.textContent) {
+    const data = JSON.parse(bootstrapEl.textContent) as BootstrapPayload;
+    const cutsById = new Map<VideoCutId, VideoCut>(
+      data.cuts.map((c) => [c.id, c]),
+    );
+
+    const stage = document.querySelector<HTMLElement>('[data-player-stage]');
+    const video = document.querySelector<WebkitVideoElement>('[data-mv-video]');
+    const audio = document.querySelector<HTMLAudioElement>('[data-mv-audio]');
+    const bigPlayBtn = document.querySelector<HTMLButtonElement>(
+      '[data-big-play-btn]',
+    );
+    const stageRotateBtn = document.querySelector<HTMLButtonElement>(
+      '[data-stage-rotate-btn]',
+    );
+    const heroLandscapeBtn = document.querySelector<HTMLButtonElement>(
+      '[data-hero-landscape-btn]',
+    );
+    const copyBlessingBtn = document.querySelector<HTMLButtonElement>(
+      '[data-copy-blessing-btn]',
+    );
+    const copyBlessingLabel = document.querySelector<HTMLElement>(
+      '[data-copy-blessing-label]',
+    );
+    const statusBanner = document.querySelector<HTMLElement>(
+      '[data-player-status]',
+    );
+    const errorOverlay = document.querySelector<HTMLElement>(
+      '[data-player-error]',
+    );
+    const errorText = document.querySelector<HTMLElement>(
+      '[data-player-error-text]',
+    );
+    const retryBtn =
+      document.querySelector<HTMLButtonElement>('[data-retry-btn]');
+    const streamNote =
+      document.querySelector<HTMLElement>('[data-stream-note]');
+    const orientationHint = document.querySelector<HTMLElement>(
+      '[data-orientation-hint]',
+    );
+
+    const theaterHud =
+      document.querySelector<HTMLElement>('[data-theater-hud]');
+    const theaterLyric = document.querySelector<HTMLElement>(
+      '[data-theater-lyric]',
+    );
+    const exitLandscapeBtn = document.querySelector<HTMLButtonElement>(
+      '[data-exit-landscape-btn]',
+    );
+    const hudCutToggle = document.querySelector<HTMLButtonElement>(
+      '[data-hud-cut-toggle]',
+    );
+    const hudQualityToggle = document.querySelector<HTMLButtonElement>(
+      '[data-hud-quality-toggle]',
+    );
+    const hudPlayBtn = document.querySelector<HTMLButtonElement>(
+      '[data-hud-play-btn]',
+    );
+    const hudIconPlay = document.querySelector<HTMLElement>(
+      '[data-hud-icon-play]',
+    );
+    const hudIconPause = document.querySelector<HTMLElement>(
+      '[data-hud-icon-pause]',
+    );
+    const hudMuteBtn = document.querySelector<HTMLButtonElement>(
+      '[data-hud-mute-btn]',
+    );
+    const hudIconVol = document.querySelector<HTMLElement>(
+      '[data-hud-icon-vol]',
+    );
+    const hudIconMuted = document.querySelector<HTMLElement>(
+      '[data-hud-icon-muted]',
+    );
+    const hudNativeFsBtn = document.querySelector<HTMLButtonElement>(
+      '[data-hud-native-fs-btn]',
+    );
+    const nativeFsBtn = document.querySelector<HTMLButtonElement>(
+      '[data-native-fs-btn]',
+    );
+    const hudScrub = document.querySelector<HTMLElement>('[data-hud-scrub]');
+    const hudFill = document.querySelector<HTMLElement>('[data-hud-fill]');
+    const hudThumb = document.querySelector<HTMLElement>('[data-hud-thumb]');
+    const hudCurrent =
+      document.querySelector<HTMLElement>('[data-hud-current]');
+    const hudDuration = document.querySelector<HTMLElement>(
+      '[data-hud-duration]',
+    );
+
+    const lyricsScroll = document.querySelector<HTMLElement>(
+      '[data-lyrics-scroll]',
+    );
+    const lyricsFollowBtn = document.querySelector<HTMLButtonElement>(
+      '[data-lyrics-follow-btn]',
+    );
+    const lyricNowText = document.querySelector<HTMLElement>(
+      '[data-lyric-now-text]',
+    );
+    const lyricRows = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-lyric-index]'),
+    );
+    const cutButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-cut-btn]'),
+    );
+    const qualityButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-quality-btn]'),
+    );
+    const modeButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-mode-btn]'),
+    );
+    const chapterButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-chapter-time]'),
+    );
+    const jumpFourCornersBtn = document.querySelector<HTMLButtonElement>(
+      '[data-jump-four-corners]',
+    );
+
+    if (stage && video) {
+      type OrientationMode = 'portrait' | 'landscape-rotated' | 'landscape-fit';
+
+      let currentCut: VideoCutId = 'four-corners';
+      const prefersDataSaver =
+        (navigator as Navigator & { connection?: { saveData?: boolean } })
+          .connection?.saveData === true;
+      let currentQuality: VideoQualityId =
+        window.innerWidth >= 900 && !prefersDataSaver ? '1080p' : '720p';
+      let orientationMode: OrientationMode = 'portrait';
+      let followLyrics = true;
+      let activeLyricIdx = -1;
+      let controlsHideTimer: number | null = null;
+      let isScrubbing = false;
+
+      const updateViewportVars = () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        stage.style.setProperty('--vp-w', `${w}px`);
+        stage.style.setProperty('--vp-h', `${h}px`);
+      };
+
+      const isPortraitViewport = () => window.innerHeight > window.innerWidth;
+
+      const syncControlsVisibility = (visible: boolean) => {
+        stage.dataset.controlsVisible = visible ? 'true' : 'false';
+        if (controlsHideTimer) {
+          window.clearTimeout(controlsHideTimer);
+          controlsHideTimer = null;
+        }
+        if (
+          visible &&
+          orientationMode !== 'portrait' &&
+          !video.paused &&
+          !isScrubbing
+        ) {
+          controlsHideTimer = window.setTimeout(() => {
+            if (
+              orientationMode !== 'portrait' &&
+              !video.paused &&
+              !isScrubbing
+            ) {
+              stage.dataset.controlsVisible = 'false';
+            }
+          }, 3200);
+        }
+      };
+
+      const syncModeUI = () => {
+        const isLandscape = orientationMode !== 'portrait';
+        stage.dataset.orientationMode = orientationMode;
+        document.documentElement.classList.toggle(
+          'ny27-theater-open',
+          isLandscape,
+        );
+        // Native controls work great inline; custom rotation-aware HUD owns landscape theater mode.
+        video.controls = !isLandscape;
+        if (theaterHud) {
+          theaterHud.setAttribute(
+            'aria-hidden',
+            isLandscape ? 'false' : 'true',
+          );
+        }
+        for (const btn of modeButtons) {
+          const isMatch =
+            (btn.dataset.modeBtn === 'landscape' && isLandscape) ||
+            (btn.dataset.modeBtn === 'portrait' && !isLandscape);
+          btn.classList.toggle('is-active', isMatch);
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        }
+        if (orientationHint) {
+          if (orientationMode === 'landscape-rotated') {
+            orientationHint.textContent =
+              '横屏中 · 点画面隐藏或显示按钮，点右上角切回竖屏';
+          } else if (orientationMode === 'landscape-fit') {
+            orientationHint.textContent = '横屏全屏中 · 点右上角切回竖屏';
+          } else if (!isPortraitViewport()) {
+            orientationHint.textContent = '点「横屏」可铺满全屏看';
+          } else {
+            orientationHint.textContent =
+              '点「横屏」可以直接转过来全屏看，手机横着拿也会自动切';
+          }
+        }
+        updateViewportVars();
+        syncControlsVisibility(true);
+      };
+
+      const syncStreamUI = () => {
+        const cut = cutsById.get(currentCut) ?? data.cuts[0];
+        for (const btn of cutButtons) {
+          const active = btn.dataset.cutBtn === currentCut;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+        for (const btn of qualityButtons) {
+          const active = btn.dataset.qualityBtn === currentQuality;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+        if (hudCutToggle) hudCutToggle.textContent = cut.shortLabel;
+        if (hudQualityToggle) {
+          hudQualityToggle.textContent = currentQuality.toUpperCase();
+        }
+        if (streamNote) {
+          streamNote.textContent = `${cut.label} · ${currentQuality.toUpperCase()}（${cut.sizes[currentQuality]}）— ${cut.summary}`;
+        }
+      };
+
+      const applyStreamSource = (
+        cutId: VideoCutId,
+        quality: VideoQualityId,
+        options?: { autoplay?: boolean; preserveTime?: boolean },
+      ) => {
+        const cut = cutsById.get(cutId) ?? data.cuts[0];
+        const nextSrc = cut.sources[quality];
+        const wasPlaying = !video.paused && !video.ended;
+        const shouldPlay = options?.autoplay ?? wasPlaying;
+        const targetTime =
+          options?.preserveTime === false ? 0 : video.currentTime || 0;
+
+        currentCut = cutId;
+        currentQuality = quality;
+        syncStreamUI();
+        if (errorOverlay) errorOverlay.hidden = true;
+
+        const resolvedCurrent = new URL(
+          video.currentSrc || video.src,
+          window.location.href,
+        ).pathname;
+        if (resolvedCurrent !== nextSrc) {
+          if (statusBanner) {
+            statusBanner.textContent = `正在切换至 ${cut.shortLabel} ${quality.toUpperCase()}…`;
+            statusBanner.hidden = false;
+          }
+          video.poster = cut.poster;
+          video.src = nextSrc;
+          video.load();
+
+          const onLoaded = () => {
+            if (targetTime > 0 && Number.isFinite(video.duration)) {
+              video.currentTime = Math.min(
+                targetTime,
+                Math.max(0, video.duration - 0.5),
+              );
+            }
+            if (statusBanner) statusBanner.hidden = true;
+            if (shouldPlay) {
+              void video.play().catch(() => {
+                /* Autoplay blocked; user can tap play. */
+              });
+            }
+          };
+          video.addEventListener('loadedmetadata', onLoaded, { once: true });
+        } else if (shouldPlay) {
+          void video.play().catch(() => {});
+        }
+      };
+
+      const enterLandscapeMode = async (autoPlay = false) => {
+        updateViewportVars();
+        if (errorOverlay) errorOverlay.hidden = true;
+
+        // Try native Fullscreen + ScreenOrientation lock first when available on real devices.
+        let lockedNatively = false;
+        const canNativeFullscreen =
+          typeof stage.requestFullscreen === 'function' &&
+          document.fullscreenEnabled !== false;
+        const orientationApi = screen.orientation as ScreenOrientation & {
+          lock?: (orientation: string) => Promise<void>;
+          unlock?: () => void;
+        };
+
+        if (
+          canNativeFullscreen &&
+          isPortraitViewport() &&
+          orientationApi?.lock
+        ) {
+          try {
+            await stage.requestFullscreen();
+            try {
+              await orientationApi.lock('landscape');
+              lockedNatively = true;
+            } catch {
+              // Orientation lock rejected (e.g. desktop emulation or browser policy):
+              // exit fullscreen so our CSS 90deg rotation cleanly fills portrait viewport.
+              if (document.fullscreenElement === stage) {
+                await document.exitFullscreen().catch(() => {});
+              }
+            }
+          } catch {
+            /* Fall back to CSS theater mode below. */
+          }
+        } else if (canNativeFullscreen && !isPortraitViewport()) {
+          try {
+            await stage.requestFullscreen();
+            lockedNatively = true;
+          } catch {
+            /* Fall back to fixed full-viewport landscape fit. */
+          }
+        }
+
+        if (lockedNatively || !isPortraitViewport()) {
+          orientationMode = 'landscape-fit';
+        } else {
+          orientationMode = 'landscape-rotated';
+        }
+        syncModeUI();
+
+        if (autoPlay && video.paused) {
+          void video.play().catch(() => {});
+        }
+      };
+
+      const exitLandscapeMode = async () => {
+        const orientationApi = screen.orientation as ScreenOrientation & {
+          unlock?: () => void;
+        };
+        try {
+          orientationApi?.unlock?.();
+        } catch {
+          /* Ignore unsupported unlock. */
+        }
+        if (document.fullscreenElement) {
+          try {
+            await document.exitFullscreen();
+          } catch {
+            /* Ignore exit errors. */
+          }
+        }
+        orientationMode = 'portrait';
+        syncModeUI();
+      };
+
+      const openNativeFullscreen = async () => {
+        if (orientationMode !== 'portrait') {
+          await exitLandscapeMode();
+        }
+        if (typeof video.webkitEnterFullscreen === 'function') {
+          try {
+            video.webkitEnterFullscreen();
+            return;
+          } catch {
+            /* Fall through to standard fullscreen. */
+          }
+        }
+        if (typeof video.requestFullscreen === 'function') {
+          try {
+            await video.requestFullscreen();
+          } catch {
+            void enterLandscapeMode(false);
+          }
+        }
+      };
+
+      const syncPlayIcons = () => {
+        const playing = !video.paused && !video.ended;
+        stage.dataset.playing = playing ? 'true' : 'false';
+        if (hudIconPlay) hudIconPlay.hidden = playing;
+        if (hudIconPause) hudIconPause.hidden = !playing;
+        if (bigPlayBtn && (playing || video.currentTime > 0)) {
+          bigPlayBtn.hidden = true;
+        }
+        if (playing) {
+          syncControlsVisibility(stage.dataset.controlsVisible === 'true');
+        } else {
+          syncControlsVisibility(true);
+        }
+      };
+
+      const syncMuteIcons = () => {
+        const muted = video.muted || video.volume === 0;
+        if (hudIconVol) hudIconVol.hidden = muted;
+        if (hudIconMuted) hudIconMuted.hidden = !muted;
+      };
+
+      const syncProgress = () => {
+        const duration =
+          Number.isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : 180;
+        const current = Math.min(video.currentTime || 0, duration);
+        const pct = Math.max(0, Math.min(100, (current / duration) * 100));
+        if (hudFill) hudFill.style.width = `${pct}%`;
+        if (hudThumb) hudThumb.style.left = `${pct}%`;
+        if (hudCurrent) hudCurrent.textContent = formatMediaTime(current);
+        if (hudDuration) hudDuration.textContent = formatMediaTime(duration);
+        if (hudScrub) {
+          hudScrub.setAttribute('aria-valuemax', String(Math.round(duration)));
+          hudScrub.setAttribute('aria-valuenow', String(Math.round(current)));
+        }
+
+        const nextIdx = findActiveLyricIndex(current, data.lyrics);
+        if (nextIdx !== activeLyricIdx) {
+          if (activeLyricIdx >= 0 && lyricRows[activeLyricIdx]) {
+            lyricRows[activeLyricIdx].classList.remove('is-active');
+          }
+          activeLyricIdx = nextIdx;
+          if (activeLyricIdx >= 0) {
+            const cue = data.lyrics[activeLyricIdx];
+            const row = lyricRows[activeLyricIdx];
+            if (row) {
+              row.classList.add('is-active');
+              if (followLyrics && lyricsScroll) {
+                const targetTop =
+                  row.offsetTop -
+                  lyricsScroll.clientHeight / 2 +
+                  row.clientHeight / 2;
+                lyricsScroll.scrollTo({
+                  top: Math.max(0, targetTop),
+                  behavior: 'smooth',
+                });
+              }
+            }
+            if (lyricNowText) lyricNowText.textContent = cue.text;
+            if (theaterLyric) {
+              theaterLyric.textContent = cue.text;
+              theaterLyric.hidden = false;
+            }
+          } else if (theaterLyric) {
+            theaterLyric.hidden = true;
+          }
+        }
+      };
+
+      // Initialize default quality based on viewport width
+      applyStreamSource(currentCut, currentQuality, {
+        autoplay: false,
+        preserveTime: false,
+      });
+      syncModeUI();
+      syncPlayIcons();
+      syncMuteIcons();
+      syncProgress();
+
+      // Media event bindings
+      video.addEventListener('play', () => {
+        if (audio && !audio.paused) audio.pause();
+        if (errorOverlay) errorOverlay.hidden = true;
+        syncPlayIcons();
+      });
+      video.addEventListener('pause', syncPlayIcons);
+      video.addEventListener('ended', () => {
+        syncPlayIcons();
+        syncControlsVisibility(true);
+      });
+      video.addEventListener('volumechange', syncMuteIcons);
+      video.addEventListener('timeupdate', syncProgress);
+      video.addEventListener('loadedmetadata', () => {
+        if (statusBanner) statusBanner.hidden = true;
+        syncProgress();
+      });
+      video.addEventListener('waiting', () => {
+        if (statusBanner) {
+          statusBanner.textContent = '正在缓冲…';
+          statusBanner.hidden = false;
+        }
+      });
+      video.addEventListener('canplay', () => {
+        if (statusBanner) statusBanner.hidden = true;
+      });
+      video.addEventListener('error', () => {
+        if (statusBanner) statusBanner.hidden = true;
+        if (errorOverlay && errorText) {
+          errorText.textContent =
+            '视频暂未加载成功，可能是网络波动或媒体文件正在同步中。';
+          errorOverlay.hidden = false;
+        }
+      });
+
+      if (audio) {
+        audio.addEventListener('play', () => {
+          if (!video.paused) video.pause();
+        });
+      }
+
+      bigPlayBtn?.addEventListener('click', () => {
+        bigPlayBtn.hidden = true;
+        void video.play().catch(() => {});
+      });
+
+      retryBtn?.addEventListener('click', () => {
+        applyStreamSource(currentCut, currentQuality, {
+          autoplay: true,
+          preserveTime: true,
+        });
+      });
+
+      // Orientation controls
+      for (const btn of modeButtons) {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.modeBtn === 'landscape') {
+            void enterLandscapeMode(false);
+          } else {
+            void exitLandscapeMode();
+          }
+        });
+      }
+      stageRotateBtn?.addEventListener('click', () => {
+        void enterLandscapeMode(false);
+      });
+      heroLandscapeBtn?.addEventListener('click', () => {
+        void enterLandscapeMode(true);
+      });
+      exitLandscapeBtn?.addEventListener('click', () => {
+        void exitLandscapeMode();
+      });
+      nativeFsBtn?.addEventListener('click', () => {
+        void openNativeFullscreen();
+      });
+      hudNativeFsBtn?.addEventListener('click', () => {
+        void openNativeFullscreen();
+      });
+
+      // Cut & quality controls
+      for (const btn of cutButtons) {
+        btn.addEventListener('click', () => {
+          const cutId = btn.dataset.cutBtn as VideoCutId;
+          if (cutId && cutId !== currentCut) {
+            applyStreamSource(cutId, currentQuality, { preserveTime: true });
+          }
+        });
+      }
+      for (const btn of qualityButtons) {
+        btn.addEventListener('click', () => {
+          const quality = btn.dataset.qualityBtn as VideoQualityId;
+          if (quality && quality !== currentQuality) {
+            applyStreamSource(currentCut, quality, { preserveTime: true });
+          }
+        });
+      }
+      hudCutToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextCut: VideoCutId =
+          currentCut === 'four-corners' ? 'lyrics' : 'four-corners';
+        applyStreamSource(nextCut, currentQuality, { preserveTime: true });
+        syncControlsVisibility(true);
+      });
+      hudQualityToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextQuality: VideoQualityId =
+          currentQuality === '720p' ? '1080p' : '720p';
+        applyStreamSource(currentCut, nextQuality, { preserveTime: true });
+        syncControlsVisibility(true);
+      });
+
+      hudPlayBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (video.paused || video.ended) {
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+        syncControlsVisibility(true);
+      });
+
+      hudMuteBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        video.muted = !video.muted;
+        syncControlsVisibility(true);
+      });
+
+      // Tap stage in landscape theater mode to toggle HUD visibility
+      stage.addEventListener('click', (e) => {
+        if (orientationMode === 'portrait') return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('button, [data-hud-scrub]')) return;
+        const currentlyVisible = stage.dataset.controlsVisible === 'true';
+        syncControlsVisibility(!currentlyVisible);
+      });
+
+      // Rotation-aware scrub bar (maps clientY when rotated 90deg clockwise)
+      const seekFromPointer = (clientX: number, clientY: number) => {
+        if (!hudScrub) return;
+        const rect = hudScrub.getBoundingClientRect();
+        const duration =
+          Number.isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : 180;
+        let ratio = 0;
+        if (orientationMode === 'landscape-rotated') {
+          ratio = rect.height > 0 ? (clientY - rect.top) / rect.height : 0;
+        } else {
+          ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
+        }
+        const clamped = Math.max(0, Math.min(1, ratio));
+        video.currentTime = clamped * duration;
+        syncProgress();
+      };
+
+      hudScrub?.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        isScrubbing = true;
+        hudScrub.setPointerCapture(e.pointerId);
+        seekFromPointer(e.clientX, e.clientY);
+        syncControlsVisibility(true);
+      });
+      hudScrub?.addEventListener('pointermove', (e) => {
+        if (!isScrubbing) return;
+        seekFromPointer(e.clientX, e.clientY);
+      });
+      hudScrub?.addEventListener('pointerup', (e) => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        hudScrub.releasePointerCapture(e.pointerId);
+        syncControlsVisibility(true);
+      });
+      hudScrub?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          video.currentTime = Math.min(
+            video.duration || 180,
+            video.currentTime + 5,
+          );
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          video.currentTime = Math.max(0, video.currentTime - 5);
+        }
+      });
+
+      // Chapter jump & lyric click-to-seek
+      const seekAndPlay = (seconds: number) => {
+        if (bigPlayBtn) bigPlayBtn.hidden = true;
+        video.currentTime = seconds;
+        syncProgress();
+        void video.play().catch(() => {});
+      };
+
+      for (const chip of chapterButtons) {
+        chip.addEventListener('click', () => {
+          const t = Number(chip.dataset.chapterTime || 0);
+          seekAndPlay(t);
+        });
+      }
+      for (const row of lyricRows) {
+        row.addEventListener('click', () => {
+          const t = Number(row.dataset.lyricStart || 0);
+          seekAndPlay(t);
+        });
+      }
+
+      lyricsFollowBtn?.addEventListener('click', () => {
+        followLyrics = !followLyrics;
+        lyricsFollowBtn.classList.toggle('is-on', followLyrics);
+        lyricsFollowBtn.setAttribute(
+          'aria-pressed',
+          followLyrics ? 'true' : 'false',
+        );
+      });
+
+      jumpFourCornersBtn?.addEventListener('click', () => {
+        applyStreamSource('four-corners', currentQuality, {
+          autoplay: true,
+          preserveTime: true,
+        });
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      // Copy New Year blessing
+      copyBlessingBtn?.addEventListener('click', async () => {
+        try {
+          await copyText(data.blessing);
+          const iconCopy =
+            copyBlessingBtn.querySelector<HTMLElement>('.btn-icon-copy');
+          const iconDone =
+            copyBlessingBtn.querySelector<HTMLElement>('.btn-icon-done');
+          if (iconCopy) iconCopy.hidden = true;
+          if (iconDone) iconDone.hidden = false;
+          if (copyBlessingLabel) {
+            copyBlessingLabel.textContent = '复制好了，快转群里';
+          }
+          window.setTimeout(() => {
+            if (iconCopy) iconCopy.hidden = false;
+            if (iconDone) iconDone.hidden = true;
+            if (copyBlessingLabel) {
+              copyBlessingLabel.textContent = '复制发群里';
+            }
+          }, 2600);
+        } catch {
+          if (copyBlessingLabel) {
+            copyBlessingLabel.textContent = '复制失败，请手动转发链接';
+          }
+        }
+      });
+
+      // Sync with physical phone rotation & browser fullscreen exit
+      const handleViewportChange = () => {
+        updateViewportVars();
+        if (orientationMode === 'landscape-rotated' && !isPortraitViewport()) {
+          // Device was physically rotated sideways: drop CSS 90deg rotation to avoid double-rotation.
+          orientationMode = 'landscape-fit';
+          syncModeUI();
+        } else if (
+          orientationMode === 'landscape-fit' &&
+          isPortraitViewport() &&
+          !document.fullscreenElement
+        ) {
+          // Device returned physically upright while in theater mode: stay rotated landscape until user exits.
+          orientationMode = 'landscape-rotated';
+          syncModeUI();
+        }
+      };
+
+      window.addEventListener('resize', handleViewportChange, {
+        passive: true,
+      });
+      window.addEventListener('orientationchange', handleViewportChange, {
+        passive: true,
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (
+          !document.fullscreenElement &&
+          orientationMode === 'landscape-fit' &&
+          !isPortraitViewport()
+        ) {
+          orientationMode = 'portrait';
+          syncModeUI();
+        }
+      });
+
+      // Keyboard shortcuts (Esc to exit theater, R to toggle landscape, Space/K to play/pause)
+      document.addEventListener('keydown', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT')
+        ) {
+          return;
+        }
+        if (e.key === 'Escape' && orientationMode !== 'portrait') {
+          e.preventDefault();
+          void exitLandscapeMode();
+        } else if (
+          (e.key === 'r' || e.key === 'R') &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          if (orientationMode === 'portrait') {
+            void enterLandscapeMode(false);
+          } else {
+            void exitLandscapeMode();
+          }
+        }
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  html.ny27-theater-open,
+  html.ny27-theater-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+</style>
+
+<style>
+  .ny27 {
+    --festive: #c81e1e;
+    --festive-hover: #a51616;
+    --festive-soft: color-mix(in srgb, #c81e1e 11%, var(--surface));
+    --festive-line: color-mix(in srgb, #c81e1e 28%, var(--line));
+    --gold: #d98218;
+    --theater-bg: #070d19;
+  }
+
+  :global(:root[data-theme='dark']) .ny27 {
+    --festive: #ef4444;
+    --festive-hover: #f87171;
+    --festive-soft: rgba(239, 68, 68, 0.14);
+    --festive-line: rgba(239, 68, 68, 0.34);
+    --gold: #fbbf24;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .ny27 {
+      --festive: #ef4444;
+      --festive-hover: #f87171;
+      --festive-soft: rgba(239, 68, 68, 0.14);
+      --festive-line: rgba(239, 68, 68, 0.34);
+      --gold: #fbbf24;
+    }
+  }
+
+  /* Hero */
+  .ny-hero {
+    padding: 22px 0 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 16px 24px;
+  }
+  .ny-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .festive-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--festive);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .year-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--festive-line);
+    background: var(--festive-soft);
+    color: var(--festive);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  h1 {
+    margin: 10px 0 8px;
+    font-size: clamp(28px, 3.6vw, 44px);
+    line-height: 1.18;
+    color: var(--ink);
+  }
+  .ny-lead {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.75;
+    max-width: 64ch;
+  }
+  .ny-hero-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .festive-btn {
+    background: var(--festive);
+    border-color: var(--festive);
+    color: #fff;
+  }
+  .festive-btn:hover {
+    background: var(--festive-hover);
+    border-color: var(--festive-hover);
+    color: #fff;
+  }
+
+  /* Theater + Lyrics Grid */
+  .ny-theater {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.95fr);
+    gap: 18px;
+    align-items: start;
+    margin-bottom: 34px;
+  }
+
+  .player-card {
+    min-width: 0;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(7, 13, 25, 0.06);
+  }
+
+  .player-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--theater-bg);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mv-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+
+  /* Landscape Rotated (iOS/Portrait fallback) & Landscape Fit Modes */
+  .player-stage[data-orientation-mode='landscape-rotated'] {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 100dvh;
+    height: 100dvw;
+    width: var(--vp-h, 100dvh);
+    height: var(--vp-w, 100dvw);
+    max-width: none;
+    aspect-ratio: auto;
+    transform: translate(-50%, -50%) rotate(90deg);
+    z-index: 60;
+    border-radius: 0;
+    background: #000;
+  }
+
+  .player-stage[data-orientation-mode='landscape-fit'] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    z-index: 60;
+    border-radius: 0;
+    background: #000;
+  }
+
+  .player-stage:fullscreen {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: #000;
+  }
+
+  .stage-big-play {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(7, 13, 25, 0.12) 0%,
+      rgba(7, 13, 25, 0.52) 100%
+    );
+    color: #fff;
+    padding: 16px;
+    transition: background-color 0.18s ease;
+  }
+  .stage-big-play:hover {
+    background: rgba(7, 13, 25, 0.42);
+  }
+  .big-play-ring {
+    width: 68px;
+    height: 68px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: var(--festive);
+    color: #fff;
+    box-shadow: 0 12px 30px rgba(200, 30, 30, 0.48);
+    padding-left: 4px;
+    transition: transform 0.16s ease;
+  }
+  .stage-big-play:hover .big-play-ring {
+    transform: scale(1.06);
+  }
+  .big-play-label {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(7, 13, 25, 0.72);
+    backdrop-filter: blur(8px);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .stage-quick-rotate {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(7, 13, 25, 0.74);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .stage-quick-rotate:hover {
+    background: var(--festive);
+    border-color: var(--festive);
+  }
+  .player-stage[data-orientation-mode='landscape-rotated'] .stage-quick-rotate,
+  .player-stage[data-orientation-mode='landscape-fit'] .stage-quick-rotate {
+    display: none;
+  }
+
+  .stage-status {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 5;
+    padding: 5px 11px;
+    border-radius: 6px;
+    background: rgba(7, 13, 25, 0.8);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .stage-error {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    background: rgba(7, 13, 25, 0.88);
+    color: #fff;
+    text-align: center;
+    font-size: 14px;
+  }
+
+  /* Custom Theater HUD (Active in Landscape Theater Modes) */
+  .theater-hud {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .player-stage[data-orientation-mode='landscape-rotated'] .theater-hud,
+  .player-stage[data-orientation-mode='landscape-fit'] .theater-hud {
+    display: flex;
+  }
+  .player-stage[data-controls-visible='false'] .hud-top,
+  .player-stage[data-controls-visible='false'] .hud-bottom {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hud-top {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top))
+      max(18px, env(safe-area-inset-right)) 20px
+      max(18px, env(safe-area-inset-left));
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      transparent 100%
+    );
+    color: #fff;
+    transition: opacity 0.22s ease;
+  }
+  .hud-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hud-badge {
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: var(--festive);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .hud-title {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    background: rgba(12, 18, 32, 0.72);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .hud-pill:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .hud-exit {
+    background: var(--festive);
+    border-color: var(--festive);
+  }
+  .hud-exit:hover {
+    background: var(--festive-hover);
+  }
+
+  .hud-lyric {
+    align-self: center;
+    margin-top: auto;
+    margin-bottom: 10px;
+    max-width: 82%;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(7, 13, 25, 0.68);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.02em;
+  }
+
+  .hud-bottom {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px max(18px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(18px, env(safe-area-inset-left));
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.84) 0%, transparent 100%);
+    color: #fff;
+    transition: opacity 0.22s ease;
+  }
+  .hud-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .hud-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .hud-time {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
+  }
+  .hud-scrub {
+    flex: 1;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .hud-scrub-track {
+    position: relative;
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .hud-scrub-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--festive);
+  }
+  .hud-scrub-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #fff;
+    border: 2px solid var(--festive);
+    transform: translate(-50%, -50%);
+  }
+
+  /* Player Dock */
+  .player-dock {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .dock-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+  .dock-orientation {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .orientation-group,
+  .stream-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .dock-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    gap: 3px;
+  }
+  .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 4px 11px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease;
+  }
+  .seg-btn:hover {
+    color: var(--ink);
+  }
+  .seg-btn.is-active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .seg-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .seg-btn:not(.is-active) .seg-tag {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+
+  .dock-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 4px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .dock-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .dock-chip.is-on {
+    border-color: var(--accent);
+    background: var(--soft);
+    color: var(--accent);
+  }
+
+  .orientation-hint {
+    font-size: 12px;
+    color: var(--subtle);
+    line-height: 1.5;
+  }
+  .stream-note {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Chapters */
+  .chapters-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 2px;
+  }
+  .chapters-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--festive);
+    white-space: nowrap;
+  }
+  .chapters-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+  .chapter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .chapter-chip:hover {
+    border-color: var(--festive);
+    color: var(--festive);
+    background: var(--festive-soft);
+  }
+  .chapter-time {
+    color: var(--subtle);
+    font-size: 11px;
+  }
+  .chapter-chip:hover .chapter-time {
+    color: var(--festive);
+  }
+
+  /* Audio Strip */
+  .audio-strip {
+    margin-top: 2px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--soft);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .audio-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .audio-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .audio-title :global(svg) {
+    color: var(--accent);
+  }
+  .audio-dl {
+    font-size: 12px;
+  }
+  .mv-audio {
+    width: 100%;
+    height: 38px;
+  }
+
+  /* Synced Lyrics Card */
+  .lyrics-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    overflow: hidden;
+    max-height: 680px;
+  }
+  .lyrics-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lyrics-head h2 {
+    font-size: 17px;
+    color: var(--ink);
+  }
+  .lyrics-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .lyric-now {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    background: var(--festive-soft);
+    border-bottom: 1px solid var(--festive-line);
+    min-height: 46px;
+  }
+  .lyric-now-tag {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--festive);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+  .lyric-now-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .lyrics-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    position: relative;
+  }
+  .lyric-section-title {
+    margin: 10px 8px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+  .lyric-section-title:first-child {
+    margin-top: 2px;
+  }
+  .lyric-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease;
+  }
+  .lyric-row:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .lyric-row.is-active {
+    background: var(--festive-soft);
+    color: var(--festive);
+    font-weight: 700;
+  }
+  .lyric-ts {
+    font-size: 11px;
+    color: var(--subtle);
+  }
+  .lyric-row.is-active .lyric-ts {
+    color: var(--festive);
+  }
+
+  /* Four-Corner Cast */
+  .cast-jump-btn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  .cast-grid {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .cast-card {
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .cast-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 18px 14px;
+    aspect-ratio: 1 / 0.88;
+    background: radial-gradient(
+        circle at 50% 45%,
+        color-mix(in srgb, var(--festive) 12%, transparent),
+        transparent 68%
+      ),
+      var(--soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .cast-corner {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .cast-stage img {
+    width: 100%;
+    height: 100%;
+    max-width: 152px;
+    max-height: 152px;
+    object-fit: contain;
+  }
+  .cast-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cast-body h3 {
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .cast-body p {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  /* Bridge Section */
+  .ny-bridge {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+  .bridge-retire {
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+    background: linear-gradient(145deg, var(--soft) 0%, var(--surface) 72%);
+    display: flex;
+    flex-direction: column;
+  }
+  .bridge-head {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .bridge-head .section-title {
+    margin-top: 6px;
+  }
+  .bridge-note {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .bridge-cta {
+    margin-top: auto;
+    padding-top: 16px;
+  }
+
+  .bridge-links {
+    padding: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .bridge-links h3 {
+    margin-top: 8px;
+    font-size: 20px;
+    color: var(--ink);
+  }
+  .bridge-link-list {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .bridge-link-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .bridge-link-list a:first-child {
+    border-top: 1px solid var(--line);
+  }
+  .bridge-link-list a:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .bridge-link-list strong {
+    display: block;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .bridge-link-list a:hover strong {
+    color: var(--accent);
+  }
+  .bridge-link-list span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1023px) {
+    .ny-theater {
+      grid-template-columns: 1fr;
+    }
+    .lyrics-card {
+      max-height: 400px;
+    }
+    .cast-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ny-bridge {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ny-hero {
+      grid-template-columns: 1fr;
+      padding: 16px 0 14px;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 26px;
+      margin: 8px 0 6px;
+    }
+    .ny-lead {
+      font-size: 13.5px;
+      line-height: 1.68;
+    }
+    .ny-hero-actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+    .ny-hero-actions :global(.button) {
+      width: 100%;
+      padding: 10px 10px;
+      font-size: 13px;
+    }
+    .player-dock {
+      padding: 13px 14px 15px;
+      gap: 10px;
+    }
+    .seg-btn {
+      padding: 4px 9px;
+      font-size: 12px;
+    }
+    .big-play-ring {
+      width: 56px;
+      height: 56px;
+    }
+    .big-play-label {
+      font-size: 12px;
+    }
+    .lyrics-card {
+      max-height: 360px;
+    }
+    .cast-grid {
+      gap: 12px;
+    }
+    .cast-stage {
+      padding: 12px 10px;
+    }
+    .cast-stage img {
+      max-width: 112px;
+      max-height: 112px;
+    }
+    .cast-body {
+      padding: 12px;
+    }
+    .cast-body h3 {
+      font-size: 14.5px;
+    }
+    .bridge-retire,
+    .bridge-links {
+      padding: 18px;
+    }
+  }
+
+  /* Physical mobile landscape optimization when user turns phone sideways inline */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .ny-hero {
+      padding: 10px 0;
+      gap: 8px;
+    }
+    .ny-lead {
+      display: none;
+    }
+    .player-stage[data-orientation-mode='portrait'] {
+      max-height: min(76dvh, 420px);
+    }
+  }
+</style>

@@ -116,6 +116,29 @@ const structuredData = {
       </div>
     </section>
 
+    <a class="ny27-banner" href={sitePath('/2027/')}>
+      <img
+        class="ny27-banner-thumb"
+        src={sitePath('/2027/cover-small.webp')}
+        width="768"
+        height="432"
+        alt="2027 博哥贺岁曲 MV 封面"
+        decoding="async"
+      />
+      <div class="ny27-banner-copy">
+        <div class="ny27-banner-kicker">
+          <span class="ny27-pill">2027 迎新</span>
+          <span class="meta">博哥跨年贺岁曲 MV</span>
+        </div>
+        <h2>必须必须了！2027 博哥彻底无敌</h2>
+        <p>2026 总算熬完了，四人版和纯歌词版都放上来了，手机横屏竖屏都能看。</p>
+      </div>
+      <span class="button ny27-banner-cta">
+        进去看
+        <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
+      </span>
+    </a>
+
     <div class="lead-grid">
       <article class="lead-story">
         <a
@@ -379,6 +402,85 @@ const structuredData = {
     display: flex;
     flex-wrap: nowrap;
     gap: 10px;
+  }
+
+  /* 2027 New Year Feature Banner */
+  .ny27-banner {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px 20px;
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(200, 30, 30, 0.28);
+    background: linear-gradient(
+      125deg,
+      rgba(200, 30, 30, 0.09) 0%,
+      var(--surface) 48%,
+      var(--soft) 100%
+    );
+    transition:
+      border-color 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .ny27-banner:hover {
+    border-color: #c81e1e;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(200, 30, 30, 0.12);
+    color: inherit;
+  }
+  .ny27-banner-thumb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .ny27-banner-copy {
+    min-width: 0;
+  }
+  .ny27-banner-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .ny27-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #c81e1e;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .ny27-banner-copy h2 {
+    margin-top: 6px;
+    font-size: 19px;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .ny27-banner-copy p {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+  .ny27-banner-cta {
+    background: #c81e1e;
+    border-color: #c81e1e;
+    color: #fff;
+  }
+  .ny27-banner:hover .ny27-banner-cta {
+    background: #a51616;
+    border-color: #a51616;
+    color: #fff;
   }
 
   /* Lead Grid */
@@ -702,6 +804,14 @@ const structuredData = {
       gap: 8px;
     }
     .masthead-actions :global(.button) {
+      width: 100%;
+    }
+    .ny27-banner {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 14px;
+    }
+    .ny27-banner-cta {
       width: 100%;
     }
     .lead-aside {
