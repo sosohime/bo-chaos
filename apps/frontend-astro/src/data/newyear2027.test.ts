@@ -11,9 +11,9 @@ import {
 } from './newyear2027';
 
 describe('2027 New Year media data', () => {
-  it('exposes both video cuts with 720p and 1080p streams under /static/2027', () => {
+  it('exposes the full MV cut with 720p and 1080p streams under /static/2027', () => {
     const cuts = getNewYearCuts();
-    expect(cuts.map((c) => c.id)).toEqual(['four-corners', 'lyrics']);
+    expect(cuts.map((c) => c.id)).toEqual(['four-corners']);
     for (const cut of cuts) {
       expect(cut.sources['720p']).toMatch(
         new RegExp(`^${NEWYEAR_2027_MEDIA_BASE}/.+720p\\.mp4$`),

@@ -38,7 +38,7 @@ const cast = getNewYearCast();
 
 const title = '2027 迎新｜必须必须了！博哥贺岁曲 MV · 博Fans';
 const description =
-  '2027 博哥跨年贺岁曲《必须必须了！2027 博哥彻底无敌》完整 MV，支持手机横竖屏切换、四人版和纯歌词版、720P/1080P 清晰度切换与同步歌词跳转。';
+  '2027 博哥跨年贺岁曲《必须必须了！2027 博哥彻底无敌》完整 MV，支持手机横竖屏切换、720P/1080P 清晰度切换与同步歌词跳转。';
 const canonicalUrl = siteUrl('/2027/');
 const profileUrl = siteUrl('/yuanbo/');
 
@@ -227,9 +227,6 @@ const structuredData = {
                   <span class="hud-title">必须必须了！2027 博哥彻底无敌</span>
                 </div>
                 <div class="hud-top-actions">
-                  <button type="button" class="hud-pill" data-hud-cut-toggle>
-                    四人版
-                  </button>
                   <button
                     type="button"
                     class="hud-pill num"
@@ -369,34 +366,15 @@ const structuredData = {
             </div>
 
             <div class="dock-row dock-streams">
-              <div class="stream-group" role="group" aria-label="视频版本切换">
-                <span class="dock-label">
-                  <Film size={14} strokeWidth={1.9} aria-hidden="true" />
-                  版本
-                </span>
-                <div class="segmented">
-                  {
-                    cuts.map((cut, index) => (
-                      <button
-                        type="button"
-                        class:list={['seg-btn', { 'is-active': index === 0 }]}
-                        data-cut-btn={cut.id}
-                        aria-pressed={index === 0 ? 'true' : 'false'}
-                      >
-                        {cut.label}
-                        <span class="seg-tag">{cut.badge}</span>
-                      </button>
-                    ))
-                  }
-                </div>
-              </div>
-
               <div
                 class="stream-group"
                 role="group"
                 aria-label="视频清晰度切换"
               >
-                <span class="dock-label">清晰度</span>
+                <span class="dock-label">
+                  <Film size={14} strokeWidth={1.9} aria-hidden="true" />
+                  清晰度
+                </span>
                 <div class="segmented">
                   <button
                     type="button"
@@ -416,11 +394,10 @@ const structuredData = {
                   </button>
                 </div>
               </div>
+              <p class="stream-note" data-stream-note>
+                720P（33 MB · 省流）— {defaultCut.summary}
+              </p>
             </div>
-
-            <p class="stream-note" data-stream-note>
-              四人版 · 720P（33 MB · 省流）— {defaultCut.summary}
-            </p>
 
             <div class="chapters-bar" aria-label="快速跳转章节">
               <span class="chapters-label">直接跳</span>
@@ -522,17 +499,9 @@ const structuredData = {
             <p class="eyebrow">四个角都是谁</p>
             <h2 id="cast-title" class="section-title">画面里的四位</h2>
             <p class="section-intro">
-              四人版视频四个角上跟着节奏跳的贴纸，分别是这四位。
+              视频四个角上跟着节奏跳的贴纸，分别是这四位。
             </p>
           </div>
-          <button
-            type="button"
-            class="text-link cast-jump-btn"
-            data-jump-four-corners
-          >
-            切到四人版
-            <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
-          </button>
         </div>
 
         <div class="cast-grid">
@@ -699,9 +668,6 @@ const structuredData = {
     const exitLandscapeBtn = document.querySelector<HTMLButtonElement>(
       '[data-exit-landscape-btn]',
     );
-    const hudCutToggle = document.querySelector<HTMLButtonElement>(
-      '[data-hud-cut-toggle]',
-    );
     const hudQualityToggle = document.querySelector<HTMLButtonElement>(
       '[data-hud-quality-toggle]',
     );
@@ -750,9 +716,6 @@ const structuredData = {
     const lyricRows = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-lyric-index]'),
     );
-    const cutButtons = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('[data-cut-btn]'),
-    );
     const qualityButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-quality-btn]'),
     );
@@ -761,9 +724,6 @@ const structuredData = {
     );
     const chapterButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-chapter-time]'),
-    );
-    const jumpFourCornersBtn = document.querySelector<HTMLButtonElement>(
-      '[data-jump-four-corners]',
     );
 
     if (stage && video) {
@@ -855,22 +815,16 @@ const structuredData = {
 
       const syncStreamUI = () => {
         const cut = cutsById.get(currentCut) ?? data.cuts[0];
-        for (const btn of cutButtons) {
-          const active = btn.dataset.cutBtn === currentCut;
-          btn.classList.toggle('is-active', active);
-          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        }
         for (const btn of qualityButtons) {
           const active = btn.dataset.qualityBtn === currentQuality;
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         }
-        if (hudCutToggle) hudCutToggle.textContent = cut.shortLabel;
         if (hudQualityToggle) {
           hudQualityToggle.textContent = currentQuality.toUpperCase();
         }
         if (streamNote) {
-          streamNote.textContent = `${cut.label} · ${currentQuality.toUpperCase()}（${cut.sizes[currentQuality]}）— ${cut.summary}`;
+          streamNote.textContent = `${currentQuality.toUpperCase()}（${cut.sizes[currentQuality]}）— ${cut.summary}`;
         }
       };
 
@@ -1162,15 +1116,7 @@ const structuredData = {
         void openNativeFullscreen();
       });
 
-      // Cut & quality controls
-      for (const btn of cutButtons) {
-        btn.addEventListener('click', () => {
-          const cutId = btn.dataset.cutBtn as VideoCutId;
-          if (cutId && cutId !== currentCut) {
-            applyStreamSource(cutId, currentQuality, { preserveTime: true });
-          }
-        });
-      }
+      // Quality controls
       for (const btn of qualityButtons) {
         btn.addEventListener('click', () => {
           const quality = btn.dataset.qualityBtn as VideoQualityId;
@@ -1179,13 +1125,6 @@ const structuredData = {
           }
         });
       }
-      hudCutToggle?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const nextCut: VideoCutId =
-          currentCut === 'four-corners' ? 'lyrics' : 'four-corners';
-        applyStreamSource(nextCut, currentQuality, { preserveTime: true });
-        syncControlsVisibility(true);
-      });
       hudQualityToggle?.addEventListener('click', (e) => {
         e.stopPropagation();
         const nextQuality: VideoQualityId =
@@ -1296,14 +1235,6 @@ const structuredData = {
           'aria-pressed',
           followLyrics ? 'true' : 'false',
         );
-      });
-
-      jumpFourCornersBtn?.addEventListener('click', () => {
-        applyStreamSource('four-corners', currentQuality, {
-          autoplay: true,
-          preserveTime: true,
-        });
-        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
       // Copy New Year blessing

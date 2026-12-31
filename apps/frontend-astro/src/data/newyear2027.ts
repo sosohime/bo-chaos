@@ -1,6 +1,6 @@
 import { sitePath } from '../lib/site-paths';
 
-export type VideoCutId = 'four-corners' | 'lyrics';
+export type VideoCutId = 'four-corners';
 export type VideoQualityId = '720p' | '1080p';
 
 export interface VideoCut {
@@ -50,32 +50,15 @@ export function getNewYearCuts(): VideoCut[] {
   return [
     {
       id: 'four-corners',
-      label: '四人版',
-      shortLabel: '四人版',
-      badge: '默认',
-      summary: '带四个角贴纸一起跳的完整版，歌词直接在画面里',
+      label: '完整版',
+      shortLabel: '完整版',
+      badge: 'MV',
+      summary: '四个角贴纸同步出镜，歌词直接在画面里',
       poster: sitePath('/2027/four-corners.webp'),
       posterSmall: sitePath('/2027/four-corners-small.webp'),
       sources: {
         '720p': `${NEWYEAR_2027_MEDIA_BASE}/four-corners-720p.mp4`,
         '1080p': `${NEWYEAR_2027_MEDIA_BASE}/four-corners-1080p.mp4`,
-      },
-      sizes: {
-        '720p': '33 MB · 省流',
-        '1080p': '59 MB · 高清',
-      },
-    },
-    {
-      id: 'lyrics',
-      label: '纯歌词版',
-      shortLabel: '纯歌词',
-      badge: '无贴纸',
-      summary: '没有四个角贴纸的干净版，只看画面和字',
-      poster: sitePath('/2027/cover.webp'),
-      posterSmall: sitePath('/2027/cover-small.webp'),
-      sources: {
-        '720p': `${NEWYEAR_2027_MEDIA_BASE}/lyrics-720p.mp4`,
-        '1080p': `${NEWYEAR_2027_MEDIA_BASE}/lyrics-1080p.mp4`,
       },
       sizes: {
         '720p': '33 MB · 省流',
